@@ -786,7 +786,6 @@ html{scroll-padding-block-start:76px}
 /* Breadcrumbs: the current page truncated mid-letter with no ellipsis */
 .crumbs{flex:1 1 auto}
 .crumbs .cur{min-width:0;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:1560px){.crumbs > :nth-child(1),.crumbs > :nth-child(2){display:none}}
 .gsearch{flex:0 1 300px;min-width:200px}
 
 /* ---------- Wide tables ---------- */
@@ -1239,8 +1238,10 @@ input[type=checkbox]:not(.tb-switch):focus-visible,input[type=radio]:focus-visib
 .drawer-foot{background:var(--surface-2);border-top-color:var(--divider)}
 
 /* Toasts / alerts */
-.toasts{top:auto;bottom:max(20px,env(safe-area-inset-bottom,0px));left:auto;right:max(20px,env(safe-area-inset-right,0px));transform:none;align-items:stretch;width:min(372px,calc(100vw - 32px));gap:8px}
-.toast{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:13px 14px;font-size:13.5px;box-shadow:var(--hu-overlay-shadow);width:100%}
+.toasts{top:auto;bottom:max(16px,env(safe-area-inset-bottom,0px));left:auto;right:max(16px,env(safe-area-inset-right,0px));transform:none;align-items:flex-end;width:max-content;max-width:min(360px,calc(100vw - 32px));gap:8px}
+.toast{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 8px 8px 12px;font-size:13px;line-height:1.35;box-shadow:var(--hu-overlay-shadow);width:auto;max-width:100%;align-items:center;gap:8px}
+.toast .t-ic{margin-top:0}
+.toast .col{gap:0}
 .toast.success .t-ic{color:var(--success-solid)} .toast.danger .t-ic{color:var(--danger-solid)} .toast.info .t-ic{color:var(--brand)} .toast.warning .t-ic{color:var(--warning-solid)}
 .alert{border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.5}
 .kbd{border-radius:6px;border-color:var(--border);background:var(--surface);color:var(--muted);font-size:10.5px;box-shadow:0 1px 0 var(--border);padding:2px 5px}
@@ -1324,6 +1325,207 @@ body[data-side="rail"] .brand-logo{display:none}
 body[data-side="rail"] .brand-logo-mark{display:block;height:22px;max-width:40px;margin-inline:auto}
 body[data-side="rail"] .nav-sec,body[data-side="rail"] .nav-tree,body[data-side="rail"] .side-user-meta,body[data-side="rail"] .nav-chev{display:none}
 body[data-side="rail"] .side-user{justify-content:center;padding:6px}
+.pay-alerts{display:flex;flex-direction:column;gap:8px}
+.pay-alerts .alert{align-items:center;padding:7px 8px 7px 12px;border-radius:10px;gap:8px}
+.pay-alerts .a-body{flex-direction:row;align-items:center;gap:8px}
+.pay-alerts .a-body b{white-space:nowrap}
+.pay-alerts .a-body span{flex:1;min-width:0}
+.pay-alerts .a-body > div{margin-inline-start:auto;flex:none}
+.pay-tabs-wrap{padding:0 20px 16px}
+.pay-tabs{display:flex;gap:2px;width:max-content;max-width:100%;padding:3px;background:var(--surface-3);border-radius:12px;overflow-x:auto}
+.pay-tabs button{height:32px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:13.5px;font-weight:500;white-space:nowrap}
+.pay-tabs button:hover{color:var(--text)}
+.pay-tabs button[aria-selected="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--sh-xs),0 0 0 1px var(--border)}
+.pay-tabs button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media (max-width:640px){
+  .pay-alerts .a-body{flex-wrap:wrap}
+  .pay-alerts .a-body > div{margin-inline-start:0}
+}
+.pay-reason{white-space:normal;max-width:28ch;line-height:1.35}
+.pay-log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.pay-log li{display:flex;flex-direction:column;gap:2px}
+.pay-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 24px}
+.pay-stat dt{font-size:12.5px;font-weight:500;color:var(--muted)}
+.pay-stat dd{margin:4px 0 0;font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums}
+.pay-person{border-top:1px solid var(--divider)}
+.pay-person summary{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 0;cursor:pointer}
+.pay-person summary::-webkit-details-marker{display:none}
+.pay-pick{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--divider);cursor:pointer}
+.pay-pick input{width:16px;height:16px;margin-top:3px;accent-color:var(--brand);flex:none}
+.pay-pick.is-off{cursor:not-allowed}
+.pay-more td{background:var(--surface-2)}
+.pay-table th,.pay-table td{padding-left:8px;padding-right:8px}
+.pay-table th:first-child,.pay-table td:first-child{padding-left:16px}
+.pay-table th:last-child,.pay-table td:last-child{padding-right:12px}
+.pay-table th:nth-child(2),.pay-table td:nth-child(2){min-width:7.25rem}
+.pay-table th:nth-child(3),.pay-table td:nth-child(3),.pay-table td:nth-child(2) .medium{white-space:nowrap}
+.pay-table th.num{white-space:normal;line-height:1.25;max-width:7.5rem}
+.pay-mob{display:none}
+.pay-card{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-top:1px solid var(--divider);scroll-margin-top:72px}
+.pay-pair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;margin:0}
+.pay-pair div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pay-pair dt{font-size:12px;font-weight:500;color:var(--muted)}
+.pay-pair dd{margin:0}
+.tbl tfoot td{border-top:1px solid var(--border);font-weight:600;background:var(--surface-2)}
+@media (max-width:760px){
+  .pay-desk{display:none}
+  .pay-mob{display:block}
+  .pay-stats{grid-template-columns:1fr 1fr}
+  .pay-stat dd{font-size:18px}
+}
+@media (max-width:480px){
+  .pay-pair{grid-template-columns:1fr 1fr}
+  .pay-pair > div:last-child{grid-column:1 / -1}
+}
+
+/* Payroll reports — ledger equation, composition, disclosures */
+.pr-page{gap:16px}
+.pr-context{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 16px;flex-wrap:wrap}
+.pr-run{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:min(100%,440px)}
+.pr-run-l{font-size:12px;font-weight:500;color:var(--text-3)}
+.pr-tabs{display:flex;gap:2px;max-width:100%;overflow-x:auto;border-bottom:1px solid var(--border);scrollbar-width:thin}
+.pr-tabs button{height:40px;padding:0 14px;border:0;border-bottom:2px solid transparent;border-radius:8px 8px 0 0;background:transparent;color:var(--text-3);font-size:13.5px;font-weight:500;white-space:nowrap}
+.pr-tabs button[aria-selected="true"]{color:var(--text);font-weight:600;border-bottom-color:var(--text)}
+.pr-tabs button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media (hover:hover){
+  .pr-tabs button:hover{color:var(--text);background:var(--surface-2)}
+}
+.pr-sheet{container-type:inline-size;container-name:report;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:22px;display:flex;flex-direction:column;gap:28px;min-width:0}
+.pr-sheet:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+.pr-ledger{display:flex;flex-wrap:wrap;align-items:flex-start;column-gap:16px;row-gap:18px}
+.pr-term{flex:1 1 148px;min-width:0}
+.pr-net{flex:1.45 1 240px}
+.pr-k{display:block;font-size:13px;font-weight:500;color:var(--text-3);line-height:1.3}
+.pr-v{display:block;margin-top:6px;font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.15;color:var(--text)}
+.pr-net .pr-v{font-size:32px;letter-spacing:-.03em;line-height:1.05}
+.pr-op{flex:none;padding-top:26px;font-size:22px;font-weight:500;line-height:1;color:var(--text-3)}
+.pr-pay{margin-top:12px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:42ch}
+.pr-pay-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin:0;font-size:13.5px;color:var(--text-2)}
+.pr-pay-status{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--success)}
+.pr-pay-line.is-open .pr-pay-status{color:var(--warning)}
+.pr-pay-meta{color:var(--text-3)}
+.pr-details{font-size:13.5px}
+.pr-details summary{display:inline-flex;align-items:center;min-height:32px;padding:2px 0;color:var(--primary);font-weight:500;cursor:pointer;list-style:none}
+.pr-details summary::-webkit-details-marker{display:none}
+.pr-details summary:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:6px}
+@media (hover:hover){.pr-details summary:hover{text-decoration:underline}}
+.pr-mini{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:8px 0 0}
+.pr-mini dt{color:var(--text-3);font-weight:500}
+.pr-mini dd{margin:0;color:var(--text)}
+.pr-compose{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 32px}
+.pr-col-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 4px}
+.pr-h-row{display:flex;align-items:center;gap:6px;min-width:0}
+.pr-col-h h2{font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+.pr-col-h .tnum{font-size:16px;font-weight:600}
+.pr-lines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.pr-line-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:13.5px;color:var(--text-2)}
+.pr-pct{margin-inline-start:8px;color:var(--text-3);font-weight:500;font-size:12.5px}
+.pr-track{display:block;height:6px;margin-top:6px;border-radius:99px;background:var(--surface-3);border:1px solid transparent;overflow:hidden}
+.pr-track > span{display:block;height:100%;border-radius:inherit;background:var(--text-2)}
+.pr-except h2{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.pr-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--surface-3);font-size:12px;font-weight:600;color:var(--text-2)}
+.pr-except-list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pr-except-list li{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;font-size:14px}
+.pr-reason{color:var(--text-2)}
+.pr-dash{color:var(--faint)}
+.pr-note{margin:0;font-size:13.5px;color:var(--text-3);max-width:68ch}
+.pr-empty{margin:0;font-size:14px;color:var(--text-3)}
+.pr-lead{display:flex;flex-direction:column;gap:14px}
+.pr-lead h2{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.pr-rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.pr-rank li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(80px,1.6fr) auto;gap:8px 12px;align-items:center}
+.pr-rank-lab{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pr-rank-lab span{overflow-wrap:anywhere}
+.pr-rank .pr-track{margin-top:0}
+.pr-rank-amt{font-weight:600;text-align:end;white-space:nowrap}
+.pr-share{display:flex;align-items:center;gap:8px;min-width:132px;justify-content:flex-end}
+.pr-share .pr-track{flex:1;margin-top:0;min-width:64px}
+.pr-mismatch{margin:0;font-size:13.5px;color:var(--warning)}
+@container report (max-width:760px){
+  .pr-ledger{flex-direction:column;align-items:stretch}
+  .pr-term,.pr-net{flex:none}
+  .pr-op{padding-top:0;font-size:16px}
+  .pr-net .pr-v{font-size:28px}
+  .pr-compose{grid-template-columns:1fr}
+  .pr-rank li{grid-template-columns:minmax(0,1fr) auto}
+  .pr-rank .pr-track{grid-column:1 / -1}
+}
+@container report (max-width:420px){
+  .pr-v{font-size:20px}
+  .pr-sheet{padding:16px}
+}
+
+/* Chrome — flush sidebar and top bar, matched to the APT CORE reference */
+:root{--side-w:260px;--bg:#F4F5F7}
+.app{gap:0;padding:0;background:var(--bg);min-height:100vh;align-items:stretch}
+.sidebar{
+  width:var(--side-w);height:100vh;top:0;position:sticky;
+  background:#fff;border-right:1px solid #E7E9EE;padding:0;box-shadow:none;
+}
+.side-panel{
+  height:100%;background:#fff;border:0;border-radius:0;box-shadow:none;
+  padding:18px 12px 12px;overflow:hidden;
+}
+.main{
+  background:transparent;border:0;border-radius:0;box-shadow:none;
+  min-height:100vh;overflow:visible;
+}
+.brand{padding:6px 4px 18px;min-height:40px}
+.brand-logo{display:block;height:34px;width:auto;max-width:100%;object-fit:contain;object-position:left center}
+.nav{padding:0;gap:16px}
+.nav-sec{padding:8px 10px 4px;font-size:11px;font-weight:600;letter-spacing:.08em;color:#98A2B3}
+.nav-item{
+  height:36px;min-height:36px;padding:0 10px;gap:10px;border-radius:8px;
+  color:#344054;font-size:13.5px;font-weight:500;
+}
+.nav-item svg,.nav-item re-icon{color:#667085}
+.nav-parent.is-active{
+  background:#E8F3FE;color:#0266BA;font-weight:600;
+}
+.nav-parent.is-active svg,.nav-parent.is-active re-icon{color:#1E96FC}
+.nav-item[aria-current="page"],.nav-item[aria-current="page"]:hover{
+  background:#E8F3FE!important;color:#0266BA!important;font-weight:600;box-shadow:none!important;
+}
+.nav-utils{margin-top:4px;padding-top:4px;border-top:0}
+.nav-foot{border-top:0;padding-top:8px;gap:4px}
+.side-user{border-radius:10px;padding:8px 8px}
+.side-user .avatar.sm{width:34px;height:34px;background:#1E96FC;color:#fff;font-size:12px;font-weight:600}
+.side-user-name{font-size:13.5px;font-weight:600;color:#101828}
+.side-user-mail{font-size:12px;color:#667085}
+body[data-side="overlay"] .sidebar{left:0;top:0;height:100vh}
+body[data-side="overlay"] .main{margin-left:60px}
+body[data-side="hidden"] .sidebar,body[data-side="drawer"] .sidebar{left:0;top:0;height:100vh;--side-w:260px}
+body[data-side="drawer"] .app,body[data-side="hidden"] .app{padding:0;gap:0}
+.topbar{
+  height:60px;padding:0 16px 0 12px;gap:10px;
+  background:#fff;border-bottom:1px solid #E7E9EE;
+  -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;
+}
+.topbar.is-scrolled{box-shadow:none}
+.topbar .icon-btn{
+  width:36px;height:36px;border-radius:10px;border:1px solid #E4E7EC;
+  background:#fff;box-shadow:none;color:#344054;
+}
+.topbar .btn{
+  height:36px;padding:0 12px;border-radius:10px;border:1px solid #E4E7EC;
+  background:#fff;box-shadow:none;color:#344054;font-weight:500;
+}
+.crumbs{gap:6px;font-size:13.5px;font-weight:500;color:#667085}
+.crumbs .cur{color:#101828;font-weight:600;max-width:28ch;overflow:hidden;text-overflow:ellipsis}
+.crumbs a{color:#667085}
+.k-cmd{height:36px;width:min(340px,34vw)}
+.k-cmd:not(.open) .k-cmd-panel{
+  top:0;border-radius:10px;border:1px solid #E4E7EC;background:#fff;box-shadow:none;
+}
+.k-cmd-row{height:36px;padding:0 12px}
+.topbar .user{height:40px;padding:0 6px 0 4px;border-radius:10px;gap:8px}
+.topbar .avatar{width:32px;height:32px;background:#D6EBFF;color:#0266BA;font-size:12px;font-weight:650}
+.topbar .user-meta span:first-child{font-weight:600;color:#101828}
+@media (max-width:860px){
+  .app{padding:0;gap:0}
+  .main{border-radius:0;min-height:100vh}
+  .topbar{padding:0 12px}
+}
 </style>
 
 
@@ -1690,7 +1892,7 @@ const REM_DEFAULT = { enabled:true, beforeDays:5, afterDays:3, onDue:true, toPri
 let S;
 function newBatch(){ return { step:1, client:'', period:'', sel:{}, tmpl:{}, files:{}, rows:{}, confirmed:{}, drafts:{}, notes:'', created:null, activePl:'', ocr:'idle' }; }
 function defaultUI(){
-  return { sideUser:null, sideOpen:false, notif:false, menu:null, groupsClosed:{ employees:true, attendance:true, timeoff:true, tasks:true, timesheets:true, performance:true, payroll:true, recruitment:true, billing:true }, nestsOpen:{ invoicing:true },
+  return { sideUser:null, sideOpen:false, notif:false, menu:null, groupsClosed:{ employees:true, attendance:true, timeoff:true, tasks:true, timesheets:true, performance:true, payroll:true, recruitment:true, billing:true }, nestsOpen:{ invoicing:true, payroll:true },
     inv:{ q:'', quick:'all', status:'', pay:'', dueFilter:'', client:'', entity:'', period:'', page:0, sel:{} },
     vd:{ consultant:'', period:'', ref:'', file:null, err:'', tried:false, up:null, filter:'all', replace:null },
     att:{ filter:'all', showAll:false, expanded:{}, sel:{} },
@@ -2088,7 +2290,7 @@ const META = {
 function sideMode(){
   const w = window.innerWidth;
   if(w<720) return S.ui.sideOpen ? 'drawer' : 'hidden';
-  if(w<1100) return S.ui.sideOpen ? 'overlay' : 'rail';
+  if(w<700) return S.ui.sideOpen ? 'overlay' : 'rail';
   return S.ui.sideUser==='rail' ? 'rail' : 'full';
 }
 function navHref(k){
@@ -2123,8 +2325,8 @@ function renderSide(){
   document.getElementById('sidebar').innerHTML = `
     <div class="side-panel">
       <a class="brand" href="#/overview" data-act="navClick" title="APT CORE">
-        <img class="brand-logo" src="assets/apt-core-logo.png?v=14" alt="APT CORE" width="206" height="34" decoding="async">
-        <img class="brand-logo-mark" src="assets/apt-core-logo-dark.png?v=14" alt="" width="48" height="22" decoding="async" aria-hidden="true">
+        <img class="brand-logo" src="assets/apt-core-logo-sidebar.png?v=1" alt="APT CORE" width="622" height="92" decoding="async">
+        <img class="brand-logo-mark" src="assets/apt-core-logo-mark.png?v=1" alt="" width="110" height="92" decoding="async" aria-hidden="true">
       </a>
       <nav class="nav" aria-label="Primary">
         <div class="nav-group">${NAV_TOP.map(row).join('')}</div>
@@ -2144,11 +2346,17 @@ function renderSide(){
 
 function renderTop(){
   const m = META[ROUTE.path] || ['Invoicing',''];
-  const title = ROUTE.path==='module' ? (ROUTE.params.name||'Module') : m[1];
+  const title = ROUTE.path==='module' ? (ROUTE.params.name||'Module') : (m[1] || m[0]);
   const unread = S.data.notifications.filter(n=>n.unread).length;
+  const sep = '<span class="sep hide-sm" aria-hidden="true">/</span>';
+  const crumbMid = ROUTE.path==='module'
+    ? `<span class="hide-sm">HRMS</span>`
+    : m[0]==='Payroll'
+    ? `<a href="#/payroll" class="hide-sm">Payroll</a>`
+    : `<a href="#/overview" class="hide-sm">Invoices</a>${sep}<span class="hide-sm">${esc(m[0])}</span>`;
   document.getElementById('topbar').innerHTML = `
     <button type="button" class="icon-btn" data-act="toggleSide" aria-label="Toggle navigation" title="Toggle navigation">${ic('panel',18)}</button>
-    <div class="crumbs"><span class="hide-sm">Home</span><span class="sep hide-sm" aria-hidden="true">/</span><a href="#/overview" class="hide-sm">Invoices</a><span class="sep hide-sm" aria-hidden="true">/</span><span class="hide-sm">${esc(m[0])}</span><span class="sep hide-sm" aria-hidden="true">/</span><span class="cur">${esc(title)}</span></div>
+    <div class="crumbs">${crumbMid}${sep}<span class="cur">${esc(title)}</span></div>
     <div class="grow"></div>
     ${cmdHTML()}
     <button type="button" class="btn btn-sm hide-sm" data-act="openNotes" data-a="screens">${ic('flask',15,2)}<span>Prototype notes</span></button>
@@ -4041,7 +4249,7 @@ window.addEventListener('popstate', () => { try{ HASH = location.hash || '#/over
 function onRoute(){
   ROUTE = parseHash(); const p = ROUTE.params;
   S.ui.drawer = null; S.ui.modal = null; S.ui.menu = null; S.ui.notif = null;
-  if(window.innerWidth<1100) S.ui.sideOpen = false;
+  if(window.innerWidth<700) S.ui.sideOpen = false;
   if(ROUTE.path==='invoices'){ if(p.quick){ Object.assign(S.ui.inv,{ q:'', client:'', entity:'', period:'' }); applyQuick(p.quick); } if(p.inv && iv(p.inv)) S.ui.drawer = { type:'inv', id:p.inv }; }
   if(ROUTE.path==='verify' && p.tab) S.ui.ver.tab = p.tab;
   if(ROUTE.path==='calendars' && p.client) S.ui.cal.client = p.client;
@@ -4153,8 +4361,8 @@ function modelHooks(path, val){
 /* ---------- 12. Actions ---------- */
 const ACT = {};
 ACT.go = h => go(h);
-ACT.navClick = () => { if(window.innerWidth<1100) S.ui.sideOpen = false; };
-ACT.toggleSide = () => { if(window.innerWidth>=1100) S.ui.sideUser = S.ui.sideUser==='rail' ? null : 'rail'; else S.ui.sideOpen = !S.ui.sideOpen; render(); };
+ACT.navClick = () => { if(window.innerWidth<700) S.ui.sideOpen = false; };
+ACT.toggleSide = () => { if(window.innerWidth>=700) S.ui.sideUser = S.ui.sideUser==='rail' ? null : 'rail'; else S.ui.sideOpen = !S.ui.sideOpen; render(); };
 ACT.toggleGroup = id => { if(sideMode()==='rail') return; S.ui.groupsClosed[id] = !S.ui.groupsClosed[id]; render(); };
 ACT.toggleNest = id => { if(sideMode()==='rail') return; S.ui.nestsOpen = S.ui.nestsOpen || {}; S.ui.nestsOpen[id] = !S.ui.nestsOpen[id]; render(); };
 ACT.toggleNotif = () => { S.ui.notif = !S.ui.notif; S.ui.menu = null; render(); };
@@ -5363,5 +5571,6 @@ document.documentElement.lang = 'en';
   if(ST) window.addEventListener('load', () => ST.refresh());
 })();
 </script>
+<script src="scripts/payroll.js?v=8"></script>
 </body>
 </html>
