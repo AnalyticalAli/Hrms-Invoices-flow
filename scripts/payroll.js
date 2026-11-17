@@ -296,18 +296,42 @@ function newRunBtn(){
   return btn('New pay run',{ act:canPrepare()?'payNew':'', cls:'btn-primary', icon:'plus', disabled:!canPrepare(), title:canPrepare()?'':'Makers create pay runs.' });
 }
 
-function attentionAlerts(){
-  const rejected = payRuns().filter(r=>r.status==='rejected');
-  const pending = payRuns().filter(r=>r.status==='pending');
-  const bits = [];
-  rejected.forEach(r=>{
-    bits.push(alertBox('danger','alert', `<b>Payroll rejected</b><span>${esc(r.id)} · ${esc(r.rejection||'See approval history.')}</span><div>${btn(canPrepare()?'Correct':'View',{act:canPrepare()?'payCorrect':'payOpen',a:r.id,cls:'btn-xs'})}</div>`));
+function noticeList(){
+  const items = [];
+  payRuns().filter(r=>r.status==='rejected').forEach(r=>{
+    const title = 'Payroll rejected';
+    const detail = `${r.id} · ${r.rejection||'See approval history.'}`;
+    items.push({
+      label: title+' '+detail,
+      html: alertBox('danger','alert', `<b>${title}</b><span>${esc(r.id)} · ${esc(r.rejection||'See approval history.')}</span><div>${btn(canPrepare()?'Correct':'View',{act:canPrepare()?'payCorrect':'payOpen',a:r.id,cls:'btn-xs'})}</div>`)
+    });
   });
-  pending.forEach(r=>{
+  payRuns().filter(r=>r.status==='pending').forEach(r=>{
     const wait = canApprove() ? '' : ' · Waiting for the checker';
-    bits.push(alertBox(canApprove()?'warning':'info', canApprove()?'alert':'info', `<b>Pending approval</b><span>${esc(r.id)} · ${esc(r.label)}${wait}</span><div>${btn(canApprove()?'Review':'View',{act:'payOpen',a:r.id,cls:'btn-xs'})}</div>`));
+    const title = 'Pending approval';
+    const detail = `${r.id} · ${r.label}${wait}`;
+    items.push({
+      label: title+' '+detail,
+      html: alertBox(canApprove()?'warning':'info', canApprove()?'alert':'info', `<b>${title}</b><span>${esc(r.id)} · ${esc(r.label)}${wait}</span><div>${btn(canApprove()?'Review':'View',{act:'payOpen',a:r.id,cls:'btn-xs'})}</div>`)
+    });
   });
-  return bits.length ? `<div class="pay-alerts">${bits.join('')}</div>` : '';
+  return items;
+}
+function attentionAlerts(){
+  const items = noticeList();
+  if(!items.length) return '';
+  if(items.length===1) return `<div class="pay-alerts">${items[0].html}</div>`;
+  let i = +S.ui.pay.notice || 0;
+  if(i<0 || i>=items.length) i = 0;
+  S.ui.pay.notice = i;
+  const slides = items.map((it,n)=>`<div class="pay-alert-slide" id="pay-notice-${n}" ${n===i?'':'aria-hidden="true" inert'}>${it.html}</div>`).join('');
+  const dots = items.map((it,n)=>`<button type="button" class="pay-dot" role="tab" id="pay-dot-${n}" data-act="payNotice" data-a="${n}" aria-selected="${n===i}" aria-controls="pay-notice-${n}" tabindex="${n===i?0:-1}" aria-label="${esc(it.label.replace(/[.\s]+$/,''))}. Notice ${n+1} of ${items.length}"></button>`).join('');
+  return `<div class="pay-alerts" role="region" aria-roledescription="carousel" aria-label="Payroll notices">
+    <div class="pay-alert-viewport">
+      <div class="pay-alert-track" style="transform:translateX(-${i*100}%)">${slides}</div>
+    </div>
+    <div class="pay-dots" role="tablist" aria-label="Payroll notices">${dots}</div>
+  </div>`;
 }
 
 function vPayroll(){
@@ -828,6 +852,15 @@ function commitFlow(){
   render();
 }
 
+ACT.payNotice = n => {
+  const count = noticeList().length;
+  n = Math.max(0, Math.min(count-1, +n||0));
+  if(S.ui.pay.notice===n) return;
+  S.ui.pay.notice = n;
+  render();
+  const dot = document.getElementById('pay-dot-'+n);
+  if(dot) dot.focus();
+};
 ACT.payToggle = id => { S.ui.pay.expanded[id] = !S.ui.pay.expanded[id]; render(); };
 ACT.payClear = () => { Object.assign(S.ui.pay, { q:'', period:'', status:'all' }); render(); };
 ACT.payNew = () => { if(!canPrepare()){ toast('Makers create pay runs.','warning'); return; } startFlow('create', null); };
@@ -962,21 +995,33 @@ cmdItems = function(){
 };
 
 document.addEventListener('keydown', e => {
+  const dot = e.target.closest && e.target.closest('.pay-dot');
+  if(dot && (e.key==='ArrowRight' || e.key==='ArrowLeft' || e.key==='Home' || e.key==='End')){
+    const dots = [...document.querySelectorAll('.pay-dot')];
+    const i = dots.indexOf(dot);
+    let n = i;
+    if(e.key==='ArrowRight') n = Math.min(dots.length-1, i+1);
+    else if(e.key==='ArrowLeft') n = Math.max(0, i-1);
+    else if(e.key==='Home') n = 0;
+    else n = dots.length-1;
+    if(n!==i){ e.preventDefault(); ACT.payNotice(n); }
+    return;
+  }
   if(!ROUTE || ROUTE.path!=='payroll-reports') return;
   const tab = e.target.closest && e.target.closest('#pr-tabs [role="tab"]');
   if(!tab) return;
   if(e.key!=='ArrowRight' && e.key!=='ArrowLeft' && e.key!=='Home' && e.key!=='End') return;
   const tabs = [...document.querySelectorAll('#pr-tabs [role="tab"]')];
-  const i = tabs.indexOf(tab);
-  let n = i;
-  if(e.key==='ArrowRight') n = (i+1) % tabs.length;
-  else if(e.key==='ArrowLeft') n = (i-1+tabs.length) % tabs.length;
-  else if(e.key==='Home') n = 0;
-  else n = tabs.length-1;
-  if(n===i) return;
+  const ti = tabs.indexOf(tab);
+  let tn = ti;
+  if(e.key==='ArrowRight') tn = (ti+1) % tabs.length;
+  else if(e.key==='ArrowLeft') tn = (ti-1+tabs.length) % tabs.length;
+  else if(e.key==='Home') tn = 0;
+  else tn = tabs.length-1;
+  if(tn===ti) return;
   e.preventDefault();
-  const id = tabs[n].id;
-  ACT.setModel('ui.pay.reportTab', tabs[n].getAttribute('data-b'));
+  const id = tabs[tn].id;
+  ACT.setModel('ui.pay.reportTab', tabs[tn].getAttribute('data-b'));
   const el = document.getElementById(id);
   if(el){ el.focus(); el.scrollIntoView({ block:'nearest', inline:'nearest' }); }
 });

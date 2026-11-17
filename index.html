@@ -1326,6 +1326,21 @@ body[data-side="rail"] .brand-logo-mark{display:block;height:22px;max-width:40px
 body[data-side="rail"] .nav-sec,body[data-side="rail"] .nav-tree,body[data-side="rail"] .side-user-meta,body[data-side="rail"] .nav-chev{display:none}
 body[data-side="rail"] .side-user{justify-content:center;padding:6px}
 .pay-alerts{display:flex;flex-direction:column;gap:8px}
+.pay-alert-viewport{overflow:hidden}
+.pay-alert-track{display:flex;width:100%;transition:transform .32s cubic-bezier(.16,1,.3,1)}
+.pay-alert-slide{flex:0 0 100%;width:100%;min-width:0}
+.pay-dots{display:flex;justify-content:center;align-items:center;gap:2px}
+.pay-dot{width:28px;height:28px;padding:0;border:0;border-radius:999px;background:transparent;cursor:pointer;display:grid;place-items:center}
+.pay-dot::before{content:"";width:6px;height:6px;border-radius:999px;background:var(--muted)}
+.pay-dot[aria-selected="true"]::before{width:16px;background:var(--text)}
+.pay-dot:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media (hover:hover){
+  .pay-dot:hover::before{background:var(--text-2)}
+  .pay-dot[aria-selected="true"]:hover::before{background:var(--text)}
+}
+@media (prefers-reduced-motion:reduce){
+  .pay-alert-track{transition:none}
+}
 .pay-alerts .alert{align-items:center;padding:7px 8px 7px 12px;border-radius:10px;gap:8px}
 .pay-alerts .a-body{flex-direction:row;align-items:center;gap:8px}
 .pay-alerts .a-body b{white-space:nowrap}
@@ -5599,6 +5614,6 @@ document.documentElement.lang = 'en';
   if(ST) window.addEventListener('load', () => ST.refresh());
 })();
 </script>
-<script src="scripts/payroll.js?v=8"></script>
+<script src="scripts/payroll.js?v=10"></script>
 </body>
 </html>
