@@ -1,483 +1,19 @@
-/* APTCORE payroll — operational pay runs and payroll reports.
-   Sample records only. Calculations for new runs use the stored salary
-   and the loss-of-pay days entered on the run. Nothing is transferred. */
+/* APTCORE payroll screens: overview, pay run workspace, approvals, payslips, reports,
+   activity and settings. Every change goes through PayCore (scripts/payroll-core.js),
+   which holds the rules. Sample records only.
+   APTCORE prepares, checks, approves and finalizes payroll and issues payslips.
+   Employers transfer salaries outside APTCORE. Nothing here records or sends a payment. */
+const P = window.PayCore;
 const PAY_TODAY = '2026-11-16';
-const PAY_STATUS = {
-  draft:['Draft','neutral'],
-  pending:['Pending approval','pending'],
-  rejected:['Rejected','danger'],
-  approved:['Approved','info'],
-  finalized:['Finalized','violet'],
-  paid:['Paid','success']
-};
-
-function inr(n){
-  if(n==null || n==='') return '—';
-  const v = Math.round(+n);
-  if(!Number.isFinite(v)) return '—';
-  return (v<0?'−':'')+'₹'+Math.abs(v).toLocaleString('en-IN');
-}
-function payEmployees(){ return (S.data.payroll && S.data.payroll.employees) || []; }
-function payRuns(){ return (S.data.payroll && S.data.payroll.runs) || []; }
-function payRun(id){ return payRuns().find(r=>r.id===id); }
-function payEmp(id){ return payEmployees().find(e=>e.id===id); }
-function payModel(){ return (S.settings.payroll && S.settings.payroll.approval) || 'maker-checker'; }
-function payActor(){ return (S.settings.payroll && S.settings.payroll.actor) || 'maker'; }
-function canPrepare(){ return payModel()==='single' || payActor()==='maker'; }
-function canApprove(){ return payModel()==='single' || payActor()==='checker'; }
-function actorName(){ return payActor()==='checker' ? 'Priya Shah' : 'Ganesh'; }
-function payBadge(status){ const s = PAY_STATUS[status] || [status,'neutral']; return badge(s[0], s[1]); }
-function monthLabel(ym){ const [y,m] = String(ym).split('-').map(Number); return MON[m-1]+' '+y; }
-function monthEnd(ym){ const [y,m] = String(ym).split('-').map(Number); return ISO(new Date(Date.UTC(y, m, 0))); }
-function sumKey(rows, k){ return (rows||[]).reduce((a,r)=>a+(+r[k]||0), 0); }
-function runTotals(run){
-  const lines = (run && run.lines) || [];
-  return {
-    gross:sumKey(lines,'gross'), deductions:sumKey(lines,'deductions'), net:sumKey(lines,'net'),
-    employer:sumKey(lines,'employer'), lop:sumKey(lines,'lop'), pf:sumKey(lines,'pf'),
-    esi:sumKey(lines,'esi'), tds:sumKey(lines,'tds'), count:lines.length,
-    exceptions:lines.filter(l=>l.exception).length
-  };
-}
-function basisText(emp){
-  if(!emp || !emp.salary) return '';
-  return emp.salary.basis==='annual' ? 'Annual CTC '+inr(emp.salary.ctc) : 'Monthly gross '+inr(emp.salary.monthly);
-}
-function calcLine(emp, workingDays, lopDays){
-  const s = emp.salary;
-  const working = Math.max(1, +workingDays || 22);
-  const lopN = Math.min(working, Math.max(0, +lopDays || 0));
-  if(!s) return { id:emp.id, name:emp.name, dept:emp.dept, title:emp.title||'', blocked: emp.block || 'Missing salary structure', lopDays:lopN };
-  const gross = Math.round(s.monthly);
-  const basic = Math.round(s.basic);
-  const lop = Math.round(gross / working * lopN);
-  const pf = s.pf ? Math.round(Math.min(basic, 15000) * 0.12) : 0;
-  const esiBase = Math.max(0, gross - lop);
-  const esi = s.esi && esiBase <= 21000 ? Math.round(esiBase * 0.0075) : 0;
-  const tds = Math.round(s.tds || 0);
-  const deductions = pf + esi + tds + lop;
-  const erPf = s.pf ? pf : 0;
-  const erEsi = s.esi && esiBase <= 21000 ? Math.round(esiBase * 0.0325) : 0;
-  return {
-    id:emp.id, name:emp.name, dept:emp.dept, title:emp.title||'',
-    gross, basic, pf, esi, tds, lop, lopDays:lopN, deductions, net:gross-deductions,
-    employer:erPf+erEsi, erPf, erEsi, basis:basisText(emp), exception:''
-  };
-}
-function monthConflict(month, exceptId){
-  return payRuns().filter(r => r.periodStart.slice(0,7)===month && r.id!==exceptId && r.status!=='rejected');
-}
-function nextOpenMonth(){
-  for(let i=0;i<10;i++){
-    const ym = new Date(Date.UTC(2026, 9+i, 1)).toISOString().slice(0,7);
-    if(!monthConflict(ym).length) return ym;
-  }
-  return '2027-06';
-}
-function nextRunId(month){
-  const [y,m] = month.split('-');
-  const base = 'PR-'+y+'-'+m;
-  const ids = new Set(payRuns().map(r=>r.id));
-  if(!ids.has(base)) return base;
-  let n = 2;
-  while(ids.has(base+'-'+n)) n++;
-  return base+'-'+n;
-}
-function touch(run, action, note){
-  run.updated = PAY_TODAY;
-  run.history = run.history || [];
-  run.history.push({ at:PAY_TODAY, who:actorName(), action, note:note||'' });
-}
-function excludedFor(selectedIds){
-  const set = new Set(selectedIds);
-  return payEmployees().filter(e=>!set.has(e.id)).map(e=>({
-    id:e.id, name:e.name, reason: e.block || (e.onLeave ? 'On leave' : 'Not selected')
-  }));
-}
-
-function seedPayroll(){
-  const employees = [
-    { id:'E-1042', name:'Abraham', dept:'Engineering', title:'Developer', salary:{ basis:'monthly', monthly:52000, basic:20800, pf:true, esi:false, tds:1800 } },
-    { id:'E-1048', name:'Amana Waghu', dept:'Engineering', title:'Developer', salary:{ basis:'monthly', monthly:48000, basic:19200, pf:true, esi:false, tds:1500 } },
-    { id:'E-1102', name:'Bindhusha', dept:'IT', title:'Developer', salary:{ basis:'annual', ctc:720000, monthly:60000, basic:24000, pf:true, esi:false, tds:2200 } },
-    { id:'E-1108', name:'Ganesh', dept:'HR', title:'HR administrator', salary:{ basis:'monthly', monthly:55000, basic:22000, pf:true, esi:false, tds:1600 } },
-    { id:'E-1114', name:'Jabez Livingstone', dept:'Finance', title:'Analyst', salary:{ basis:'monthly', monthly:64000, basic:25600, pf:true, esi:false, tds:2400 } },
-    { id:'E-1120', name:'Manikanta Muppidi', dept:'Engineering', title:'Developer', salary:{ basis:'monthly', monthly:45000, basic:18000, pf:true, esi:false, tds:900 } },
-    { id:'E-1188', name:'Test Manager', dept:'General', title:'Employee', onLeave:true, salary:{ basis:'monthly', monthly:40000, basic:16000, pf:true, esi:false, tds:0 } },
-    { id:'E-1190', name:'Sweety Pinjalar', dept:'Recruiting', title:'Recruiter', block:'Missing salary structure', salary:null }
-  ];
-  const byId = id => employees.find(e=>e.id===id);
-  const snap = (ids, working, lop) => ids.map(id => calcLine(byId(id), working, lop && lop[id]));
-  const eligible = ['E-1042','E-1048','E-1102','E-1108','E-1114','E-1120'];
-  const leftOut = ids => {
-    const set = new Set(ids);
-    return employees.filter(e=>!set.has(e.id)).map(e=>({
-      id:e.id, name:e.name, reason: e.block || (e.onLeave ? 'On leave' : 'Not selected')
-    }));
-  };
-  const novLines = snap(eligible, 22, { 'E-1108':1 });
-  const octLines = snap(eligible, 22, {});
-  const decLines = snap(eligible, 23, { 'E-1114':2 });
-  const rejIds = ['E-1042','E-1048','E-1102','E-1120'];
-  const rejLines = snap(rejIds, 22, {});
-  const bind = rejLines.find(l=>l.id==='E-1102');
-  if(bind) bind.exception = 'Net pay does not match the approved salary structure.';
-  const janLines = [
-    { id:'E-1042', name:'Abraham', dept:'Engineering', title:'Developer', gross:68000, basic:27200, pf:5000, esi:0, tds:3200, lop:0, lopDays:0, deductions:8200, net:59800, employer:5800, exception:'' },
-    { id:'E-1048', name:'Amana Waghu', dept:'Engineering', title:'Developer', gross:65000, basic:26000, pf:4800, esi:0, tds:3000, lop:500, lopDays:1, deductions:8300, net:56700, employer:5400, exception:'' },
-    { id:'E-1102', name:'Bindhusha', dept:'IT', title:'Developer', gross:62000, basic:24800, pf:4600, esi:0, tds:2800, lop:0, lopDays:0, deductions:7400, net:54600, employer:5100, exception:'' },
-    { id:'E-1108', name:'Ganesh', dept:'HR', title:'HR administrator', gross:70000, basic:28000, pf:5200, esi:0, tds:3400, lop:1000, lopDays:1, deductions:9600, net:60400, employer:6200, exception:'' },
-    { id:'E-1114', name:'Jabez Livingstone', dept:'Finance', title:'Analyst', gross:64000, basic:25600, pf:4700, esi:0, tds:3200, lop:1000, lopDays:1, deductions:8900, net:55100, employer:5500, exception:'' },
-    { id:'E-1120', name:'Manikanta Muppidi', dept:'Engineering', title:'Developer', gross:61301, basic:24520, pf:4450, esi:0, tds:3000, lop:0, lopDays:0, deductions:7450, net:53851, employer:5185, exception:'' }
-  ];
-  const novNet = sumKey(novLines,'net');
-  const runs = [
-    {
-      id:'PR-2027-01', label:'January 2027', periodStart:'2027-01-01', periodEnd:'2027-01-31', payDate:'2027-01-31', workingDays:21,
-      status:'finalized', payslips:true, lines:janLines,
-      excluded:[
-        { id:'E-1188', name:'Test Manager', reason:'On leave' },
-        { id:'E-1190', name:'Sweety Pinjalar', reason:'Missing salary structure' }
-      ],
-      rejection:'', payment:null, updated:'2027-01-28',
-      history:[
-        { at:'2027-01-20', who:'Ganesh', action:'Submitted', note:'' },
-        { at:'2027-01-22', who:'Priya Shah', action:'Approved', note:'' },
-        { at:'2027-01-28', who:'Ganesh', action:'Finalized', note:'Payslips generated' }
-      ]
-    },
-    {
-      id:'PR-2026-12', label:'December 2026', periodStart:'2026-12-01', periodEnd:'2026-12-31', payDate:'2026-12-31', workingDays:23,
-      status:'approved', payslips:false, lines:decLines, excluded:leftOut(eligible),
-      rejection:'', payment:null, updated:'2026-12-18',
-      history:[
-        { at:'2026-12-16', who:'Ganesh', action:'Submitted', note:'' },
-        { at:'2026-12-18', who:'Priya Shah', action:'Approved', note:'' }
-      ]
-    },
-    {
-      id:'PR-2026-11', label:'November 2026', periodStart:'2026-11-01', periodEnd:'2026-11-30', payDate:'2026-11-30', workingDays:22,
-      status:'paid', payslips:true, lines:novLines, excluded:leftOut(eligible),
-      rejection:'', updated:'2026-11-30',
-      payment:{ amount:novNet, date:'2026-11-30', ref:'NEFT-NOV-2026-441', by:'Priya Shah' },
-      history:[
-        { at:'2026-11-18', who:'Ganesh', action:'Submitted', note:'' },
-        { at:'2026-11-19', who:'Priya Shah', action:'Approved', note:'' },
-        { at:'2026-11-20', who:'Ganesh', action:'Finalized', note:'Payslips generated' },
-        { at:'2026-11-30', who:'Priya Shah', action:'Payment recorded', note:'NEFT-NOV-2026-441' }
-      ]
-    },
-    {
-      id:'PR-2026-11R', label:'November 2026', periodStart:'2026-11-01', periodEnd:'2026-11-30', payDate:'2026-11-30', workingDays:22,
-      status:'rejected', payslips:false, lines:rejLines, excluded:leftOut(rejIds),
-      rejection:'Net pay does not match the approved salary structure for Bindhusha.',
-      payment:null, updated:'2026-11-03',
-      history:[
-        { at:'2026-11-02', who:'Ganesh', action:'Submitted', note:'' },
-        { at:'2026-11-03', who:'Priya Shah', action:'Rejected', note:'Net pay does not match the approved salary structure for Bindhusha.' }
-      ]
-    },
-    {
-      id:'PR-2026-10-2', label:'October 2026', periodStart:'2026-10-01', periodEnd:'2026-10-31', payDate:'2026-10-31', workingDays:22,
-      status:'pending', payslips:false, lines:octLines, excluded:leftOut(eligible),
-      rejection:'', payment:null, updated:'2026-10-24',
-      history:[{ at:'2026-10-24', who:'Ganesh', action:'Submitted', note:'' }]
-    },
-    {
-      id:'PR-2026-10', label:'October 2026', periodStart:'2026-10-01', periodEnd:'2026-10-31', payDate:'2026-10-31', workingDays:22,
-      status:'draft', payslips:false, lines:[], excluded:[], rejection:'', payment:null, updated:'2026-10-20',
-      history:[{ at:'2026-10-20', who:'Ganesh', action:'Draft started', note:'' }]
-    }
-  ];
-  const jan = runs[0];
-  const t = runTotals(jan);
-  const stat = sumKey(jan.lines,'pf')+sumKey(jan.lines,'esi')+sumKey(jan.lines,'tds');
-  if(t.gross!==390301 || t.deductions!==49850 || t.net!==340451 || t.employer!==33185 || t.lop!==2500 || stat!==47350){
-    console.error('January payroll sample does not reconcile', t, stat);
-  }
-  return { v:2, employees, runs };
-}
-
-function ensurePayroll(){
-  if(!S.data.payroll || S.data.payroll.v!==2) S.data.payroll = seedPayroll();
-  if(!S.settings.payroll) S.settings.payroll = { approval:'maker-checker', actor:'maker' };
-  const base = { q:'', period:'', status:'all', expanded:{}, reportTab:'overview', reportRun:'PR-2027-01', flow:null };
-  S.ui.pay = Object.assign(base, S.ui.pay||{});
-  if(!S.ui.pay.expanded) S.ui.pay.expanded = {};
-  S.ui.nestsOpen = S.ui.nestsOpen || {};
-  if(S.ui.nestsOpen.payroll==null) S.ui.nestsOpen.payroll = true;
-}
-function wirePayrollNav(){
-  const sec = NAV_SECTIONS.find(s=>s.id==='performance');
-  const item = sec && sec.items.find(i=>i.nest==='payroll' || i.l==='Payroll');
-  if(!item || item.children) return;
-  delete item.k;
-  item.l = 'Payroll';
-  item.i = 'cash';
-  item.nest = 'payroll';
-  item.children = [
-    ['payroll','Pay runs','cash','payAttention'],
-    ['payroll-reports','Payroll reports','pie']
-  ];
-}
-
-function filteredRuns(){
-  const f = S.ui.pay, q = (f.q||'').trim().toLowerCase();
-  return payRuns().filter(r=>{
-    if(f.period && r.periodStart.slice(0,7)!==f.period) return false;
-    if(f.status==='attention' && r.status!=='rejected' && r.status!=='pending') return false;
-    if(f.status && f.status!=='all' && f.status!=='attention' && r.status!==f.status) return false;
-    if(!q) return true;
-    const blob = [r.id, r.label, (PAY_STATUS[r.status]||[])[0], ...(r.lines||[]).map(l=>l.name), ...(r.excluded||[]).map(e=>e.name)].join(' ').toLowerCase();
-    return blob.includes(q);
-  }).sort((a,b)=> b.periodStart.localeCompare(a.periodStart) || b.updated.localeCompare(a.updated) || b.id.localeCompare(a.id));
-}
-function peopleCell(run){
-  const t = runTotals(run);
-  if(!t.count) return '<span class="muted">—</span>';
-  const extra = [];
-  if((run.excluded||[]).length) extra.push(`<span class="xs muted">${run.excluded.length} not included</span>`);
-  if(t.exceptions) extra.push(`<span class="xs diff">${plural(t.exceptions,'exception')}</span>`);
-  return `<div class="col gap4"><span class="tnum medium">${t.count}</span>${extra.join('')}</div>`;
-}
-function netCell(run){
-  const t = runTotals(run);
-  return t.count ? `<span class="tnum medium">${inr(t.net)}</span>` : '<span class="muted">Not calculated</span>';
-}
-function paidCell(run){
-  if(run.payment) return `<div class="col gap4"><span class="tnum medium">${inr(run.payment.amount)}</span><span class="xs muted">${fmtD(run.payment.date)}</span></div>`;
-  if(run.status==='draft') return '<span class="muted">—</span>';
-  return '<span class="muted">Not recorded</span>';
-}
-function primaryAct(run){
-  if(run.status==='draft' && canPrepare()) return { label:'Continue', act:'payContinue', cls:'btn-xs btn-primary' };
-  if(run.status==='pending' && canApprove()) return { label:'Review', act:'payOpen', cls:'btn-xs btn-primary' };
-  if(run.status==='rejected' && canPrepare()) return { label:'Correct', act:'payCorrect', cls:'btn-xs btn-primary' };
-  if(run.status==='approved' && canPrepare()) return { label:'Finalize', act:'payFinalize', cls:'btn-xs btn-primary' };
-  if(run.status==='finalized' && canPrepare()) return { label:'Record payment', act:'payRecord', cls:'btn-xs btn-primary' };
-  return { label:'View', act:'payOpen', cls:'btn-xs' };
-}
-function payMenu(run){
-  const items = [
-    { label:'View run', act:'payOpen', a:run.id, b:'summary', icon:'eye' },
-    { label:'View approval history', act:'payOpen', a:run.id, b:'history', icon:'clock' }
-  ];
-  if(run.status!=='draft') items.push({ label:'View payment details', act:'payOpen', a:run.id, b:'payment', icon:'cash' });
-  if(run.status==='draft' && canPrepare()) items.push('-', { label:'Delete draft', act:'payDelete', a:run.id, icon:'trash', danger:true });
-  return rowMenu('pay-'+run.id, items);
-}
-function payFacts(run){
-  const t = runTotals(run);
-  const notIn = (run.excluded||[]).length
-    ? (run.excluded.map(e=>esc(e.name)+' · '+esc(e.reason)).join('<br>'))
-    : '—';
-  return kv([
-    ['Last updated', fmtD(run.updated)],
-    ['Pay period', esc(fmtD(run.periodStart)+' – '+fmtD(run.periodEnd))],
-    ['Employees', t.count ? String(t.count) : 'Not calculated'],
-    ['Not included', notIn],
-    ['Exceptions', t.exceptions ? String(t.exceptions) : 'None'],
-    ['Payslips', run.payslips ? 'Generated' : 'Not generated'],
-    ['Payment', run.payment ? inr(run.payment.amount)+' · '+fmtD(run.payment.date)+' · '+esc(run.payment.ref) : (run.status==='draft' ? '—' : 'Not recorded')]
-  ]);
-}
-function payLog(run){
-  const items = (run.history||[]).slice().reverse();
-  if(!items.length) return '<p class="small muted" style="margin:0">No approval history yet.</p>';
-  return `<ol class="pay-log">${items.map(h=>`<li><span class="medium">${esc(h.action)}</span><span class="xs muted">${fmtD(h.at)} · ${esc(h.who)}</span>${h.note?`<span class="small">${esc(h.note)}</span>`:''}</li>`).join('')}</ol>`;
-}
-function statusBits(run){
-  return `<div class="col gap4">${payBadge(run.status)}${run.status==='rejected'&&run.rejection?`<span class="xs diff pay-reason">${esc(run.rejection)}</span>`:''}</div>`;
-}
-function settingsBtn(){ return btn('Payroll settings',{ act:'paySettings', icon:'settings', cls:'btn-ghost' }); }
-function reportsLink(){ return `<a class="btn" href="#/payroll-reports">${ic('pie',16,2)}<span>Payroll reports</span></a>`; }
-function runsLink(){ return `<a class="btn" href="#/payroll">${ic('cash',16,2)}<span>Pay runs</span></a>`; }
-function newRunBtn(){
-  return btn('New pay run',{ act:canPrepare()?'payNew':'', cls:'btn-primary', icon:'plus', disabled:!canPrepare(), title:canPrepare()?'':'Makers create pay runs.' });
-}
-
-function noticeList(){
-  const items = [];
-  payRuns().filter(r=>r.status==='rejected').forEach(r=>{
-    const title = 'Payroll rejected';
-    const detail = `${r.id} · ${r.rejection||'See approval history.'}`;
-    items.push({
-      label: title+' '+detail,
-      html: alertBox('danger','alert', `<b>${title}</b><span>${esc(r.id)} · ${esc(r.rejection||'See approval history.')}</span><div>${btn(canPrepare()?'Correct':'View',{act:canPrepare()?'payCorrect':'payOpen',a:r.id,cls:'btn-xs'})}</div>`)
-    });
-  });
-  payRuns().filter(r=>r.status==='pending').forEach(r=>{
-    const wait = canApprove() ? '' : ' · Waiting for the checker';
-    const title = 'Pending approval';
-    const detail = `${r.id} · ${r.label}${wait}`;
-    items.push({
-      label: title+' '+detail,
-      html: alertBox(canApprove()?'warning':'info', canApprove()?'alert':'info', `<b>${title}</b><span>${esc(r.id)} · ${esc(r.label)}${wait}</span><div>${btn(canApprove()?'Review':'View',{act:'payOpen',a:r.id,cls:'btn-xs'})}</div>`)
-    });
-  });
-  return items;
-}
-function attentionAlerts(){
-  const items = noticeList();
-  if(!items.length) return '';
-  if(items.length===1) return `<div class="pay-alerts">${items[0].html}</div>`;
-  let i = +S.ui.pay.notice || 0;
-  if(i<0 || i>=items.length) i = 0;
-  S.ui.pay.notice = i;
-  const slides = items.map((it,n)=>`<div class="pay-alert-slide" id="pay-notice-${n}" ${n===i?'':'aria-hidden="true" inert'}>${it.html}</div>`).join('');
-  const dots = items.map((it,n)=>`<button type="button" class="pay-dot" role="tab" id="pay-dot-${n}" data-act="payNotice" data-a="${n}" aria-selected="${n===i}" aria-controls="pay-notice-${n}" tabindex="${n===i?0:-1}" aria-label="${esc(it.label.replace(/[.\s]+$/,''))}. Notice ${n+1} of ${items.length}"></button>`).join('');
-  return `<div class="pay-alerts" role="region" aria-roledescription="carousel" aria-label="Payroll notices">
-    <div class="pay-alert-viewport">
-      <div class="pay-alert-track" style="transform:translateX(-${i*100}%)">${slides}</div>
-    </div>
-    <div class="pay-dots" role="tablist" aria-label="Payroll notices">${dots}</div>
-  </div>`;
-}
-
-function vPayroll(){
-  if(S.ui.pay.flow) return payWizard();
-  const f = S.ui.pay;
-  const list = filteredRuns();
-  const months = [...new Set(payRuns().map(r=>r.periodStart.slice(0,7)))].sort().reverse();
-  const filtersOn = !!(f.q || f.period || (f.status && f.status!=='all'));
-  const headActions = settingsBtn()+reportsLink()+newRunBtn();
-  const narrow = window.matchMedia('(max-width:760px)').matches;
-  const table = !list.length ? emptyState(filtersOn?'No pay runs match':'No pay runs yet', filtersOn?'Try another period, status or search.':'Start a pay run for the next period.', filtersOn?btn('Clear filters',{act:'payClear',cls:'btn-sm'}):newRunBtn(), 'neutral')
-    : narrow ? `<div class="pay-mob" style="display:block">${list.map(r=>{
-      const open = !!f.expanded[r.id];
-      const act = primaryAct(r);
-      return `<article class="pay-card">
-        <div class="row" style="align-items:flex-start"><div class="grow"><div class="medium">${esc(r.label)}</div><div class="mono xs">${esc(r.id)}</div><div class="xs muted">${fmtD(r.periodStart)} – ${fmtD(r.periodEnd)}</div></div>${statusBits(r)}</div>
-        <dl class="pay-pair"><div><dt>Employees</dt><dd>${peopleCell(r)}</dd></div><div><dt>Net payroll payable</dt><dd>${netCell(r)}</dd></div><div><dt>Paid amount</dt><dd>${paidCell(r)}</dd></div></dl>
-        <div class="row wrap">${btn(act.label,{act:act.act,a:r.id,cls:act.cls})}${act.act==='payOpen'?'':btn('View',{act:'payOpen',a:r.id,cls:'btn-xs'})}${r.status==='draft'&&canPrepare()?btn('Delete',{act:'payDelete',a:r.id,cls:'btn-xs btn-ghost'}):''}<button type="button" class="btn btn-xs btn-ghost" data-act="payToggle" data-a="${esc(r.id)}" aria-expanded="${open}" ${open?`aria-controls="pay-m-${esc(r.id)}"`:''}>${open?'Hide details':'Details'}</button></div>
-        ${open?`<div id="pay-m-${esc(r.id)}" class="col gap12">${payFacts(r)}<h3 class="section-t">Approval history</h3>${payLog(r)}</div>`:''}
-      </article>`;
-    }).join('')}</div>` : `<div class="pay-desk"><div class="tbl-wrap"><table class="tbl pay-table"><caption class="sr-only">Pay runs</caption><thead><tr>
-      <th scope="col" style="width:44px"><span class="sr-only">Details</span></th>
-      <th scope="col">Pay period</th><th scope="col">Run ID</th><th scope="col">Status</th>
-      <th scope="col" class="num">Employees</th><th scope="col" class="num">Net payroll payable</th>
-      <th scope="col" class="num">Paid amount ${qmark('Confirmed external payment only. Finalizing a run generates payslips and does not transfer salaries.')}</th>
-      <th scope="col" class="right">Actions</th>
-    </tr></thead><tbody>
-    ${list.map(r=>{
-      const open = !!f.expanded[r.id];
-      const act = primaryAct(r);
-      return `<tr class="clickable" data-row="payOpen" data-id="${esc(r.id)}" tabindex="0">
-        <td><button type="button" class="att-expand" data-act="payToggle" data-a="${esc(r.id)}" aria-expanded="${open}" ${open?`aria-controls="pay-d-${esc(r.id)}"`:''} aria-label="${open?'Hide':'Show'} details for ${esc(r.label)}, ${esc(r.id)}">${ic(open?'chevD':'chevR',16,2)}</button></td>
-        <td><span class="medium">${esc(r.label)}</span></td>
-        <td><span class="mono">${esc(r.id)}</span></td>
-        <td>${statusBits(r)}</td>
-        <td class="num">${peopleCell(r)}</td>
-        <td class="num">${netCell(r)}</td>
-        <td class="num">${paidCell(r)}</td>
-        <td><div class="actions">${btn(act.label,{act:act.act,a:r.id,cls:act.cls})}${payMenu(r)}</div></td>
-      </tr>${open?`<tr class="pay-more" id="pay-d-${esc(r.id)}"><td colspan="8"><div class="col gap12">${payFacts(r)}<h3 class="section-t">Approval history</h3>${payLog(r)}</div></td></tr>`:''}`;
-    }).join('')}
-    </tbody></table></div></div>`;
-  return `<div class="page">
-    ${pageHead('Payroll','Manage payroll runs and payslips.', headActions)}
-    ${attentionAlerts()}
-    <section class="card" aria-labelledby="pay-runs-h">
-      <div class="card-head"><h2 class="card-title" id="pay-runs-h">Pay runs</h2><span class="xs muted" aria-live="polite">${plural(list.length,'run')}</span></div>
-      <div class="toolbar">
-        <label class="search">${ic('search',16)}<input type="search" id="pay-q" data-model="ui.pay.q" data-live="input" value="${esc(f.q)}" placeholder="Search name, period or run ID" aria-label="Search pay runs"></label>
-        ${sel('pay-period','ui.pay.period', f.period, [['','All periods'], ...months.map(m=>[m, monthLabel(m)])], { aria:'Pay period', style:'width:auto' })}
-        ${sel('pay-status','ui.pay.status', f.status, [['all','All statuses'],['attention','Needs attention'],['draft','Draft'],['pending','Pending approval'],['rejected','Rejected'],['approved','Approved'],['finalized','Finalized'],['paid','Paid']], { aria:'Status', style:'width:auto' })}
-        ${filtersOn?btn('Clear filters',{act:'payClear',cls:'btn-ghost btn-sm'}):''}
-      </div>
-      ${table}
-    </section>
-  </div>`;
-}
-function flowLines(flow){
-  return payEmployees().filter(e=>flow.selected[e.id] && e.salary).map(e=>{
-    const line = calcLine(e, flow.workingDays, flow.lop && flow.lop[e.id]);
-    if(e.onLeave) line.exception = 'On leave and included';
-    return line;
-  });
-}
-function visibleEmployees(flow){
-  const q = (flow.q||'').trim().toLowerCase();
-  return payEmployees().filter(e=>{
-    if(flow.dept && flow.dept!=='all' && e.dept!==flow.dept) return false;
-    if(!q) return true;
-    return (e.name+' '+e.id+' '+e.dept).toLowerCase().includes(q);
-  });
-}
-function payWizard(){
-  const flow = S.ui.pay.flow;
-  const steps = ['Period','Employees','Review'];
-  const conflict = flow.mode==='create' ? monthConflict(flow.month, flow.runId) : [];
-  const months = [];
-  for(let i=0;i<8;i++) months.push(new Date(Date.UTC(2026, 9+i, 1)).toISOString().slice(0,7));
-  if(!months.includes(flow.month)) months.push(flow.month);
-  const lines = flowLines(flow);
-  const totals = { gross:sumKey(lines,'gross'), deductions:sumKey(lines,'deductions'), net:sumKey(lines,'net'), exceptions:lines.filter(l=>l.exception).length };
-  const depts = ['all', ...new Set(payEmployees().map(e=>e.dept))];
-  const selectedCount = payEmployees().filter(e=>flow.selected[e.id] && e.salary).length;
-  const blocked = payEmployees().filter(e=>!e.salary);
-  let body = '';
-  if(flow.step===1){
-    body = `<div class="form-grid">
-      ${field('Pay period', sel('pay-month','ui.pay.flow.month', flow.month, months.map(m=>[m, monthLabel(m)]), { live:'change', disabled:flow.mode!=='create' }), { for:'pay-month', req:true })}
-      ${field('Working days', inp('pay-days','ui.pay.flow.workingDays', flow.workingDays, { type:'number', min:1, max:31, live:'change' }), { for:'pay-days', req:true, help:'Used to prorate loss of pay.' })}
-      ${field('Payment date', inp('pay-pdate','ui.pay.flow.payDate', flow.payDate, { type:'date', live:'change' }), { for:'pay-pdate', req:true })}
-    </div>
-    ${conflict.length?alertBox('danger','alert', `<b>A pay run already exists for ${esc(monthLabel(flow.month))}.</b><span>${conflict.map(r=>esc(r.id)+' · '+esc(PAY_STATUS[r.status][0])).join(', ')}. Open that run, or correct a rejected run.</span>`):''}`;
-  } else if(flow.step===2){
-    const rows = visibleEmployees(flow);
-    body = `<div class="toolbar" style="padding-left:0;padding-right:0">
-      <label class="search">${ic('search',16)}<input type="search" id="pay-eq" data-model="ui.pay.flow.q" data-live="input" value="${esc(flow.q||'')}" placeholder="Search employees" aria-label="Search employees"></label>
-      ${sel('pay-dept','ui.pay.flow.dept', flow.dept||'all', depts.map(d=>[d, d==='all'?'All departments':d]), { aria:'Department', style:'width:auto' })}
-      ${btn('Select eligible',{ act:'paySelectEligible', cls:'btn-sm' })}
-      <span class="xs muted">${selectedCount} selected${blocked.length?` · ${blocked.length} not eligible`:''}</span>
-    </div>
-    <div>${rows.map(e=>{
-      const off = !e.salary;
-      const reason = e.block || (e.onLeave ? 'On leave' : '');
-      return `<label class="pay-pick ${off?'is-off':''}"><input type="checkbox" data-model="ui.pay.flow.selected.${e.id}" data-live="change" ${flow.selected[e.id]?'checked':''} ${off?'disabled':''} aria-describedby="pay-el-${esc(e.id)}"><span class="grow col gap4"><span class="medium">${esc(e.name)}</span><span class="xs muted">${esc(e.id)} · ${esc(e.dept)}${e.salary?' · '+esc(basisText(e)):''}</span>${reason?`<span class="xs ${off?'diff':'muted'}" id="pay-el-${esc(e.id)}">${esc(reason)}</span>`:`<span class="sr-only" id="pay-el-${esc(e.id)}">Eligible</span>`}</span></label>`;
-    }).join('') || '<p class="small muted">No employees match.</p>'}</div>`;
-  } else {
-    body = `${lines.length?`<div class="tbl-wrap"><table class="tbl"><caption class="sr-only">Calculated pay</caption><thead><tr>
-        <th scope="col">Employee</th><th scope="col" class="num">Loss of pay (days)</th><th scope="col" class="num">Gross</th><th scope="col" class="num">Deductions</th><th scope="col" class="num">Net pay</th>
-      </tr></thead><tbody>
-      ${lines.map(l=>`<tr>
-        <td><span class="medium">${esc(l.name)}</span><div class="xs muted">${esc(l.dept)}${l.basis?' · '+esc(l.basis):''}</div>${l.exception?`<div class="xs diff">${esc(l.exception)}</div>`:''}</td>
-        <td class="num"><input class="input" style="width:72px;margin-left:auto" type="number" min="0" max="${+flow.workingDays||22}" data-model="ui.pay.flow.lop.${l.id}" data-num data-live="change" value="${+flow.lop[l.id]||0}" aria-label="Loss of pay days for ${esc(l.name)}"></td>
-        <td class="num tnum">${inr(l.gross)}</td>
-        <td class="num tnum">${inr(l.deductions)}<div class="xs muted">PF ${inr(l.pf)} · TDS ${inr(l.tds)}${l.lop?` · LOP ${inr(l.lop)}`:''}</div></td>
-        <td class="num tnum medium">${inr(l.net)}</td>
-      </tr>`).join('')}
-      </tbody><tfoot><tr><td class="medium">Total</td><td></td><td class="num tnum medium">${inr(totals.gross)}</td><td class="num tnum medium">${inr(totals.deductions)}</td><td class="num tnum medium">${inr(totals.net)}</td></tr></tfoot></table></div>`:alertBox('warning','alert','<b>No employees selected.</b><span>Go back and select at least one eligible employee.</span>')}
-      ${lines.length?`<p class="xs muted" style="margin:0">Sample calculation from stored salary and the loss-of-pay days on this run.${totals.exceptions?' '+plural(totals.exceptions,'employee')+' included with a warning.':''}</p>`:''}`;
-  }
-  const wiz = `<div class="wiz" role="list" aria-label="New pay run steps">${steps.map((s,i)=>{
-    const n = i+1, done = n<flow.step, cur = n===flow.step;
-    return `${i?`<span class="wiz-line ${done?'done':''}" aria-hidden="true"></span>`:''}<button type="button" role="listitem" class="wiz-step ${done?'done':''}" ${cur?'aria-current="step"':''} data-act="payStep" data-a="${n}" ${n>flow.step?'disabled':''}><span class="n">${done?ic('check',14,2.5):n}</span>${esc(s)}</button>`;
-  }).join('')}</div>`;
-  const title = flow.mode==='correct' ? 'Correct pay run' : flow.mode==='draft' ? 'Continue pay run' : 'New pay run';
-  const editing = flow.runId ? payRun(flow.runId) : null;
-  const sub = editing ? esc(editing.label)+' · '+esc(editing.id) : 'Choose a period, then who is included.';
-  return `<div class="page">
-    ${pageHead(title, sub, runsLink())}
-    <section class="card">
-      ${wiz}
-      <div class="card-body" style="padding-top:16px">${body}</div>
-      <div class="sticky-foot">
-        ${btn(flow.step===1?'Cancel':'Back',{ act:flow.step===1?'payFlowClose':'payBack', cls:'btn' })}
-        <span class="grow"></span>
-        ${flow.step<3
-          ? btn('Continue',{ act:'payNext', cls:'btn-primary', disabled:flow.step===1 && conflict.length>0 })
-          : btn('Submit for approval',{ act:'paySubmit', cls:'btn-primary', disabled:!lines.length })}
-      </div>
-    </section>
-  </div>`;
-}
-
-function reportRun(){
-  const id = S.ui.pay.reportRun;
-  return payRun(id) || payRuns().slice().sort((a,b)=>b.periodStart.localeCompare(a.periodStart))[0];
-}
+P.setClock(() => {
+  const d = new Date();
+  let at = PAY_TODAY+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const log = S && S.data && S.data.payroll && S.data.payroll.log;
+  const last = log && log.length ? log[log.length-1].at : '';
+  if(last && last>at) at = last;
+  return at;
+});
+const PAY_STEPS = ['Period','Employees','Attendance','Salary changes','Check errors','Review and submit'];
 const PAY_REPORT_TABS = [
   ['overview','Executive overview'],
   ['register','Salary register'],
@@ -485,572 +21,1187 @@ const PAY_REPORT_TABS = [
   ['departments','Department analysis'],
   ['trends','Monthly trends']
 ];
+const PAY_RUN_TABS = [['summary','Summary'],['employees','Employees'],['evidence','Changes and evidence'],['compare','Comparison'],['history','History']];
 
-function PayrollReportHeader(){
-  return pageHead('Payroll reports','Understand payroll performance and investigate details.', settingsBtn()+runsLink());
+/* ---------- basics ---------- */
+function inr(n){
+  if(n==null || n==='') return '—';
+  const v = Math.round(+n);
+  if(!Number.isFinite(v)) return '—';
+  return (v<0?'−':'')+'₹'+Math.abs(v).toLocaleString('en-IN');
 }
-function PayrollRunSelector(run, options){
-  return `<div class="pr-context">
-    <label class="pr-run" for="pay-report-run"><span class="pr-run-l">Pay run</span>
-      ${sel('pay-report-run','ui.pay.reportRun', run.id, options, { style:'width:100%' })}
-    </label>
-    ${payBadge(run.status)}
+function signedInr(n){ const v = Math.round(+n||0); return v===0 ? '₹0' : (v>0?'+':'−')+'₹'+Math.abs(v).toLocaleString('en-IN'); }
+function fmtDT(at){ return at ? fmtD(at.slice(0,10))+', '+at.slice(11,16) : '—'; }
+function fmtDay(at){ return at ? fmtD(at.slice(0,10)) : '—'; }
+const pdb = () => S.data.payroll;
+function me(){ const db = pdb(); return P.user(db, S.settings.payroll && S.settings.payroll.actor) || db.users[0]; }
+const can = perm => P.can(me(), perm);
+const who = id => P.userName(pdb(), id);
+function groupName(id){ const g = P.group(pdb(), id); return g ? g.name : id; }
+function runTitle(r){ return r.label+' · '+groupName(r.group); }
+function runHref(id, tab){ return '#/payroll-run?id='+encodeURIComponent(id)+(tab?'&tab='+encodeURIComponent(tab):''); }
+function payBadge(status){ const s = P.STATUS[status] || [status,'neutral']; return badge(s[0], s[1]); }
+function td(label, html, cls){ return `<td data-label="${esc(label)}"${cls?` class="${cls}"`:''}>${html}</td>`; }
+function payTry(fn){
+  try{ fn(); return true; }
+  catch(e){
+    if(e && e.code){ toast(e.message, e.code==='FORBIDDEN'||e.code==='SOD'?'danger':'warning'); render(); return false; }
+    throw e;
+  }
+}
+function payDownload(name, mime, text){
+  const blob = new Blob([text], { type:mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+function maskPan(p){ return p ? 'XXXXXX'+String(p).slice(-4) : 'Not on file'; }
+
+/* ---------- role switcher (prototype only) ---------- */
+function actingAs(){
+  const u = me();
+  const opts = pdb().users.map(x=>[x.id, x.name+' · '+x.roles.map(r=>P.ROLE_LABEL[r]).join(' & ')]);
+  return `<label class="pay-as" for="pay-actor"><span class="pay-as-l">${ic('flask',13,2)}Prototype · acting as</span>
+    ${sel('pay-actor','settings.payroll.actor', u.id, opts, { style:'width:auto' })}</label>`;
+}
+function denied(title, body){
+  const own = can('payslips.own');
+  return `<div class="page">${pageHead(title||'Payroll', 'Access depends on your payroll role.', actingAs())}
+    <section class="card">${emptyState('You don’t have access to this page', body||'Ask a payroll administrator if you need it.', own?'<a class="btn btn-sm" href="#/payroll-payslips">Open my payslips</a>':'', 'neutral')}</section></div>`;
+}
+
+/* ---------- run status helpers ---------- */
+function runOwnerLine(r){
+  const db = pdb(), s = P.latest(r);
+  if(r.status==='draft') return r.revisionOf ? `Revision ${r.revisionOf+1} · ${esc(who(r.draft.updatedBy))}` : `Preparing · ${esc(who(r.draft.updatedBy))}`;
+  if(r.status==='pending'){
+    const due = P.dueDate(db, r), late = due && due<PAY_TODAY;
+    return `With ${esc(who(r.reviewer))}${due?` · <span class="${late?'pay-late':''}">${late?'overdue since':'due'} ${fmtD(due)}</span>`:''}`;
+  }
+  if(r.status==='returned'){ const d = P.decisionFor(r, s.v); return `Sent back by ${esc(who(d.by))} · ${fmtDay(d.at)}`; }
+  if(r.status==='approved'){ const d = P.decisionFor(r, r.approvedVersion); return `Approved by ${esc(who(d.by))} · ready to finalize`; }
+  return `Finalized ${fmtDay(r.finalized.at)} · payslips issued`;
+}
+function runVersionText(r){
+  if(r.status==='draft') return r.revisionOf ? 'v'+(r.revisionOf+1)+' draft' : 'Not submitted';
+  if(r.status==='approved' || r.status==='finalized') return 'v'+r.approvedVersion;
+  const s = P.latest(r); return s ? 'v'+s.v : '—';
+}
+function runNet(r){
+  const lines = r.status==='draft' ? P.draftLines(pdb(), r) : P.linesOf(r);
+  return { t:P.totals(lines), live:r.status==='draft' };
+}
+function isPreparer(r, u){ const s = P.latest(r); return !!s && s.preparers.includes(u.id); }
+function nextAction(r){
+  const u = me();
+  if(r.status==='draft' && can('prepare')) return { label:'Continue', tone:'neutral', primary:true };
+  if(r.status==='pending' && can('review') && r.reviewer===u.id && !isPreparer(r,u)) return { label:'Review', tone:'pending', primary:true };
+  if(r.status==='returned' && can('prepare')) return { label:'Correct', tone:'danger', primary:true };
+  if(r.status==='approved' && can('finalize')) return { label:'Finalize', tone:'info', primary:true };
+  return { label:'View', tone:'neutral', primary:false };
+}
+function myQueue(){
+  return pdb().runs.map(r=>({ r, a:nextAction(r) })).filter(x=>x.a.primary)
+    .sort((x,y)=>{
+      const rank = { danger:0, pending:1, info:2, neutral:3 };
+      return rank[x.a.tone]-rank[y.a.tone] || x.r.month.localeCompare(y.r.month);
+    });
+}
+function inboxRuns(){
+  const u = me();
+  if(!can('review')) return [];
+  return pdb().runs.filter(r=>r.status==='pending' && r.reviewer===u.id && !isPreparer(r,u));
+}
+
+/* ---------- overview ---------- */
+function filteredRuns(){
+  const f = S.ui.pay, q = (f.q||'').trim().toLowerCase();
+  return pdb().runs.filter(r=>{
+    if(f.group && f.group!=='all' && r.group!==f.group) return false;
+    if(f.status && f.status!=='all' && r.status!==f.status) return false;
+    if(!q) return true;
+    const blob = [r.id, r.label, groupName(r.group), P.STATUS[r.status][0]].join(' ').toLowerCase();
+    return blob.includes(q);
+  }).sort((a,b)=> b.month.localeCompare(a.month) || a.group.localeCompare(b.group));
+}
+function queueItem(x){
+  const r = x.r, s = P.latest(r);
+  let meta = '';
+  if(r.status==='returned'){ const d = P.decisionFor(r, s.v); meta = `Sent back by ${esc(who(d.by))} · ${fmtDay(d.at)}. ${esc(d.reason)}`; }
+  else if(r.status==='draft') meta = `${r.revisionOf?'Revision '+(r.revisionOf+1)+' · ':''}Step ${r.step} of 6, ${esc(PAY_STEPS[r.step-1].toLowerCase())} · saved ${fmtDT(r.draft.updatedAt)}`;
+  else if(r.status==='pending'){ const due = P.dueDate(pdb(), r); meta = `Submitted by ${esc(who(s.submittedBy))} · version ${s.v} · ${plural(s.warnings.length,'warning')}${due?' · due '+fmtD(due):''}`; }
+  else if(r.status==='approved'){ const d = P.decisionFor(r, r.approvedVersion); meta = `Approved by ${esc(who(d.by))} · ${fmtDay(d.at)} · version ${r.approvedVersion}`; }
+  const icon = { danger:'alertCircle', pending:'clock', info:'lock', neutral:'edit' }[x.a.tone];
+  return `<li class="pay-next-i is-${x.a.tone}">
+    <span class="pay-next-ic" aria-hidden="true">${ic(icon,16,2)}</span>
+    <div class="grow col gap4"><span class="medium">${esc(x.a.label)} ${esc(runTitle(r))}</span><span class="small muted pay-clamp">${meta}</span></div>
+    <a class="btn btn-sm ${x.a.tone==='danger'||x.a.tone==='pending'?'btn-primary':''}" href="${runHref(r.id)}" aria-label="${esc(x.a.label+' '+runTitle(r))}">${esc(x.a.label)}</a>
+  </li>`;
+}
+function vPayroll(){
+  if(!can('view')) return denied('Payroll', 'Employees can open their own payslips.');
+  const f = S.ui.pay;
+  const list = filteredRuns();
+  const queue = myQueue();
+  const filtersOn = !!(f.q || (f.group && f.group!=='all') || (f.status && f.status!=='all'));
+  const create = can('prepare') ? `<a class="btn btn-primary" href="#/payroll-new">${ic('plus',16,2)}<span>Create payroll</span></a>` : '';
+  const rows = list.map(r=>{
+    const a = nextAction(r), n = runNet(r);
+    return `<tr>
+      ${td('Pay period', `<a class="medium" href="${runHref(r.id)}">${esc(r.label)}</a><div class="xs muted">${esc(groupName(r.group))}</div>`, 'pay-rt-main')}
+      ${td('Run ID', `<span class="mono">${esc(r.id)}</span>`)}
+      ${td('Stage', `<div class="col gap4">${payBadge(r.status)}<span class="xs muted">${runOwnerLine(r)}</span></div>`)}
+      ${td('Version', `<span class="small">${esc(runVersionText(r))}</span>`)}
+      ${td('Employees', `<span class="tnum">${n.t.count||'—'}</span>`, 'num')}
+      ${td('Net payroll', n.t.count?`<span class="tnum medium">${inr(n.t.net)}</span>${n.live?'<div class="xs muted">Draft figure</div>':''}`:'<span class="muted">—</span>', 'num')}
+      ${td('Action', `<a class="btn btn-xs ${a.primary?'btn-primary':''}" href="${runHref(r.id)}" aria-label="${esc(a.label+' '+runTitle(r))}">${esc(a.label)}</a>`, 'right')}
+    </tr>`;
+  }).join('');
+  const table = list.length ? `<div class="tbl-wrap"><table class="tbl pay-rt"><caption class="sr-only">Pay runs</caption><thead><tr>
+      <th scope="col">Pay period</th><th scope="col">Run ID</th><th scope="col">Stage</th><th scope="col">Version</th>
+      <th scope="col" class="num">Employees</th><th scope="col" class="num">Net payroll</th><th scope="col" class="right"><span class="sr-only">Action</span></th>
+    </tr></thead><tbody>${rows}</tbody></table></div>`
+    : emptyState(filtersOn?'No pay runs match':'No pay runs yet', filtersOn?'Try another group or status, or clear the search.':'Create a pay run to start preparing payroll.', filtersOn?btn('Clear filters',{act:'payClear',cls:'btn-sm'}):create, 'neutral');
+  return `<div class="page">
+    ${pageHead('Payroll', 'Prepare, check, approve and finalize pay runs. Salary transfers happen outside APTCORE.', actingAs()+create)}
+    <section class="card" aria-labelledby="pay-next-h">
+      <div class="card-head"><h2 class="card-title" id="pay-next-h">Needs your action</h2><span class="xs muted">${plural(queue.length,'item')}</span></div>
+      ${queue.length ? `<ul class="pay-next">${queue.map(queueItem).join('')}</ul>` : `<p class="pay-quiet">${ic('checkCircle',16,2)}Nothing needs you right now.</p>`}
+    </section>
+    <section class="card" aria-labelledby="pay-runs-h">
+      <div class="card-head"><h2 class="card-title" id="pay-runs-h">Pay runs</h2><span class="xs muted" aria-live="polite">${plural(list.length,'run')}</span></div>
+      <div class="toolbar">
+        <label class="search">${ic('search',16)}<input type="search" id="pay-q" data-model="ui.pay.q" data-live="input" value="${esc(f.q||'')}" placeholder="PR-2026-11-SAL" aria-label="Search pay runs"></label>
+        ${sel('pay-group','ui.pay.group', f.group||'all', [['all','All groups'], ...pdb().groups.map(g=>[g.id, g.name])], { aria:'Employee group', style:'width:auto' })}
+        ${sel('pay-status','ui.pay.status', f.status||'all', [['all','All stages'], ...Object.entries(P.STATUS).map(([k,v])=>[k, v[0]])], { aria:'Stage', style:'width:auto' })}
+        ${filtersOn?btn('Clear filters',{act:'payClear',cls:'btn-ghost btn-sm'}):''}
+      </div>
+      ${table}
+    </section>
   </div>`;
 }
-function PayrollReportTabs(tab){
-  return `<div class="pr-tabs" id="pr-tabs" role="tablist" aria-label="Payroll reports" aria-orientation="horizontal">${PAY_REPORT_TABS.map(([k,l])=>{
-    const on = tab===k;
-    return `<button type="button" role="tab" id="pr-tab-${k}" aria-selected="${on}" aria-controls="pr-panel" tabindex="${on?0:-1}" data-act="setModel" data-a="ui.pay.reportTab" data-b="${k}">${esc(l)}</button>`;
-  }).join('')}</div>`;
+
+/* ---------- create ---------- */
+function payMonths(){
+  const out = [];
+  for(let i=0;i<9;i++) out.push(new Date(Date.UTC(2026, 7+i, 1)).toISOString().slice(0,7));
+  return out;
 }
-function PayrollCalculationSummary(t){
-  if(!t.count) return '';
-  const ok = t.gross - t.deductions === t.net;
-  if(!ok) return `<p class="sr-only">Gross payroll ${inr(t.gross)}. Employee deductions ${inr(t.deductions)}. Net payroll payable ${inr(t.net)}. These stored totals do not reconcile. Employer contributions of ${inr(t.employer)} are excluded.</p>`;
-  return `<p class="sr-only">Gross payroll ${inr(t.gross)} minus employee deductions ${inr(t.deductions)} equals net payroll payable ${inr(t.net)}. Employer contributions of ${inr(t.employer)} are excluded.</p>`;
+function nextOpenMonth(groupId){
+  return payMonths().find(m=>m>='2026-11' && !P.duplicateRuns(pdb(), m, groupId).length) || '2027-04';
 }
-function PaymentConfirmation(run){
-  if(run.payment){
-    const p = run.payment;
-    return `<div class="pr-pay">
-      <p class="pr-pay-line"><span class="pr-pay-status">${ic('checkCircle',15,2)}<span>Payment recorded</span></span><span class="tnum">${inr(p.amount)}</span><span class="pr-pay-meta">${fmtD(p.date)}</span><span class="mono">${esc(p.ref)}</span></p>
-      <details class="pr-details">
-        <summary>View details</summary>
-        <dl class="pr-mini">
-          <dt>Recorded by</dt><dd>${esc(p.by||'—')}</dd>
-          <dt>Amount</dt><dd class="tnum">${inr(p.amount)}</dd>
-          <dt>Date</dt><dd>${fmtD(p.date)}</dd>
-          <dt>Reference</dt><dd class="mono">${esc(p.ref)}</dd>
-        </dl>
-      </details>
-    </div>`;
+function newForm(){
+  const f = S.ui.pay.newf = S.ui.pay.newf || {};
+  if(!f.group) f.group = 'SAL';
+  if(!f.month) f.month = nextOpenMonth(f.group);
+  if(f.wd==null || f.wd==='') f.wd = P.settingAt(pdb(), 'defaultWorkingDays', f.month);
+  if(!f.pd) f.pd = P.monthEnd(f.month);
+  return f;
+}
+function vPayNew(){
+  if(!can('prepare')) return denied('Create payroll', 'Only payroll makers can create pay runs.');
+  const f = newForm(), db = pdb();
+  const dup = P.duplicateRuns(db, f.month, f.group);
+  const counts = Object.fromEntries(db.groups.map(g=>[g.id, db.employees.filter(e=>e.group===g.id).length]));
+  const dim = P.daysInMonth(f.month);
+  const wdErr = f.tried && (!Number.isInteger(+f.wd) || +f.wd<1 || +f.wd>dim) ? `Enter a whole number from 1 to ${dim}.` : '';
+  const pdErr = f.tried && (!f.pd || f.pd<f.month+'-01') ? 'Choose a pay date on or after the first day of the month.' : '';
+  return `<div class="page pay-narrow">
+    ${pageHead('Create payroll', 'Choose the month and employee group. Your draft saves at every step.', actingAs())}
+    <section class="card">
+      <div class="card-body pay-form" style="padding-top:20px">
+        <fieldset class="fieldset"><legend>Employee group</legend>
+          <div class="radio-cards">${db.groups.map(g=>`<label class="radio-card"><input type="radio" name="pay-ng" value="${esc(g.id)}" data-model="ui.pay.newf.group" data-live="change" ${f.group===g.id?'checked':''}><span class="col gap4"><span class="medium">${esc(g.name)}</span><span class="xs muted">${plural(counts[g.id],'employee')} on record</span></span></label>`).join('')}</div>
+        </fieldset>
+        <div class="form-grid g3">
+          ${field('Payroll month', sel('pay-nm','ui.pay.newf.month', f.month, payMonths().map(m=>[m, P.monthLabel(m)])), { for:'pay-nm', req:true })}
+          ${field('Working days', inp('pay-nwd','ui.pay.newf.wd', f.wd, { type:'number', min:1, max:dim, live:'change', err:wdErr, attrs:'data-num inputmode="numeric"' }), { for:'pay-nwd', req:true, err:wdErr, help:'Used to prorate loss of pay.' })}
+          ${field('Pay date', inp('pay-npd','ui.pay.newf.pd', f.pd, { type:'date', live:'change', err:pdErr }), { for:'pay-npd', req:true, err:pdErr, help:'The date your bank transfer is planned. APTCORE doesn’t send it.' })}
+        </div>
+        ${dup.length ? alertBox('danger','alert', `<b>${esc(P.monthLabel(f.month))} · ${esc(groupName(f.group))} already has a pay run.</b><span>${esc(dup[0].id)} is ${esc(P.STATUS[dup[0].status][0].toLowerCase())}. Each month and group has one run, and corrections are made as new versions of it.</span><div><a class="btn btn-xs" href="${runHref(dup[0].id)}">Open ${esc(dup[0].id)}</a></div>`) : ''}
+      </div>
+      <div class="sticky-foot"><a class="btn" href="#/payroll">Cancel</a><span class="grow"></span>${btn('Create draft',{ act:'payCreate', cls:'btn-primary' })}</div>
+    </section>
+  </div>`;
+}
+
+/* ---------- run page ---------- */
+function stageTrack(r){
+  const s = P.latest(r);
+  const submitted = r.versions.length ? s : null;
+  const dec = submitted ? P.decisionFor(r, submitted.v) : null;
+  const appr = r.approvedVersion ? P.decisionFor(r, r.approvedVersion) : null;
+  const items = [
+    { t:'Prepared', d:`${who(r.createdBy)} · ${fmtDay(r.createdAt)}`, st:'done' },
+    { t:'Submitted', d: r.status==='draft' ? (r.revisionOf?`Version ${r.revisionOf+1} in progress`:'Not yet') : `Version ${submitted.v} · ${fmtDay(submitted.submittedAt)}`, st: r.status==='draft' ? 'cur' : 'done' },
+    { t: r.status==='returned' ? 'Sent back' : 'Approved', d: r.status==='returned' ? `${who(dec.by)} · ${fmtDay(dec.at)}` : appr ? `${who(appr.by)} · ${fmtDay(appr.at)}` : r.status==='pending' ? `Waiting for ${who(r.reviewer)}` : 'Not yet', st: r.status==='returned' ? 'bad' : appr ? 'done' : r.status==='pending' ? 'cur' : '' },
+    { t:'Finalized and locked', d: r.finalized ? `${who(r.finalized.by)} · ${fmtDay(r.finalized.at)}` : r.status==='approved' ? 'Ready' : 'Not yet', st: r.finalized ? 'done' : r.status==='approved' ? 'cur' : '' }
+  ];
+  return `<ol class="pay-stage" aria-label="Pay run progress">${items.map(i=>`<li class="${i.st?'is-'+i.st:''}" ${i.st==='cur'?'aria-current="step"':''}><span class="pay-stage-dot" aria-hidden="true">${i.st==='done'?ic('check',12,3):i.st==='bad'?ic('x',12,3):''}</span><span class="col"><span class="pay-stage-t">${esc(i.t)}</span><span class="xs muted">${esc(i.d)}</span></span></li>`).join('')}
+    <li class="is-ext"><span class="pay-stage-dot" aria-hidden="true"></span><span class="col"><span class="pay-stage-t">Salary transfer</span><span class="xs muted">By the employer, outside APTCORE</span></span></li></ol>`;
+}
+function vPayRun(){
+  if(!can('view')) return denied('Pay run', 'Employees can open their own payslips.');
+  const r = P.run(pdb(), ROUTE.params.id);
+  if(!r) return `<div class="page">${pageHead('Pay run not found', 'It may have been a draft that was deleted.', actingAs()+'<a class="btn" href="#/payroll">All pay runs</a>')}<section class="card">${emptyState('This pay run doesn’t exist', 'Open the pay run list to find the run you need.', '<a class="btn btn-sm" href="#/payroll">All pay runs</a>', 'neutral')}</section></div>`;
+  S.ui.pay.cur = r.id;
+  const head = pageHead(runTitle(r), `<span class="mono">${esc(r.id)}</span> · ${fmtD(r.periodStart)} – ${fmtD(r.periodEnd)} · pay date ${fmtD(r.payDate)}`, actingAs()+'<a class="btn" href="#/payroll">All pay runs</a>', payBadge(r.status));
+  const body = r.status==='draft' && can('prepare') ? payWizard(r) : payReview(r);
+  return `<div class="page">${head}${stageTrack(r)}${body}</div>`;
+}
+
+/* ---------- wizard ---------- */
+function stepIssues(v, step){ return v.issues.filter(i=>i.step===step); }
+function empIssue(v, empId, step){ return v.issues.filter(i=>i.emp===empId && (step==null || i.step===step)); }
+function payWizard(r){
+  const v = P.validate(pdb(), r);
+  const step = Math.max(1, Math.min(6, r.step||1));
+  const reached = Math.max(step, r.reached||1);
+  const wiz = `<div class="wiz pay-wiz" role="list" aria-label="Pay run steps">${PAY_STEPS.map((s,i)=>{
+    const n = i+1, cur = n===step, done = n<reached && !cur;
+    const crit = stepIssues(v, n).filter(x=>x.sev==='critical').length;
+    const cnt = n===5 && v.critical.length ? `<span class="pay-cnt" aria-label="${plural(v.critical.length,'critical error')}">${v.critical.length}</span>` : crit && n<5 && n<reached ? `<span class="pay-cnt" aria-label="${plural(crit,'critical error')}">${crit}</span>` : '';
+    return `${i?`<span class="wiz-line ${n<=reached?'done':''}" aria-hidden="true"></span>`:''}<button type="button" role="listitem" class="wiz-step ${done?'done':''}" ${cur?'aria-current="step"':''} data-act="payStep" data-a="${n}" ${n>reached?'disabled':''}><span class="n">${done?ic('check',14,2.5):n}</span><span class="pay-wiz-l">${esc(s)}</span>${cnt}</button>`;
+  }).join('')}</div><p class="pay-wiz-mob">Step ${step} of 6 · ${esc(PAY_STEPS[step-1])}</p>`;
+  let rev = '';
+  if(r.revisionOf){
+    const sv = P.versionOf(r, r.revisionOf), d = P.decisionFor(r, r.revisionOf);
+    rev = `<div class="card-body" style="padding-top:16px">${alertBox('danger','undo', `<b>Version ${sv.v} was sent back by ${esc(who(d.by))} on ${fmtDT(d.at)}</b><span>${esc(d.reason)}</span><span class="xs">Your changes become version ${sv.v+1}. Version ${sv.v} stays exactly as submitted.</span>`)}</div>`;
   }
-  if(run.status==='draft') return '';
-  const extra = run.status==='finalized' ? '<span class="pr-pay-meta">Payslips are generated. No salary transfer is recorded.</span>' : '';
-  return `<p class="pr-pay-line is-open"><span class="pr-pay-status">${ic('alert',15,2)}<span>Payment not recorded</span></span>${extra}</p>`;
-}
-function PayrollKpiSection(run, t){
-  const ready = t.count>0;
-  const ok = ready && t.gross - t.deductions === t.net;
-  return `<section class="pr-ledger" aria-label="Financial overview">
-    ${PayrollCalculationSummary(t)}
-    <div class="pr-term"><span class="pr-k">Gross payroll</span><span class="pr-v tnum">${ready?inr(t.gross):'Not calculated'}</span></div>
-    ${ready?'<span class="pr-op" aria-hidden="true">−</span>':''}
-    <div class="pr-term"><span class="pr-k">Employee deductions</span><span class="pr-v tnum">${ready?inr(t.deductions):'—'}</span></div>
-    ${ok?'<span class="pr-op" aria-hidden="true">=</span>':''}
-    <div class="pr-term pr-net">
-      <span class="pr-k">Net payroll payable</span>
-      <span class="pr-v tnum">${ready?inr(t.net):'Not calculated'}</span>
-      ${!ok && ready?'<p class="pr-mismatch">Stored totals do not reconcile.</p>':''}
-      ${PaymentConfirmation(run)}
+  const bodies = [stepPeriod, stepEmployees, stepAttendance, stepChanges, stepCheck, stepReview];
+  const saved = `<span class="xs muted pay-saved" role="status">${ic('check',13,2.5)}Saved ${fmtDT(r.draft.updatedAt)}</span>`;
+  const del = !r.versions.length ? btn('Delete draft',{ act:'payDelete', a:r.id, cls:'btn-ghost btn-danger btn-sm' }) : '';
+  return `<section class="card pay-work">
+    ${wiz}${rev}
+    <div class="card-body" style="padding-top:18px">${bodies[step-1](r, v)}</div>
+    <div class="sticky-foot">
+      ${step>1?btn('Back',{ act:'payStep', a:step-1, icon:'chevL' }):''}
+      <a class="btn btn-ghost" href="#/payroll">Save and close</a>${del}
+      <span class="grow"></span>${saved}
+      ${step<6 ? btn('Continue',{ act:'payStep', a:step+1, cls:'btn-primary', iconR:'chevR' }) : btn('Submit for approval',{ act:'paySubmit', a:r.id, cls:'btn-primary', icon:'send' })}
     </div>
   </section>`;
 }
+function stepHead(title, sub){ return `<div class="pay-step-h"><h2 class="card-title">${esc(title)}</h2>${sub?`<p class="small muted">${sub}</p>`:''}</div>`; }
+function stepPeriod(r, v){
+  const dim = P.daysInMonth(r.month);
+  const wdErr = (stepIssues(v,1).find(i=>i.code==='workingDays')||{}).msg || '';
+  const pdErr = (stepIssues(v,1).find(i=>i.code==='payDate')||{}).msg || '';
+  return `${stepHead('Pay period', 'Month and group are fixed once the draft exists. Delete the draft to start over.')}
+    ${kv([['Payroll month', esc(r.label)], ['Employee group', esc(groupName(r.group))], ['Pay period', fmtD(r.periodStart)+' – '+fmtD(r.periodEnd)], ['Calculation', esc(P.CALC_VERSION)]])}
+    <div class="form-grid" style="margin-top:18px">
+      ${field('Working days', inp('pay-wd','ui.pay.in.wd', r.workingDays, { type:'number', min:1, max:dim, live:'change', err:wdErr, attrs:'data-num inputmode="numeric"' }), { for:'pay-wd', req:true, err:wdErr, help:'Used to prorate loss of pay.' })}
+      ${field('Pay date', inp('pay-pd','ui.pay.in.pd', r.payDate, { type:'date', live:'change', err:pdErr }), { for:'pay-pd', req:true, err:pdErr, help:'Approval is due '+P.settingAt(pdb(),'approvalLeadDays',r.month)+' days before this date.' })}
+    </div>`;
+}
+function eligBadge(el){
+  if(el.code==='eligible') return '<span class="small muted">Eligible</span>';
+  if(el.code==='incomplete') return badge('PAN missing','danger');
+  if(el.code==='leave') return badge('On long leave','warning');
+  if(el.code==='noSalary') return badge('Missing salary structure','neutral');
+  return badge(el.label,'neutral');
+}
+function stepEmployees(r, v){
+  const db = pdb(), d = r.draft, q = (S.ui.pay.eq||'').trim().toLowerCase();
+  const all = P.roster(db, r);
+  const picked = all.filter(x=>d.selected[x.emp.id] && x.el.selectable);
+  const off = all.filter(x=>!x.el.selectable);
+  const attn = picked.filter(x=>x.el.code!=='eligible');
+  const rows = all.filter(x=>!q || (x.emp.name+' '+x.emp.id+' '+x.emp.dept).toLowerCase().includes(q))
+    .sort((a,b)=>(b.el.selectable-a.el.selectable) || a.emp.name.localeCompare(b.emp.name));
+  const eligibleAll = all.filter(x=>x.el.selectable && x.el.preselect && x.el.code==='eligible');
+  const allOn = eligibleAll.length && eligibleAll.every(x=>d.selected[x.emp.id]);
+  return `${stepHead('Select employees', `${plural(picked.length,'employee')} selected${attn.length?` · ${attn.length} need attention`:''}${off.length?` · ${off.length} not eligible`:''}`)}
+    <div class="toolbar" style="padding:0 0 12px">
+      <label class="search">${ic('search',16)}<input type="search" id="pay-eq" data-model="ui.pay.eq" data-live="input" value="${esc(S.ui.pay.eq||'')}" placeholder="Name or employee ID" aria-label="Search employees"></label>
+      ${btn(allOn?'Clear eligible':'Select all eligible',{ act:'paySelectEligible', a:allOn?'0':'1', cls:'btn-sm' })}
+    </div>
+    <div class="tbl-wrap"><table class="tbl pay-rt"><caption class="sr-only">Employees in ${esc(groupName(r.group))}</caption><thead><tr>
+      <th scope="col" style="width:44px"><span class="sr-only">Include</span></th><th scope="col">Employee</th><th scope="col">Department</th><th scope="col">Salary basis</th><th scope="col">Status</th>
+    </tr></thead><tbody>${rows.map(({emp, el})=>{
+      const on = !!d.selected[emp.id] && el.selectable;
+      const s = P.salaryFor(emp, r.month);
+      const removed = !on && el.selectable && d.removed && d.removed[emp.id];
+      const issues = on ? empIssue(v, emp.id, 2) : [];
+      const why = removed ? 'Removed from this run by '+who(removed.by) : !el.selectable ? 'Can’t be included' : '';
+      return `<tr class="${S.ui.pay.focus===emp.id?'pay-hl':''} ${!el.selectable?'is-off':''}" id="pay-row-${esc(emp.id)}">
+        <td class="pay-rt-check"><input type="checkbox" id="pay-sel-${esc(emp.id)}" data-model="ui.pay.in.sel.${esc(emp.id)}" data-live="change" ${on?'checked':''} ${el.selectable?'':'disabled'} aria-describedby="pay-why-${esc(emp.id)}"></td>
+        ${td('Employee', `<label for="pay-sel-${esc(emp.id)}" class="col gap4"><span class="medium">${esc(emp.name)}</span><span class="xs muted">${esc(emp.id)}${emp.title?' · '+esc(emp.title):''}</span></label>`, 'pay-rt-main')}
+        ${td('Department', esc(emp.dept))}
+        ${td('Salary basis', s?esc(P.basisText(s)):'<span class="muted">—</span>')}
+        ${td('Status', `<div class="col gap4">${eligBadge(el)}<span class="xs muted" id="pay-why-${esc(emp.id)}">${esc(why)}</span>${issues.map(i=>`<span class="xs diff">${esc(i.msg)}</span>`).join('')}</div>`)}
+      </tr>`;
+    }).join('') || `<tr><td colspan="5">${emptyState('No employees match', 'Try another name or ID.', '', 'neutral')}</td></tr>`}</tbody></table></div>`;
+}
+function stepAttendance(r, v){
+  const db = pdb(), d = r.draft;
+  const meta = P.attendanceMeta(db, r.month);
+  const lines = P.draftLines(db, r);
+  const src = meta ? `Source: ${esc(meta.source)} · imported ${fmtDT(meta.importedAt)} · ${r.workingDays} working days` : '';
+  return `${stepHead('Attendance and unpaid leave', src || 'No attendance import exists for this month. Enter loss-of-pay days for each employee.')}
+    ${!meta ? alertBox('warning','alert','<b>Attendance not imported</b><span>Each employee needs loss-of-pay days and a reason before you can submit.</span>') : ''}
+    ${lines.length ? `<div class="tbl-wrap"><table class="tbl pay-rt"><caption class="sr-only">Loss of pay for this run</caption><thead><tr>
+      <th scope="col">Employee</th><th scope="col" class="num">Recorded</th><th scope="col">Loss of pay this run</th><th scope="col">Reason for change</th><th scope="col" class="num">Deduction</th><th scope="col" class="num">Net pay</th>
+    </tr></thead><tbody>${lines.map(l=>{
+      const rec = P.attendanceSource(db, r.month, l.id);
+      const o = d.att[l.id];
+      const val = o ? o.lop : rec ? rec.lop : '';
+      const errs = empIssue(v, l.id, 3);
+      const valErr = errs.find(e=>e.code==='attInvalid' || e.code==='attMissing');
+      const whyErr = errs.find(e=>e.code==='attReason');
+      return `<tr class="${S.ui.pay.focus===l.id?'pay-hl':''}" id="pay-row-${esc(l.id)}">
+        ${td('Employee', `<span class="medium">${esc(l.name)}</span><div class="xs muted">${esc(l.dept)}</div>`, 'pay-rt-main')}
+        ${td('Recorded', rec ? `<span class="tnum">${rec.lop}</span> <span class="xs muted">days</span>` : '<span class="xs diff">Not recorded</span>', 'num')}
+        ${td('Loss of pay this run', `<div class="col gap4"><input class="input pay-num ${valErr?'invalid':''}" id="pay-lop-${esc(l.id)}" type="number" min="0" max="${+r.workingDays||31}" step="0.5" inputmode="decimal" data-model="ui.pay.in.lop.${esc(l.id)}" data-num data-live="change" value="${val===''||val==null?'':esc(val)}" aria-label="Loss-of-pay days for ${esc(l.name)}" ${valErr?`aria-invalid="true" aria-describedby="pay-lop-${esc(l.id)}-err"`:''}>${valErr?`<span class="err" id="pay-lop-${esc(l.id)}-err">${ic('alertCircle',13,2)}${esc(valErr.code==='attMissing'?'Enter days, even if 0.':valErr.msg.replace(' for '+l.name,''))}</span>`:''}${o&&o.from!=null?`<span class="xs muted">Changed from ${o.from}</span>`:''}</div>`)}
+        ${td('Reason for change', o ? `<div class="col gap4"><input class="input ${whyErr?'invalid':''}" id="pay-why-${esc(l.id)}" data-model="ui.pay.in.why.${esc(l.id)}" data-live="change" value="${esc(o.reason||'')}" placeholder="Unpaid leave on 6 Nov approved" aria-label="Reason for changing loss of pay for ${esc(l.name)}" ${whyErr?`aria-invalid="true" aria-describedby="pay-why-${esc(l.id)}-err"`:''}>${whyErr?`<span class="err" id="pay-why-${esc(l.id)}-err">${ic('alertCircle',13,2)}Add a reason.</span>`:''}</div>` : '<span class="xs muted">Matches attendance</span>')}
+        ${td('Deduction', `<span class="tnum">${inr(l.lop)}</span>`, 'num')}
+        ${td('Net pay', `<span class="tnum medium">${inr(l.net)}</span>`, 'num')}
+      </tr>`;
+    }).join('')}</tbody></table></div>` : emptyState('No employees selected', 'Select employees before entering attendance.', btn('Go to employees',{ act:'payStep', a:2, cls:'btn-sm' }), 'neutral')}`;
+}
+function stepChanges(r, v){
+  const db = pdb(), d = r.draft;
+  const lines = P.draftLines(db, r);
+  const prev = P.previousFinalized(db, r);
+  const prevMap = new Map(prev ? P.linesOf(prev).map(l=>[l.id,l]) : []);
+  return `${stepHead('Review salary changes', prev ? `Compared with ${esc(runTitle(prev))}, the last finalized run.` : 'No finalized run to compare with yet.')}
+    ${lines.length ? `<div class="tbl-wrap"><table class="tbl pay-rt"><caption class="sr-only">Salary for this run</caption><thead><tr>
+      <th scope="col">Employee</th><th scope="col">Salary basis</th><th scope="col" class="num">Statutory ${qmark('PF, ESI and TDS come from the salary structure. They can’t be edited in a pay run.')}</th><th scope="col">One-off changes</th><th scope="col" class="num">Net pay</th><th scope="col" class="num">Vs last run</th>
+    </tr></thead><tbody>${lines.map(l=>{
+      const emp = P.employee(db, l.id), s = P.salaryFor(emp, r.month), ps = P.priorSalary(emp, r.month);
+      const revised = s && ps && s.from===r.month;
+      const p = prevMap.get(l.id);
+      const delta = p ? l.net - p.net : null;
+      const pct = p && p.net ? Math.round(delta/p.net*100) : null;
+      const errs = empIssue(v, l.id, 4);
+      return `<tr class="${S.ui.pay.focus===l.id?'pay-hl':''}" id="pay-row-${esc(l.id)}">
+        ${td('Employee', `<span class="medium">${esc(l.name)}</span><div class="xs muted">${esc(l.dept)}</div>`, 'pay-rt-main')}
+        ${td('Salary basis', `<div class="col gap4"><span class="small">${esc(l.basis)}</span>${revised?`<span class="xs pay-rev">${ic('refresh',12,2)}Revised from ${inr(ps.monthly)} on ${fmtD(s.from+'-01')}</span>`:''}</div>`)}
+        ${td('Statutory', `<div class="col gap4"><span class="tnum small">${inr(l.pf+l.esi+l.tds)}</span><span class="xs muted">PF ${inr(l.pf)} · ESI ${inr(l.esi)} · TDS ${inr(l.tds)}</span></div>`, 'num')}
+        ${td('One-off changes', `<div class="col gap4">${(l.adjustments||[]).map(a=>`<span class="pay-adj"><span class="grow"><span class="small medium">${esc(a.label)}</span> <span class="tnum small ${a.kind==='deduction'?'':'pay-up'}">${a.kind==='deduction'?'−':'+'}${inr(a.amount)}</span><span class="xs muted pay-clamp">${esc(a.reason)}</span></span><button type="button" class="kebab" data-act="payAdjRemove" data-a="${esc(l.id)}" data-b="${esc(a.id)}" aria-label="Remove ${esc(a.label)} for ${esc(l.name)}">${ic('x',14,2)}</button></span>`).join('')}${btn('Add change',{ act:'payAdjOpen', a:l.id, cls:'btn-xs', icon:'plus', aria:'Add a salary change for '+l.name })}</div>`)}
+        ${td('Net pay', `<span class="tnum medium">${inr(l.net)}</span>${errs.map(e=>`<div class="xs diff">${esc(e.sev==='critical'?e.msg:'Unusual change')}</div>`).join('')}`, 'num')}
+        ${td('Vs last run', p ? `<span class="tnum small ${Math.abs(pct)>=P.settingAt(db,'unusualPct',r.month)?'pay-warn':''}">${signedInr(delta)}</span><div class="xs muted">${pct>0?'+':''}${pct}%</div>` : '<span class="xs muted">New in this group</span>', 'num')}
+      </tr>`;
+    }).join('')}</tbody></table></div>
+    <p class="pr-note" style="margin-top:12px">One-off changes add to gross pay or deductions. They don’t change PF, ESI or TDS (${esc(P.CALC_VERSION)}).</p>` : emptyState('No employees selected', 'Select employees first.', btn('Go to employees',{ act:'payStep', a:2, cls:'btn-sm' }), 'neutral')}`;
+}
+function issueRow(i){
+  return `<li class="pay-issue is-${i.sev}">
+    <span class="pay-issue-ic" aria-hidden="true">${ic(i.sev==='critical'?'xCircle':'alert',16,2)}</span>
+    <div class="grow col gap4"><span class="small"><span class="sr-only">${i.sev==='critical'?'Critical:':'Warning:'} </span>${esc(i.msg)}</span><span class="xs muted">${esc(PAY_STEPS[i.step-1])} · ${esc(i.owner)}</span></div>
+    ${btn(i.owner==='HR'&&i.code==='pan'?'Review':'Fix',{ act:'payFix', a:i.step, b:i.emp||'', cls:'btn-xs', aria:(i.owner==='HR'?'Review':'Fix')+': '+i.msg })}
+  </li>`;
+}
+function stepCheck(r, v){
+  const passed = v.checks.filter(c=>c.ok);
+  return `${stepHead('Check and fix errors', 'Critical errors block submission. Warnings need your confirmation when you submit.')}
+    <div class="pay-chips" role="status">
+      <span class="pay-chip ${v.critical.length?'is-bad':''}">${ic('xCircle',14,2)}${plural(v.critical.length,'critical error')}</span>
+      <span class="pay-chip ${v.warnings.length?'is-warn':''}">${ic('alert',14,2)}${plural(v.warnings.length,'warning')}</span>
+      <span class="pay-chip is-ok">${ic('checkCircle',14,2)}${passed.length} of ${v.checks.length} checks passed</span>
+    </div>
+    ${v.critical.length?`<h3 class="section-t" style="margin-top:20px">Critical · must fix</h3><ul class="pay-issues">${v.critical.map(issueRow).join('')}</ul>`:''}
+    ${v.warnings.length?`<h3 class="section-t" style="margin-top:20px">Warnings · review</h3><ul class="pay-issues">${v.warnings.map(issueRow).join('')}</ul>`:''}
+    ${!v.issues.length?`<p class="pay-quiet">${ic('checkCircle',16,2)}No errors or warnings. Continue to review and submit.</p>`:''}
+    <details class="pr-details" style="margin-top:16px"><summary>Reconciliation checks</summary>
+      <ul class="pay-checks">${v.checks.map(c=>`<li class="${c.ok?'':'is-bad'}">${ic(c.ok?'check':'x',14,2.5)}<span>${esc(c.label)}</span></li>`).join('')}</ul>
+    </details>`;
+}
+function ledger(t, note){
+  if(!t.count) return '<p class="pr-empty">No employees in this run.</p>';
+  return `<section class="pr-ledger" aria-label="Payroll totals">
+    <p class="sr-only">Gross pay ${inr(t.gross)} minus employee deductions ${inr(t.deductions)} equals net pay ${inr(t.net)}.</p>
+    <div class="pr-term"><span class="pr-k">Gross pay</span><span class="pr-v tnum">${inr(t.gross)}</span></div>
+    <span class="pr-op" aria-hidden="true">−</span>
+    <div class="pr-term"><span class="pr-k">Employee deductions</span><span class="pr-v tnum">${inr(t.deductions)}</span></div>
+    <span class="pr-op" aria-hidden="true">=</span>
+    <div class="pr-term pr-net"><span class="pr-k">Net pay · ${plural(t.count,'employee')}</span><span class="pr-v tnum">${inr(t.net)}</span>${note?`<p class="pr-pay-line is-note">${note}</p>`:''}</div>
+  </section>`;
+}
+function changeTable(rows, labelA, labelB){
+  const ch = rows.filter(x=>x.kind!=='same');
+  if(!ch.length) return '<p class="small muted" style="margin:0">No differences.</p>';
+  return `<div class="tbl-wrap"><table class="tbl pay-rt"><thead><tr><th scope="col">Employee</th><th scope="col">Change</th><th scope="col" class="num">${esc(labelA)}</th><th scope="col" class="num">${esc(labelB)}</th><th scope="col" class="num">Difference</th></tr></thead><tbody>
+    ${ch.map(x=>`<tr>${td('Employee', `<span class="medium">${esc(x.name)}</span>`, 'pay-rt-main')}${td('Change', badge(x.kind==='added'?'Added':x.kind==='removed'?'Removed':'Changed', x.kind==='removed'?'warning':'info'))}${td(labelA, x.before?inr(x.before.net):'—','num tnum')}${td(labelB, x.after?inr(x.after.net):'—','num tnum')}${td('Difference', `<span class="tnum medium">${signedInr(x.delta)}</span>`,'num')}</tr>`).join('')}
+  </tbody></table></div>`;
+}
+function stepReview(r, v){
+  const db = pdb();
+  const t = v.totals;
+  const excluded = P.draftExcluded(db, r);
+  const reviewers = P.reviewersFor(db, r);
+  const f = S.ui.pay;
+  if(f.rev && !reviewers.some(u=>u.id===f.rev)) f.rev = '';
+  const prior = r.revisionOf ? P.versionOf(r, r.revisionOf) : null;
+  if(!f.rev && reviewers.length){
+    const back = prior && P.decisionFor(r, prior.v);
+    f.rev = (back && reviewers.some(u=>u.id===back.by)) ? back.by : (reviewers.find(u=>u.roles.length===1) || reviewers[0]).id;
+  }
+  const nextV = r.versions.length + 1;
+  const errs = S.ui.pay.subErr || '';
+  return `${stepHead('Review and submit', `This becomes version ${nextV}. You can’t edit it after submitting.`)}
+    ${v.critical.length ? alertBox('danger','alert', `<b>${plural(v.critical.length,'critical error')} must be fixed before you submit</b><div>${btn('Check errors',{ act:'payStep', a:5, cls:'btn-xs' })}</div>`) : ''}
+    ${ledger(t, `Employer contributions of ${inr(t.employer)} are not part of net pay.`)}
+    ${prior ? `<h3 class="section-t" style="margin-top:24px">Changes from version ${prior.v}</h3>${changeTable(P.compareLines(prior.lines, v.lines), 'Version '+prior.v, 'Version '+nextV)}` : ''}
+    ${excluded.length ? `<details class="pr-details" style="margin-top:16px"><summary>${plural(excluded.length,'employee')} not included</summary><ul class="pr-except-list">${excluded.map(e=>`<li><span class="medium">${esc(e.name)}</span><span class="pr-dash" aria-hidden="true">—</span><span class="pr-reason">${esc(e.reason)}</span></li>`).join('')}</ul></details>` : ''}
+    <div class="pay-submit">
+      ${reviewers.length ? field('Approver', sel('pay-rev','ui.pay.rev', f.rev, reviewers.map(u=>[u.id, u.name+' · '+u.title])), { for:'pay-rev', req:true, help:'People who prepared this run can’t approve it.' })
+        : alertBox('warning','alert','<b>No approver available</b><span>Everyone with approval rights helped prepare this run. Ask an administrator to assign another payroll checker.</span>')}
+      ${field('Note for the approver', ta('pay-note','ui.pay.note', f.note||'', { rows:2, ph:'Includes Abraham’s salary revision.' }), { for:'pay-note', opt:true })}
+      ${v.warnings.length ? `<label class="pay-ack ${errs==='ack'?'is-err':''}"><input type="checkbox" id="pay-ack" data-model="ui.pay.ack" data-live="change" ${f.ack?'checked':''} ${errs==='ack'?'aria-invalid="true" aria-describedby="pay-ack-err"':''}><span>I’ve reviewed ${plural(v.warnings.length,'warning')} and they’re correct for this run.</span></label>${errs==='ack'?`<span class="err" id="pay-ack-err">${ic('alertCircle',13,2)}Confirm the warnings to submit.</span>`:''}` : ''}
+    </div>`;
+}
+
+/* ---------- read-only run review ---------- */
+function viewVersion(r){
+  const want = +S.ui.pay.viewV;
+  const s = (want && P.versionOf(r, want)) || (r.approvedVersion ? P.versionOf(r, r.approvedVersion) : null) || P.latest(r);
+  return s;
+}
+function actionPanel(r, s){
+  const db = pdb(), u = me();
+  if(r.status==='pending'){
+    if(can('review') && s.v===P.latest(r).v){
+      if(isPreparer(r, u)) return panel('You prepared this version', `<p class="small" style="margin:0">Another approver must review it. ${esc(who(r.reviewer))} is assigned.</p>`, 'info');
+      if(r.reviewer!==u.id) return panel('Assigned to '+who(r.reviewer), '<p class="small" style="margin:0">Only the assigned approver can decide on this version.</p>', 'info');
+      const due = P.dueDate(db, r);
+      return panel(`Review version ${s.v}`, `${kv([['Submitted by', esc(who(s.submittedBy))+' · '+fmtDT(s.submittedAt)], ['Due', due?fmtD(due)+(due<PAY_TODAY?' · overdue':''):'—'], ['Warnings', s.warnings.length?String(s.warnings.length):'None']])}
+        ${s.comment?`<p class="small pay-quote">“${esc(s.comment)}”</p>`:''}
+        <div class="pay-panel-act">${btn('Send back',{ act:'payReturnOpen', a:r.id, cls:'btn-danger' })}${btn('Approve',{ act:'payApprove', a:r.id, b:s.v, cls:'btn-primary', icon:'check' })}</div>`, 'pending');
+    }
+    return panel('Awaiting approval', `<p class="small" style="margin:0">${esc(who(r.reviewer))} reviews version ${P.latest(r).v}${P.dueDate(db,r)?' by '+fmtD(P.dueDate(db,r)):''}.</p>`, 'info');
+  }
+  if(r.status==='returned'){
+    const d = P.decisionFor(r, s.v);
+    return panel(`Sent back by ${who(d.by)}`, `<p class="small" style="margin:0">${esc(d.reason)}</p><p class="xs muted" style="margin:0">${fmtDT(d.at)}</p>
+      ${can('prepare')?`<div class="pay-panel-act">${btn('Start version '+(s.v+1),{ act:'payRevise', a:r.id, cls:'btn-primary', icon:'edit' })}</div><p class="xs muted" style="margin:0">Version ${s.v} stays unchanged.</p>`:''}`, 'danger');
+  }
+  if(r.status==='approved'){
+    const d = P.decisionFor(r, r.approvedVersion);
+    if(!can('finalize')) return panel('Approved', `<p class="small" style="margin:0">Version ${r.approvedVersion} approved by ${esc(who(d.by))} on ${fmtDT(d.at)}. A payroll maker finalizes it.</p>`, 'info');
+    const checks = P.finalizeCheck(db, r);
+    const ok = checks.every(c=>c.ok);
+    const ack = !!S.ui.pay.finAck;
+    return panel('Finalize and lock', `${kv([['Approved by', esc(who(d.by))], ['Approved', fmtDT(d.at)], ['Version', 'v'+r.approvedVersion], ['Payslips', String(P.versionOf(r, r.approvedVersion).lines.length)]])}
+      <ul class="pay-checks">${checks.map(c=>`<li class="${c.ok?'':'is-bad'}">${ic(c.ok?'check':'x',14,2.5)}<span>${esc(c.label)}</span></li>`).join('')}</ul>
+      <label class="pay-ack ${S.ui.pay.finErr?'is-err':''}"><input type="checkbox" data-model="ui.pay.finAck" data-live="change" ${ack?'checked':''} ${ok?'':'disabled'}><span>I understand finalizing locks these figures and issues payslips. It doesn’t pay anyone.</span></label>
+      ${S.ui.pay.finErr?`<span class="err">${ic('alertCircle',13,2)}Tick the box to finalize.</span>`:''}
+      <div class="pay-panel-act">${btn('Finalize and lock',{ act:'payFinalize', a:r.id, cls:'btn-primary', icon:'lock', disabled:!ok })}</div>`, 'info');
+  }
+  if(r.status==='finalized'){
+    return panel('Finalized and locked', `<p class="small" style="margin:0">Version ${r.finalized.v} locked by ${esc(who(r.finalized.by))} on ${fmtDT(r.finalized.at)}. ${plural(P.versionOf(r, r.finalized.v).lines.length,'payslip')} issued.</p>
+      <p class="xs muted" style="margin:0">Finalized means the figures are fixed, not that salaries were paid. Corrections after finalization need a reissue process that isn’t defined yet.</p>
+      <div class="pay-panel-act"><a class="btn btn-sm" href="#/payroll-payslips?run=${encodeURIComponent(r.id)}">${ic('file',15,2)}<span>View payslips</span></a></div>`, 'violet');
+  }
+  return '';
+}
+function panel(title, body, tone){ return `<aside class="pay-panel is-${tone}" aria-label="${esc(title)}"><h2 class="pay-panel-t">${esc(title)}</h2>${body}</aside>`; }
+function payReview(r){
+  if(!r.versions.length){
+    return `<section class="card">${emptyState('Not submitted yet', `${esc(who(r.draft.updatedBy))} is preparing this run. You’ll see it here once it’s submitted.`, '<a class="btn btn-sm" href="#/payroll">All pay runs</a>', 'neutral')}</section>`;
+  }
+  const s = viewVersion(r);
+  const tab = PAY_RUN_TABS.some(([k])=>k===S.ui.pay.tab) ? S.ui.pay.tab : 'summary';
+  const vs = r.versions.length>1 ? `<label class="pay-vsel" for="pay-vv"><span class="xs muted">Version</span>${sel('pay-vv','ui.pay.viewV', s.v, r.versions.slice().reverse().map(x=>{ const d = P.decisionFor(r, x.v); return [x.v, `v${x.v} · ${d?(d.action==='approved'?'approved':'sent back'):'awaiting decision'}`]; }), { style:'width:auto' })}</label>` : '';
+  const draftNote = r.status==='draft' ? alertBox('info','info', `<b>Version ${r.revisionOf+1} is being prepared</b><span>${esc(who(r.draft.updatedBy))} is correcting this run. Below is version ${s.v} as submitted.</span>`) : '';
+  return `${draftNote}<div class="pay-review">
+    <div class="pay-review-main">
+      <div class="pay-tabs-row">
+        <div class="pr-tabs" id="pay-tabs" role="tablist" aria-label="Pay run details">${PAY_RUN_TABS.map(([k,l])=>`<button type="button" role="tab" id="pay-tab-${k}" aria-selected="${tab===k}" aria-controls="pay-panel" tabindex="${tab===k?0:-1}" data-act="setModel" data-a="ui.pay.tab" data-b="${k}">${esc(l)}</button>`).join('')}</div>
+        ${vs}
+      </div>
+      <div id="pay-panel" class="pr-sheet" role="tabpanel" aria-labelledby="pay-tab-${tab}" tabindex="0">${reviewBody(r, s, tab)}</div>
+    </div>
+    ${actionPanel(r, s)}
+  </div>`;
+}
+function reviewBody(r, s, tab){
+  const db = pdb();
+  const t = s.totals;
+  if(tab==='summary'){
+    return `<div class="pay-sumline"><span class="medium">Version ${s.v}</span><span class="xs muted">Submitted by ${esc(who(s.submittedBy))} · ${fmtDT(s.submittedAt)} · ${esc(s.calc)}</span></div>
+      ${ledger(t, `Employer contributions of ${inr(t.employer)} are not part of net pay.`)}
+      ${PayrollComposition(s.lines, t)}
+      ${s.comment?`<div><h3 class="section-t">Note from ${esc(who(s.submittedBy))}</h3><p class="small pay-quote">“${esc(s.comment)}”</p></div>`:''}
+      ${s.warnings.length?`<div><h3 class="section-t">Warnings confirmed at submission</h3><ul class="pay-issues">${s.warnings.map(w=>`<li class="pay-issue is-warning"><span class="pay-issue-ic" aria-hidden="true">${ic('alert',16,2)}</span><span class="small grow">${esc(w)}</span></li>`).join('')}</ul></div>`:''}
+      ${s.excluded.length?`<section class="pr-except"><h3 class="section-t">Not included <span class="pr-count tnum">${s.excluded.length}</span></h3><ul class="pr-except-list">${s.excluded.map(e=>`<li><span class="medium">${esc(e.name)}</span><span class="pr-dash" aria-hidden="true">—</span><span class="pr-reason">${esc(e.reason)}</span></li>`).join('')}</ul></section>`:''}`;
+  }
+  if(tab==='employees'){
+    const prev = P.previousFinalized(db, r);
+    const pm = new Map(prev ? P.linesOf(prev).map(l=>[l.id,l]) : []);
+    return `<div class="tbl-wrap"><table class="tbl pay-rt"><caption class="sr-only">Employees in version ${s.v}</caption><thead><tr>
+      <th scope="col">Employee</th><th scope="col" class="num">Gross</th><th scope="col" class="num">Deductions</th><th scope="col" class="num">Net pay</th><th scope="col" class="num">Vs ${prev?esc(prev.label):'last run'}</th>
+    </tr></thead><tbody>${s.lines.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(l=>{
+      const p = pm.get(l.id);
+      return `<tr>${td('Employee', `<span class="medium">${esc(l.name)}</span><div class="xs muted">${esc(l.dept)} · ${esc(l.basis)}</div>${l.exception?`<div class="xs pay-warn">${esc(l.exception)}</div>`:''}`, 'pay-rt-main')}
+        ${td('Gross', `<span class="tnum">${inr(l.gross)}</span>${l.adjEarn?`<div class="xs muted">incl. ${inr(l.adjEarn)} one-off</div>`:''}`, 'num')}
+        ${td('Deductions', `<span class="tnum">${inr(l.deductions)}</span><div class="xs muted">PF ${inr(l.pf)} · TDS ${inr(l.tds)}${l.esi?' · ESI '+inr(l.esi):''}${l.lop?' · LOP '+inr(l.lop):''}${l.adjDed?' · other '+inr(l.adjDed):''}</div>`, 'num')}
+        ${td('Net pay', `<span class="tnum medium">${inr(l.net)}</span>`, 'num')}
+        ${td('Vs last run', p?`<span class="tnum small">${signedInr(l.net-p.net)}</span>`:'<span class="xs muted">—</span>', 'num')}</tr>`;
+    }).join('')}</tbody><tfoot><tr><td class="medium">Total</td><td class="num tnum">${inr(t.gross)}</td><td class="num tnum">${inr(t.deductions)}</td><td class="num tnum">${inr(t.net)}</td><td></td></tr></tfoot></table></div>`;
+  }
+  if(tab==='evidence'){
+    const att = Object.entries(s.inputs.att||{});
+    const adj = Object.entries(s.inputs.adj||{}).flatMap(([id, list])=>(list||[]).map(a=>Object.assign({ emp:id }, a)));
+    const name = id => { const e = P.employee(db, id); return e ? e.name : id; };
+    return `<div class="col gap4"><h3 class="section-t">Attendance source</h3><p class="small muted" style="margin:0">${s.attendance?`${esc(s.attendance.source)} · imported ${fmtDT(s.attendance.importedAt)} · ${s.workingDays} working days`:'No attendance import. All loss-of-pay days were entered manually.'}</p></div>
+      <div class="col gap12"><h3 class="section-t">Attendance changes <span class="pr-count tnum">${att.length}</span></h3>${att.length?`<div class="tbl-wrap"><table class="tbl pay-rt"><thead><tr><th scope="col">Employee</th><th scope="col" class="num">Recorded</th><th scope="col" class="num">Used</th><th scope="col">Reason</th><th scope="col">Changed by</th></tr></thead><tbody>
+        ${att.map(([id,o])=>`<tr>${td('Employee', `<span class="medium">${esc(name(id))}</span>`, 'pay-rt-main')}${td('Recorded', o.from==null?'Not recorded':String(o.from),'num tnum')}${td('Used', String(o.lop),'num tnum')}${td('Reason', `<span class="small">${esc(o.reason)}</span>`)}${td('Changed by', `<span class="small">${esc(who(o.by))}</span><div class="xs muted">${fmtDT(o.at)}</div>`)}</tr>`).join('')}
+      </tbody></table></div>`:'<p class="small muted" style="margin:0">None. Every figure matches the attendance import.</p>'}</div>
+      <div class="col gap12"><h3 class="section-t">One-off salary changes <span class="pr-count tnum">${adj.length}</span></h3>${adj.length?`<div class="tbl-wrap"><table class="tbl pay-rt"><thead><tr><th scope="col">Employee</th><th scope="col">Change</th><th scope="col" class="num">Amount</th><th scope="col">Reason</th><th scope="col">Added by</th></tr></thead><tbody>
+        ${adj.map(a=>`<tr>${td('Employee', `<span class="medium">${esc(name(a.emp))}</span>`, 'pay-rt-main')}${td('Change', `<span class="small">${esc(a.label)}</span><div class="xs muted">${a.kind==='deduction'?'Deduction':a.kind==='bonus'?'Bonus':'Allowance'}</div>`)}${td('Amount', `<span class="tnum">${a.kind==='deduction'?'−':'+'}${inr(a.amount)}</span>`,'num')}${td('Reason', `<span class="small">${esc(a.reason)}</span>`)}${td('Added by', `<span class="small">${esc(who(a.by))}</span><div class="xs muted">${fmtDT(a.at)}</div>`)}</tr>`).join('')}
+      </tbody></table></div>`:'<p class="small muted" style="margin:0">None.</p>'}</div>`;
+  }
+  if(tab==='compare'){
+    const prev = P.previousFinalized(db, r);
+    const prevT = prev ? P.totals(P.linesOf(prev)) : null;
+    const before = s.v>1 ? P.versionOf(r, s.v-1) : null;
+    const row = (k, a, b) => `<tr>${td('Measure', `<span class="medium">${k}</span>`, 'pay-rt-main')}${td(prev.label, inr(a),'num tnum')}${td('This run', inr(b),'num tnum')}${td('Change', `<span class="tnum medium">${signedInr(b-a)}</span>`,'num')}</tr>`;
+    return `<div class="col gap12"><h3 class="section-t">Against the previous period</h3>
+      ${prev ? `<p class="small muted" style="margin:0">${esc(runTitle(prev))} · finalized version ${prev.finalized.v}</p>
+        <div class="tbl-wrap"><table class="tbl pay-rt"><thead><tr><th scope="col">Measure</th><th scope="col" class="num">${esc(prev.label)}</th><th scope="col" class="num">This run</th><th scope="col" class="num">Change</th></tr></thead><tbody>
+          ${row('Employees', prevT.count, t.count).replace(/₹/g,'')}${row('Gross pay', prevT.gross, t.gross)}${row('Deductions', prevT.deductions, t.deductions)}${row('Net pay', prevT.net, t.net)}
+        </tbody></table></div>
+        ${changeTable(P.compareLines(P.linesOf(prev), s.lines), prev.label, 'This run')}`
+        : '<p class="small muted" style="margin:0">There’s no finalized run for this group before this month, so there’s nothing reliable to compare with.</p>'}</div>
+      ${before ? `<div class="col gap12"><h3 class="section-t">Version ${s.v} against version ${before.v}</h3>${changeTable(P.compareLines(before.lines, s.lines), 'Version '+before.v, 'Version '+s.v)}</div>` : ''}`;
+  }
+  const events = (db.log||[]).filter(e=>e.run===r.id).slice().reverse();
+  return `<ol class="pay-log">${events.map(e=>`<li><span class="medium">${esc(e.action)}${e.v?` · v${e.v}`:''}</span><span class="xs muted">${fmtDT(e.at)} · ${esc(who(e.who))}</span>${e.note?`<span class="small">${esc(e.note)}</span>`:''}</li>`).join('')}</ol>`;
+}
+
+/* ---------- approvals ---------- */
+function vPayApprovals(){
+  if(!can('view')) return denied('Approvals');
+  const db = pdb(), u = me();
+  const inbox = inboxRuns().map(r=>({ r, s:P.latest(r), due:P.dueDate(db, r) }))
+    .sort((a,b)=>(a.due||'9').localeCompare(b.due||'9') || b.s.warnings.length-a.s.warnings.length);
+  const mine = db.runs.filter(r=>r.status==='pending' && isPreparer(r, u));
+  const others = can('review') ? db.runs.filter(r=>r.status==='pending' && r.reviewer!==u.id && !isPreparer(r,u)) : [];
+  const decided = db.runs.flatMap(r=>(r.decisions||[]).filter(d=>d.by===u.id).map(d=>({ r, d }))).sort((a,b)=>b.d.at.localeCompare(a.d.at)).slice(0,6);
+  const inboxTable = inbox.length ? `<div class="tbl-wrap"><table class="tbl pay-rt"><caption class="sr-only">Pay runs assigned to you</caption><thead><tr>
+      <th scope="col">Pay run</th><th scope="col">Submitted</th><th scope="col" class="num">Employees</th><th scope="col" class="num">Net pay</th><th scope="col">Warnings</th><th scope="col">Due</th><th scope="col" class="right"><span class="sr-only">Action</span></th>
+    </tr></thead><tbody>${inbox.map(({r,s,due})=>{
+      const late = due && due<PAY_TODAY;
+      return `<tr>${td('Pay run', `<a class="medium" href="${runHref(r.id)}">${esc(runTitle(r))}</a><div class="xs muted"><span class="mono">${esc(r.id)}</span> · version ${s.v}${s.v>1?' · resubmitted':''}</div>`, 'pay-rt-main')}
+        ${td('Submitted', `<span class="small">${esc(who(s.submittedBy))}</span><div class="xs muted">${fmtDT(s.submittedAt)}</div>`)}
+        ${td('Employees', `<span class="tnum">${s.totals.count}</span>`, 'num')}
+        ${td('Net pay', `<span class="tnum medium">${inr(s.totals.net)}</span>`, 'num')}
+        ${td('Warnings', s.warnings.length?badge(plural(s.warnings.length,'warning'),'warning'):'<span class="small muted">None</span>')}
+        ${td('Due', due?`<span class="small ${late?'pay-late':''}">${late?'Overdue · ':''}${fmtD(due)}</span>`:'—')}
+        ${td('Action', `<a class="btn btn-xs btn-primary" href="${runHref(r.id)}" aria-label="Review ${esc(runTitle(r))}">Review</a>`, 'right')}</tr>`;
+    }).join('')}</tbody></table></div>` : emptyState('No pay runs waiting for you', can('review')?'Runs assigned to you appear here when a maker submits them.':'You don’t approve pay runs. Runs you submit are listed below.', '', 'neutral');
+  return `<div class="page">
+    ${pageHead('Approvals', 'Pay runs waiting for a decision. The person who prepares a run can’t approve it.', actingAs())}
+    ${can('review')?`<section class="card" aria-labelledby="pay-in-h"><div class="card-head"><h2 class="card-title" id="pay-in-h">Assigned to you</h2><span class="xs muted">${plural(inbox.length,'run')}</span></div>${inboxTable}</section>`:''}
+    ${mine.length||can('prepare')?`<section class="card" aria-labelledby="pay-mine-h"><div class="card-head"><h2 class="card-title" id="pay-mine-h">Submitted by you</h2><span class="xs muted">${plural(mine.length,'run')} awaiting approval</span></div>
+      ${mine.length?`<ul class="pay-next">${mine.map(r=>{ const s = P.latest(r), due = P.dueDate(db,r); return `<li class="pay-next-i is-neutral"><span class="pay-next-ic" aria-hidden="true">${ic('clock',16,2)}</span><div class="grow col gap4"><span class="medium">${esc(runTitle(r))} · version ${s.v}</span><span class="small muted">With ${esc(who(r.reviewer))} · submitted ${fmtDT(s.submittedAt)}${due?' · due '+fmtD(due):''}</span></div><a class="btn btn-sm" href="${runHref(r.id)}">View</a></li>`; }).join('')}</ul>`:'<p class="pay-quiet">Nothing you submitted is waiting.</p>'}</section>`:''}
+    ${others.length?`<section class="card"><div class="card-head"><h2 class="card-title">Assigned to other approvers</h2><span class="xs muted">${plural(others.length,'run')}</span></div><ul class="pay-next">${others.map(r=>`<li class="pay-next-i is-neutral"><span class="pay-next-ic" aria-hidden="true">${ic('user',16,2)}</span><div class="grow col gap4"><span class="medium">${esc(runTitle(r))}</span><span class="small muted">With ${esc(who(r.reviewer))}</span></div><a class="btn btn-sm" href="${runHref(r.id)}">View</a></li>`).join('')}</ul></section>`:''}
+    ${decided.length?`<section class="card"><div class="card-head"><h2 class="card-title">Your recent decisions</h2></div><ol class="pay-log" style="padding:0 20px 20px">${decided.map(({r,d})=>`<li><span class="medium">${d.action==='approved'?'Approved':'Sent back'} ${esc(runTitle(r))} · v${d.v}</span><span class="xs muted">${fmtDT(d.at)}</span>${d.reason?`<span class="small">${esc(d.reason)}</span>`:''}</li>`).join('')}</ol></section>`:''}
+  </div>`;
+}
+
+/* ---------- payslips ---------- */
+function payslipActivity(ps){
+  const ev = P.payslipEvents(pdb(), ps.id).filter(e=>e.self);
+  const dl = ev.filter(e=>e.type==='downloaded').slice(-1)[0], vw = ev.filter(e=>e.type==='viewed').slice(-1)[0];
+  if(dl) return `<span class="small">Downloaded by employee</span><div class="xs muted">${fmtDT(dl.at)}</div>`;
+  if(vw) return `<span class="small">Viewed by employee</span><div class="xs muted">${fmtDT(vw.at)}</div>`;
+  return '<span class="small muted">Not opened by employee</span>';
+}
+function vPayPayslips(){
+  const u = me(), db = pdb();
+  if(!can('payslips.all') && !can('payslips.own')) return denied('Payslips');
+  const list = P.listPayslips(db, u);
+  if(!can('payslips.all')){
+    const mine = list.slice().sort((a,b)=>b.month.localeCompare(a.month));
+    return `<div class="page pay-narrow">
+      ${pageHead('My payslips', 'Only you and authorized payroll staff can see these.', actingAs())}
+      <section class="card">${mine.length?`<ul class="pay-next">${mine.map(ps=>`<li class="pay-next-i is-neutral"><span class="pay-next-ic" aria-hidden="true">${ic('file',16,2)}</span><div class="grow col gap4"><span class="medium">${esc(ps.label)}</span><span class="small muted">Net pay <span class="tnum">${inr(ps.line.net)}</span> · issued ${fmtDay(ps.issuedAt)}</span></div>${btn('View',{ act:'payslipOpen', a:ps.id, cls:'btn-sm', aria:'View payslip for '+ps.label })}${btn('Download',{ act:'payslipDownload', a:ps.id, cls:'btn-sm btn-ghost', icon:'download', aria:'Download payslip for '+ps.label })}</li>`).join('')}</ul>`
+        : emptyState('No payslips yet', 'Payslips appear here after payroll for a month is finalized.', '', 'neutral')}</section>
+    </div>`;
+  }
+  const finals = db.runs.filter(r=>r.status==='finalized').sort((a,b)=>b.month.localeCompare(a.month) || a.group.localeCompare(b.group));
+  const want = ROUTE.params.run;
+  if(want && finals.some(r=>r.id===want)) S.ui.pay.psRun = want;
+  if(!finals.some(r=>r.id===S.ui.pay.psRun)) S.ui.pay.psRun = finals.length ? finals[0].id : '';
+  const r = P.run(db, S.ui.pay.psRun);
+  const q = (S.ui.pay.psq||'').trim().toLowerCase();
+  const rows = list.filter(ps=>r && ps.runId===r.id && (!q || (ps.line.name+' '+ps.empId).toLowerCase().includes(q))).sort((a,b)=>a.line.name.localeCompare(b.line.name));
+  const all = r ? list.filter(ps=>ps.runId===r.id).length : 0;
+  return `<div class="page">
+    ${pageHead('Payslips', 'Issued when a pay run is finalized. Employees see only their own.', actingAs()+(r&&all?btn(`Download all (${all})`,{ act:'payslipBulk', a:r.id, icon:'download' }):''))}
+    <section class="card">
+      <div class="toolbar" style="padding-top:16px">
+        ${finals.length?sel('pay-psrun','ui.pay.psRun', S.ui.pay.psRun, finals.map(x=>[x.id, runTitle(x)+' · v'+x.finalized.v]), { aria:'Pay run', style:'width:auto' }):''}
+        <label class="search">${ic('search',16)}<input type="search" id="pay-psq" data-model="ui.pay.psq" data-live="input" value="${esc(S.ui.pay.psq||'')}" placeholder="Name or employee ID" aria-label="Search payslips"></label>
+        <span class="xs muted" aria-live="polite">${plural(rows.length,'payslip')}</span>
+      </div>
+      ${!finals.length ? emptyState('No payslips yet', 'Payslips are issued when a pay run is finalized.', '<a class="btn btn-sm" href="#/payroll">Open pay runs</a>', 'neutral')
+        : rows.length ? `<div class="tbl-wrap"><table class="tbl pay-rt"><caption class="sr-only">Payslips for ${esc(runTitle(r))}</caption><thead><tr>
+          <th scope="col">Employee</th><th scope="col" class="num">Net pay</th><th scope="col">Issued</th><th scope="col">Employee access</th><th scope="col" class="right"><span class="sr-only">Actions</span></th>
+        </tr></thead><tbody>${rows.map(ps=>`<tr>
+          ${td('Employee', `<span class="medium">${esc(ps.line.name)}</span><div class="xs muted">${esc(ps.empId)} · ${esc(ps.line.dept)}</div>`, 'pay-rt-main')}
+          ${td('Net pay', `<span class="tnum medium">${inr(ps.line.net)}</span>`, 'num')}
+          ${td('Issued', `<span class="small">${fmtDT(ps.issuedAt)}</span><div class="xs muted">by ${esc(who(ps.issuedBy))}</div>`)}
+          ${td('Employee access', payslipActivity(ps))}
+          ${td('Actions', `<div class="actions">${btn('View',{ act:'payslipOpen', a:ps.id, cls:'btn-xs', aria:'View payslip for '+ps.line.name })}${btn('',{ act:'payslipDownload', a:ps.id, cls:'btn-xs btn-ghost', icon:'download', aria:'Download payslip for '+ps.line.name })}</div>`, 'right')}
+        </tr>`).join('')}</tbody></table></div>` : emptyState('No payslips match', 'Try another name or ID.', '', 'neutral')}
+    </section>
+  </div>`;
+}
+function payslipRows(l){
+  const earn = [['Basic', l.basic], ['Other earnings', l.baseGross - l.basic]].concat((l.adjustments||[]).filter(a=>a.kind!=='deduction').map(a=>[a.label, a.amount])).filter(x=>x[1]);
+  const ded = [['Provident fund', l.pf], ['ESI', l.esi], ['TDS', l.tds], ['Loss of pay ('+l.lopDays+' days)', l.lop]].concat((l.adjustments||[]).filter(a=>a.kind==='deduction').map(a=>[a.label, a.amount])).filter(x=>x[1]);
+  return { earn, ded };
+}
+function payslipDoc(ps){
+  const l = ps.line, { earn, ded } = payslipRows(l);
+  return `<article class="pay-doc" aria-label="Payslip for ${esc(l.name)}, ${esc(ps.label)}">
+    <header class="pay-doc-h"><div class="col gap4"><span class="pay-doc-co">APT CORE</span><span class="xs muted">Payslip · ${esc(ps.label)}</span></div><div class="col gap4 right"><span class="mono">${esc(ps.id)}</span><span class="xs muted">Version ${ps.rev} · from ${esc(ps.runId)} v${ps.runVersion}</span></div></header>
+    ${kv([['Employee', esc(l.name)], ['Employee ID', esc(l.id)], ['Department', esc(l.dept)], ['Designation', esc(l.title||'—')], ['PAN', esc(maskPan(l.pan))], ['Pay period', fmtD(ps.periodStart)+' – '+fmtD(ps.periodEnd)], ['Working days', String(ps.workingDays)], ['Loss-of-pay days', String(l.lopDays)]], 'g3')}
+    <div class="pay-doc-cols">
+      <table class="tbl"><caption class="pay-doc-cap">Earnings</caption><tbody>${earn.map(([k,v])=>`<tr><th scope="row">${esc(k)}</th><td class="num tnum">${inr(v)}</td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Gross pay</th><td class="num tnum">${inr(l.gross)}</td></tr></tfoot></table>
+      <table class="tbl"><caption class="pay-doc-cap">Deductions</caption><tbody>${ded.map(([k,v])=>`<tr><th scope="row">${esc(k)}</th><td class="num tnum">${inr(v)}</td></tr>`).join('') || '<tr><td colspan="2" class="muted">None</td></tr>'}</tbody><tfoot><tr><th scope="row">Total deductions</th><td class="num tnum">${inr(l.deductions)}</td></tr></tfoot></table>
+    </div>
+    <div class="pay-doc-net"><span>Net pay</span><span class="tnum">${inr(l.net)}</span></div>
+    <p class="xs muted" style="margin:0">Issued ${fmtDT(ps.issuedAt)} from finalized payroll. This payslip records the approved figures. It isn’t confirmation that salary was paid.</p>
+  </article>`;
+}
+function payslipFile(list){
+  const css = 'body{font:14px/1.45 system-ui,sans-serif;color:#20242B;margin:24px}article{max-width:760px;margin:0 auto 48px;page-break-after:always}h1{font-size:18px;margin:0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{padding:6px 0;border-bottom:1px solid #E8EAEE;text-align:left}td.n{text-align:right;font-variant-numeric:tabular-nums}.m{color:#667085;font-size:12px}.net{display:flex;justify-content:space-between;font-size:18px;font-weight:600;margin:16px 0;padding:12px;background:#F2F4F7;border-radius:8px}';
+  const one = ps => {
+    const l = ps.line, { earn, ded } = payslipRows(l);
+    const tr = rows => rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${inr(v)}</td></tr>`).join('');
+    return `<article><h1>APT CORE · Payslip · ${esc(ps.label)}</h1><p class="m">${esc(ps.id)} · version ${ps.rev} · from ${esc(ps.runId)} v${ps.runVersion}</p>
+      <p>${esc(l.name)} · ${esc(l.id)} · ${esc(l.dept)} · PAN ${esc(maskPan(l.pan))}<br>Pay period ${fmtD(ps.periodStart)} – ${fmtD(ps.periodEnd)} · ${ps.workingDays} working days · ${l.lopDays} loss-of-pay days</p>
+      <table><tr><th>Earnings</th><th></th></tr>${tr(earn)}<tr><th>Gross pay</th><th class="n">${inr(l.gross)}</th></tr></table>
+      <table><tr><th>Deductions</th><th></th></tr>${tr(ded)}<tr><th>Total deductions</th><th class="n">${inr(l.deductions)}</th></tr></table>
+      <div class="net"><span>Net pay</span><span>${inr(l.net)}</span></div>
+      <p class="m">Issued ${fmtDT(ps.issuedAt)} from finalized payroll. This payslip records the approved figures. It isn’t confirmation that salary was paid.</p></article>`;
+  };
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Payslips</title><style>${css}</style></head><body>${list.map(one).join('')}</body></html>`;
+}
+function mPayslip(m){
+  let ps;
+  try{ ps = P.getPayslip(pdb(), me(), m.id); }
+  catch(e){ return `${head('Payslip', '')}<div class="modal-body">${alertBox('danger','ban', `<b>${esc(e.message)}</b>`)}</div><div class="modal-foot"><span class="grow"></span>${btn('Close',{ act:'closeModal' })}</div>`; }
+  return `${head('Payslip · '+esc(ps.label), esc(ps.line.name))}
+    <div class="modal-body">${payslipDoc(ps)}</div>
+    <div class="modal-foot"><span class="xs muted grow">Finalized payslips can’t be edited.</span>${btn('Close',{ act:'closeModal' })}${btn('Download',{ act:'payslipDownload', a:ps.id, cls:'btn-primary', icon:'download' })}</div>`;
+}
+
+/* ---------- reports (five views kept; figures come from submitted versions) ---------- */
+function reportRuns(){ return pdb().runs.filter(r=>r.versions.length).sort((a,b)=>b.month.localeCompare(a.month) || a.group.localeCompare(b.group)); }
+function reportRun(){
+  const list = reportRuns();
+  return list.find(r=>r.id===S.ui.pay.reportRun) || list.find(r=>r.status==='finalized') || list[0];
+}
+function reportSource(r){
+  if(r.status==='finalized') return { text:`Finalized ${fmtDay(r.finalized.at)} · version ${r.finalized.v} · locked`, tone:'violet' };
+  if(r.status==='approved') return { text:`Approved version ${r.approvedVersion} · not finalized, payslips not issued`, tone:'info' };
+  if(r.status==='pending') return { text:`Version ${P.latest(r).v} awaiting approval · figures may change`, tone:'pending' };
+  if(r.status==='returned') return { text:`Version ${P.latest(r).v} was sent back · figures will change`, tone:'danger' };
+  return { text:`Version ${r.revisionOf} sent back · version ${r.revisionOf+1} in preparation`, tone:'danger' };
+}
+function reportLines(r){ if(r.status==='draft'){ const s = P.versionOf(r, r.revisionOf); return s ? s.lines : []; } return P.linesOf(r); }
 function payLines(parts, total){
   const bars = parts.filter(p=>p.amount>0).length>1 && total>0;
   return `<ul class="pr-lines">${parts.map(p=>{
     const pct = bars ? Math.round((p.amount/total)*100) : null;
     const width = bars ? Math.max(0, Math.min(100, (p.amount/total)*100)).toFixed(1) : 0;
-    return `<li>
-      <div class="pr-line-top"><span>${esc(p.label)}</span><span class="tnum">${inr(p.amount)}${pct!=null?` <span class="pr-pct">${pct}%</span>`:''}</span></div>
-      ${bars?`<span class="pr-track" aria-hidden="true"><span style="width:${width}%"></span></span>`:''}
-    </li>`;
+    return `<li><div class="pr-line-top"><span>${esc(p.label)}</span><span class="tnum">${inr(p.amount)}${pct!=null?` <span class="pr-pct">${pct}%</span>`:''}</span></div>${bars?`<span class="pr-track" aria-hidden="true"><span style="width:${width}%"></span></span>`:''}</li>`;
   }).join('')}</ul>`;
 }
-function earningsParts(run, t){
-  const basic = sumKey(run.lines,'basic');
-  const parts = [];
-  if(run.lines.some(l=>l.basic!=null)) parts.push({ label:'Basic', amount:basic });
-  const other = t.gross - basic;
-  if(other>0) parts.push({ label:'Other earnings', amount:other });
-  return parts;
-}
-function EarningsBreakdown(parts, total){
-  return `<section class="pr-col" aria-labelledby="pr-earn-h">
-    <header class="pr-col-h"><h2 id="pr-earn-h">Earnings</h2><span class="tnum">${inr(total)}</span></header>
-    ${parts.length?payLines(parts, total):'<p class="pr-empty">No earnings components are itemized.</p>'}
-  </section>`;
-}
-function DeductionsBreakdown(parts, total){
-  return `<section class="pr-col" aria-labelledby="pr-ded-h">
-    <header class="pr-col-h"><h2 id="pr-ded-h">Employee deductions</h2><span class="tnum">${inr(total)}</span></header>
-    ${payLines(parts, total)}
-  </section>`;
-}
-function employerParts(run){
-  const split = run.lines.some(l=>l.erPf!=null || l.erEsi!=null);
-  if(split) return [
-    { label:'Provident fund', amount:sumKey(run.lines,'erPf') },
-    { label:'ESI', amount:sumKey(run.lines,'erEsi') }
-  ];
-  return [{ label:'Contributions', amount:sumKey(run.lines,'employer') }];
-}
-function EmployerContributions(parts, total){
-  return `<section class="pr-col" aria-labelledby="pr-er-h">
-    <header class="pr-col-h"><span class="pr-h-row"><h2 id="pr-er-h">Employer contributions</h2>${qmark('Excluded from net payroll payable.')}</span><span class="tnum">${inr(total)}</span></header>
-    ${payLines(parts, total)}
-  </section>`;
-}
-function PayrollComposition(run, t){
-  const ded = [
-    { label:'Provident fund', amount:t.pf },
-    { label:'ESI', amount:t.esi },
-    { label:'TDS', amount:t.tds },
-    { label:'Loss of pay', amount:t.lop }
-  ];
+function PayrollComposition(lines, t){
+  const earn = [{ label:'Basic', amount:t.basic }, { label:'Other earnings', amount:t.gross - t.basic - t.adjEarn }];
+  if(t.adjEarn) earn.push({ label:'Bonuses and allowances', amount:t.adjEarn });
+  const ded = [{ label:'Provident fund', amount:t.pf }, { label:'ESI', amount:t.esi }, { label:'TDS', amount:t.tds }, { label:'Loss of pay', amount:t.lop }];
+  if(t.adjDed) ded.push({ label:'Other deductions', amount:t.adjDed });
+  const er = [{ label:'Provident fund', amount:t.erPf }, { label:'ESI', amount:t.erEsi }];
   return `<div class="pr-compose">
-    ${EarningsBreakdown(earningsParts(run, t), t.gross)}
-    ${DeductionsBreakdown(ded, t.deductions)}
-    ${EmployerContributions(employerParts(run), t.employer)}
+    <section class="pay-cmp"><header class="pr-col-h"><h3>Earnings</h3><span class="tnum">${inr(t.gross)}</span></header>${payLines(earn.filter(p=>p.amount), t.gross)}</section>
+    <section class="pay-cmp"><header class="pr-col-h"><h3>Employee deductions</h3><span class="tnum">${inr(t.deductions)}</span></header>${payLines(ded, t.deductions)}</section>
+    <section class="pay-cmp"><header class="pr-col-h"><span class="pr-h-row"><h3>Employer contributions</h3>${qmark('Paid by the employer on top of gross pay. Not part of net pay.')}</span><span class="tnum">${inr(t.employer)}</span></header>${payLines(er, t.employer)}</section>
   </div>`;
 }
-function EmployeeExceptions(run){
-  const list = run.excluded||[];
-  if(!list.length) return '';
-  return `<section class="pr-except" aria-labelledby="pr-except-h">
-    <h2 id="pr-except-h">Employees not included <span class="pr-count tnum">${list.length}</span></h2>
-    <ul class="pr-except-list">${list.map(e=>`<li><span class="medium">${esc(e.name)}</span><span class="pr-dash" aria-hidden="true">—</span><span class="pr-reason">${esc(e.reason)}</span>${e.id?`<span class="xs muted">${esc(e.id)}</span>`:''}</li>`).join('')}</ul>
-  </section>`;
-}
-function deptRows(run){
+function deptRows(lines){
   const map = new Map();
-  (run.lines||[]).forEach(l=>{
+  (lines||[]).forEach(l=>{
     const g = map.get(l.dept) || { dept:l.dept, n:0, gross:0, net:0 };
     g.n++; g.gross+=l.gross; g.net+=l.net; map.set(l.dept, g);
   });
   return [...map.values()].sort((a,b)=>b.net-a.net);
 }
-function DepartmentDistribution(rows){
-  const sumNet = rows.reduce((a,r)=>a+r.net, 0);
-  return `<div class="pr-lead">
-    <h2>Net pay by department</h2>
-    <ol class="pr-rank">${rows.map(r=>{
-      const pct = sumNet>0 ? (r.net/sumNet)*100 : 0;
-      return `<li>
-        <span class="pr-rank-lab"><span class="medium">${esc(r.dept)}</span><span class="xs muted">${plural(r.n,'employee')}</span></span>
-        <span class="pr-track" aria-hidden="true"><span style="width:${pct.toFixed(1)}%"></span></span>
-        <span class="pr-rank-amt tnum">${inr(r.net)} <span class="pr-pct">${Math.round(pct)}%</span></span>
-      </li>`;
-    }).join('')}</ol>
-  </div>`;
-}
-function PayrollTrendChart(ordered){
-  const pts = ordered.map(r=>{
-    const net = runTotals(r);
-    return { run:r, net:net.net, count:net.count, inn:r.status==='finalized'||r.status==='paid' };
-  }).filter(p=>p.count);
-  if(pts.length<2) return '';
-  const max = Math.max(...pts.map(p=>p.net), 1);
-  return `<div class="pr-lead">
-    <h2>Net payroll payable</h2>
-    <ol class="pr-rank">${pts.map(p=>{
-      const width = Math.max(0, Math.min(100, (p.net/max)*100)).toFixed(1);
-      const state = p.inn ? 'In total' : 'Not in total';
-      return `<li>
-        <span class="pr-rank-lab"><span class="medium">${esc(p.run.label)}</span><span class="xs muted">${esc(p.run.id)} · ${esc((PAY_STATUS[p.run.status]||[p.run.status])[0])} · ${state}</span></span>
-        <span class="pr-track" aria-hidden="true"><span style="width:${width}%"></span></span>
-        <span class="pr-rank-amt tnum">${inr(p.net)}</span>
-      </li>`;
-    }).join('')}</ol>
-  </div>`;
-}
 function vPayReports(){
-  const run = reportRun();
-  if(!run) return `<div class="page">${PayrollReportHeader()}${emptyState('No payroll runs','Create a pay run before opening reports.', runsLink(), 'neutral')}</div>`;
-  S.ui.pay.reportRun = run.id;
+  if(!can('reports')) return denied('Payroll reports', 'Employees can open their own payslips.');
+  const r = reportRun();
+  const headActions = actingAs();
+  if(!r) return `<div class="page">${pageHead('Payroll reports','Figures from submitted and finalized pay runs.', headActions)}<section class="card">${emptyState('No submitted pay runs','Reports use submitted versions. Submit a pay run first.', '<a class="btn btn-sm" href="#/payroll">Open pay runs</a>', 'neutral')}</section></div>`;
+  S.ui.pay.reportRun = r.id;
   const tab = PAY_REPORT_TABS.some(([k])=>k===S.ui.pay.reportTab) ? S.ui.pay.reportTab : 'overview';
-  const options = payRuns().slice().sort((a,b)=>b.periodStart.localeCompare(a.periodStart)||b.id.localeCompare(a.id))
-    .map(r=>[r.id, r.label+' · '+r.id+' · '+(PAY_STATUS[r.status][0])]);
+  const src = reportSource(r);
+  const lines = reportLines(r);
   return `<div class="page pr-page">
-    ${PayrollReportHeader()}
-    ${PayrollRunSelector(run, options)}
-    ${PayrollReportTabs(tab)}
-    <div id="pr-panel" class="pr-sheet" role="tabpanel" aria-labelledby="pr-tab-${tab}" tabindex="0">${payReportBody(run, tab)}</div>
+    ${pageHead('Payroll reports', 'Figures come from the submitted versions of each run. Drafts are left out.', headActions+(tab==='register'&&lines.length?btn('Export CSV',{ act:'payExport', a:r.id, icon:'download' }):''))}
+    <div class="pr-context">
+      <label class="pr-run" for="pay-report-run"><span class="pr-run-l">Pay run</span>${sel('pay-report-run','ui.pay.reportRun', r.id, reportRuns().map(x=>[x.id, runTitle(x)+' · '+P.STATUS[x.status][0]]), { style:'width:100%' })}</label>
+      <span class="pay-src">${badge(P.STATUS[r.status][0], P.STATUS[r.status][1])}<span class="small muted">${esc(src.text)}</span></span>
+    </div>
+    <div class="pr-tabs" id="pr-tabs" role="tablist" aria-label="Payroll reports">${PAY_REPORT_TABS.map(([k,l])=>`<button type="button" role="tab" id="pr-tab-${k}" aria-selected="${tab===k}" aria-controls="pr-panel" tabindex="${tab===k?0:-1}" data-act="setModel" data-a="ui.pay.reportTab" data-b="${k}">${esc(l)}</button>`).join('')}</div>
+    <div id="pr-panel" class="pr-sheet" role="tabpanel" aria-labelledby="pr-tab-${tab}" tabindex="0">${payReportBody(r, lines, tab)}</div>
   </div>`;
 }
-function payReportBody(run, tab){
-  const t = runTotals(run);
+function payReportBody(r, lines, tab){
+  const t = P.totals(lines);
+  const s = r.status==='draft' ? P.versionOf(r, r.revisionOf) : (r.approvedVersion ? P.versionOf(r, r.approvedVersion) : P.latest(r));
   if(tab==='overview'){
-    return `${PayrollKpiSection(run, t)}${t.count?PayrollComposition(run, t):'<p class="pr-empty">Pay is not calculated for this run.</p>'}${EmployeeExceptions(run)}`;
+    return `${ledger(t, r.status==='finalized' ? `Payslips issued. Salary transfers happen outside APTCORE.` : `Not finalized. These figures can still change.`)}${t.count?PayrollComposition(lines, t):''}
+      ${s && s.excluded.length?`<section class="pr-except"><h2>Employees not included <span class="pr-count tnum">${s.excluded.length}</span></h2><ul class="pr-except-list">${s.excluded.map(e=>`<li><span class="medium">${esc(e.name)}</span><span class="pr-dash" aria-hidden="true">—</span><span class="pr-reason">${esc(e.reason)}</span></li>`).join('')}</ul></section>`:''}`;
   }
   if(tab==='register'){
-    if(!run.lines.length) return emptyState('Pay is not calculated','This draft has no payslip lines yet.','', 'neutral');
-    return `<div class="tbl-wrap"><table class="tbl"><caption class="sr-only">Salary register for ${esc(run.label)}</caption><thead><tr>
+    if(!lines.length) return emptyState('No lines','This version has no employees.','', 'neutral');
+    return `<div class="tbl-wrap"><table class="tbl"><caption class="sr-only">Salary register for ${esc(runTitle(r))}</caption><thead><tr>
       <th scope="col">Employee</th><th scope="col">Department</th><th scope="col" class="num">Gross</th><th scope="col" class="num">Basic</th>
-      <th scope="col" class="num">PF</th><th scope="col" class="num">ESI</th><th scope="col" class="num">TDS</th><th scope="col" class="num">Loss of pay</th>
+      <th scope="col" class="num">PF</th><th scope="col" class="num">ESI</th><th scope="col" class="num">TDS</th><th scope="col" class="num">Loss of pay</th><th scope="col" class="num">Other deductions</th>
       <th scope="col" class="num">Deductions</th><th scope="col" class="num">Net pay</th>
     </tr></thead><tbody>
-    ${run.lines.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(l=>`<tr>
-      <td><span class="medium">${esc(l.name)}</span>${l.exception?`<div class="xs diff">${esc(l.exception)}</div>`:''}<div class="xs muted">${esc(l.id)}</div></td>
+    ${lines.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(l=>`<tr>
+      <td><span class="medium">${esc(l.name)}</span>${l.exception?`<div class="xs pay-warn">${esc(l.exception)}</div>`:''}<div class="xs muted">${esc(l.id)}</div></td>
       <td>${esc(l.dept)}</td>
       <td class="num tnum">${inr(l.gross)}</td><td class="num tnum">${inr(l.basic)}</td>
-      <td class="num tnum">${inr(l.pf)}</td><td class="num tnum">${inr(l.esi)}</td><td class="num tnum">${inr(l.tds)}</td><td class="num tnum">${inr(l.lop)}</td>
+      <td class="num tnum">${inr(l.pf)}</td><td class="num tnum">${inr(l.esi)}</td><td class="num tnum">${inr(l.tds)}</td><td class="num tnum">${inr(l.lop)}</td><td class="num tnum">${inr(l.adjDed||0)}</td>
       <td class="num tnum">${inr(l.deductions)}</td><td class="num tnum medium">${inr(l.net)}</td>
     </tr>`).join('')}
     </tbody><tfoot><tr><td class="medium" colspan="2">Total</td>
-      <td class="num tnum">${inr(t.gross)}</td><td class="num tnum">${inr(sumKey(run.lines,'basic'))}</td>
-      <td class="num tnum">${inr(t.pf)}</td><td class="num tnum">${inr(t.esi)}</td><td class="num tnum">${inr(t.tds)}</td><td class="num tnum">${inr(t.lop)}</td>
-      <td class="num tnum">${inr(t.deductions)}</td><td class="num tnum">${inr(t.net)}</td></tr></tfoot></table></div>
-    ${(run.excluded||[]).length?`<p class="small" style="margin:12px 0 0"><span class="medium">Employees not included.</span> ${run.excluded.map(e=>esc(e.name)+' ('+esc(e.reason)+')').join(', ')}</p>`:''}`;
+      <td class="num tnum">${inr(t.gross)}</td><td class="num tnum">${inr(t.basic)}</td>
+      <td class="num tnum">${inr(t.pf)}</td><td class="num tnum">${inr(t.esi)}</td><td class="num tnum">${inr(t.tds)}</td><td class="num tnum">${inr(t.lop)}</td><td class="num tnum">${inr(t.adjDed)}</td>
+      <td class="num tnum">${inr(t.deductions)}</td><td class="num tnum">${inr(t.net)}</td></tr></tfoot></table></div>`;
   }
   if(tab==='statutory'){
-    const split = run.lines.some(l=>l.erPf!=null || l.erEsi!=null);
     const rows = [
-      ['Provident fund, employee', t.pf, 'Not recorded', 'Not recorded'],
-      ['ESI, employee', t.esi, 'Not recorded', 'Not recorded'],
-      ['TDS', t.tds, 'Not recorded', 'Not recorded'],
-      ['Loss of pay', t.lop, '—', '—']
+      ['Provident fund, employee', t.pf], ['Provident fund, employer', t.erPf],
+      ['ESI, employee', t.esi], ['ESI, employer', t.erEsi], ['TDS', t.tds]
     ];
-    if(split){
-      rows.push(['Provident fund, employer', sumKey(run.lines,'erPf'), 'Not recorded', 'Not recorded']);
-      rows.push(['ESI, employer', sumKey(run.lines,'erEsi'), 'Not recorded', 'Not recorded']);
-    } else rows.push(['Employer contributions', t.employer, 'Not recorded', 'Not recorded']);
-    return `<p class="pr-note">Calculated on this run. Filing and payment stay unrecorded until a record exists.</p>
-      <div class="tbl-wrap"><table class="tbl"><caption class="sr-only">Statutory amounts for ${esc(run.label)}</caption><thead><tr><th scope="col">Component</th><th scope="col" class="num">Calculated</th><th scope="col">Filing</th><th scope="col">Payment</th></tr></thead><tbody>
-      ${rows.map(r=>`<tr><td class="medium">${esc(r[0])}</td><td class="num tnum">${inr(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}
-      </tbody></table></div>`;
+    return `<p class="pr-note">Amounts calculated on this run. Filing and deposit stay “Not recorded” because APTCORE doesn’t track them.</p>
+      <div class="tbl-wrap"><table class="tbl"><caption class="sr-only">Statutory amounts for ${esc(runTitle(r))}</caption><thead><tr><th scope="col">Component</th><th scope="col" class="num">Calculated</th><th scope="col">Filing</th><th scope="col">Deposit</th></tr></thead><tbody>
+      ${rows.map(x=>`<tr><td class="medium">${esc(x[0])}</td><td class="num tnum">${inr(x[1])}</td><td class="muted">Not recorded</td><td class="muted">Not recorded</td></tr>`).join('')}
+      </tbody><tfoot><tr><td class="medium">Total statutory</td><td class="num tnum">${inr(t.pf+t.erPf+t.esi+t.erEsi+t.tds)}</td><td></td><td></td></tr></tfoot></table></div>`;
   }
   if(tab==='departments'){
-    const rows = deptRows(run);
-    if(!rows.length) return emptyState('No department totals','This run has no calculated payslips.','', 'neutral');
-    const sumNet = rows.reduce((a,r)=>a+r.net, 0);
-    return `${DepartmentDistribution(rows)}
+    const rows = deptRows(lines);
+    if(!rows.length) return emptyState('No department totals','This version has no employees.','', 'neutral');
+    const sumNet = rows.reduce((a,x)=>a+x.net, 0);
+    return `<div class="pr-lead"><h2>Net pay by department</h2><ol class="pr-rank">${rows.map(x=>{
+        const pct = sumNet>0 ? (x.net/sumNet)*100 : 0;
+        return `<li><span class="pr-rank-lab"><span class="medium">${esc(x.dept)}</span><span class="xs muted">${plural(x.n,'employee')}</span></span><span class="pr-track" aria-hidden="true"><span style="width:${pct.toFixed(1)}%"></span></span><span class="pr-rank-amt tnum">${inr(x.net)} <span class="pr-pct">${Math.round(pct)}%</span></span></li>`;
+      }).join('')}</ol></div>
       <div class="tbl-wrap"><table class="tbl"><caption class="sr-only">Payroll by department</caption><thead><tr><th scope="col">Department</th><th scope="col" class="num">Employees</th><th scope="col" class="num">Gross</th><th scope="col" class="num">Net pay</th><th scope="col" class="num">Share of net</th></tr></thead><tbody>
-      ${rows.map(r=>{
-        const pct = sumNet>0 ? Math.round((r.net/sumNet)*100) : 0;
-        return `<tr><td class="medium">${esc(r.dept)}</td><td class="num tnum">${r.n}</td><td class="num tnum">${inr(r.gross)}</td><td class="num tnum medium">${inr(r.net)}</td><td class="num"><div class="pr-share"><span class="pr-track" aria-hidden="true"><span style="width:${pct}%"></span></span><span class="tnum xs">${pct}%</span></div></td></tr>`;
-      }).join('')}
+      ${rows.map(x=>`<tr><td class="medium">${esc(x.dept)}</td><td class="num tnum">${x.n}</td><td class="num tnum">${inr(x.gross)}</td><td class="num tnum medium">${inr(x.net)}</td><td class="num tnum">${sumNet>0?Math.round(x.net/sumNet*100):0}%</td></tr>`).join('')}
       </tbody></table></div>`;
   }
-  const comparable = payRuns().filter(r=>r.status==='finalized'||r.status==='paid');
-  const total = comparable.reduce((a,r)=>a+runTotals(r).net, 0);
-  const ordered = payRuns().slice().sort((a,b)=>a.periodStart.localeCompare(b.periodStart)||a.id.localeCompare(b.id));
-  return `${PayrollTrendChart(ordered)}
-    <p class="pr-note">The total includes finalized and paid runs only. Rejected runs are left out so a period is not counted twice.</p>
-    <div class="tbl-wrap"><table class="tbl"><caption class="sr-only">Payroll runs over time</caption><thead><tr>
-      <th scope="col">Period</th><th scope="col">Run ID</th><th scope="col">Status</th><th scope="col" class="num">Net payroll payable</th><th scope="col">In total</th>
-    </tr></thead><tbody>
-    ${ordered.map(r=>{
-      const net = runTotals(r);
-      const inn = r.status==='finalized'||r.status==='paid';
-      return `<tr><td>${esc(r.label)}</td><td class="mono">${esc(r.id)}</td><td>${payBadge(r.status)}</td><td class="num tnum">${net.count?inr(net.net):'<span class="muted">Not calculated</span>'}</td><td>${inn?'Yes':'No'}</td></tr>`;
-    }).join('')}
-    </tbody><tfoot><tr><td class="medium" colspan="3">Finalized and paid</td><td class="num tnum medium">${inr(total)}</td><td></td></tr></tfoot></table></div>`;
+  const fin = pdb().runs.filter(x=>x.status==='finalized').sort((a,b)=>a.month.localeCompare(b.month) || a.group.localeCompare(b.group));
+  const months = [...new Set(fin.map(x=>x.month))];
+  const byMonth = months.map(m=>{ const rs = fin.filter(x=>x.month===m); return { m, runs:rs, net:rs.reduce((a,x)=>a+P.totals(P.linesOf(x)).net, 0), n:rs.reduce((a,x)=>a+P.linesOf(x).length, 0) }; });
+  const max = Math.max(1, ...byMonth.map(x=>x.net));
+  return `${byMonth.length>=2?`<div class="pr-lead"><h2>Net pay by month, finalized runs</h2><ol class="pr-rank">${byMonth.map(x=>`<li><span class="pr-rank-lab"><span class="medium">${esc(P.monthLabel(x.m))}</span><span class="xs muted">${x.runs.map(y=>esc(groupName(y.group))).join(' + ')} · ${plural(x.n,'employee')}</span></span><span class="pr-track" aria-hidden="true"><span style="width:${(x.net/max*100).toFixed(1)}%"></span></span><span class="pr-rank-amt tnum">${inr(x.net)}</span></li>`).join('')}</ol></div>`:'<p class="pr-empty">Trends need at least two months of finalized payroll.</p>'}
+    <p class="pr-note">Only finalized runs count, so a month is never counted twice or before its figures are locked.</p>
+    <div class="tbl-wrap"><table class="tbl"><caption class="sr-only">Pay runs over time</caption><thead><tr><th scope="col">Period</th><th scope="col">Group</th><th scope="col">Stage</th><th scope="col" class="num">Net pay</th><th scope="col">In trend</th></tr></thead><tbody>
+    ${pdb().runs.slice().sort((a,b)=>a.month.localeCompare(b.month) || a.group.localeCompare(b.group)).map(x=>{ const ln = reportLines(x), inn = x.status==='finalized'; return `<tr><td>${esc(x.label)}</td><td>${esc(groupName(x.group))}</td><td>${payBadge(x.status)}</td><td class="num tnum">${ln.length?inr(P.totals(ln).net):'<span class="muted">—</span>'}</td><td>${inn?'Yes':'No'}</td></tr>`; }).join('')}
+    </tbody><tfoot><tr><td class="medium" colspan="3">Finalized total</td><td class="num tnum medium">${inr(byMonth.reduce((a,x)=>a+x.net,0))}</td><td></td></tr></tfoot></table></div>`;
 }
 
-function dPayRun(d){
-  const run = payRun(d.id); if(!run) return '';
-  const t = runTotals(run);
-  const section = d.section || 'summary';
-  const people = (run.lines||[]).map(l=>`<details class="pay-person" ${section==='people'?'open':''}>
-    <summary><span><span class="medium">${esc(l.name)}</span><span class="xs muted"> ${esc(l.dept)}</span>${l.exception?`<span class="xs diff"> ${esc(l.exception)}</span>`:''}</span><span class="tnum medium">${inr(l.net)}</span></summary>
-    ${kv([['Gross',inr(l.gross)],['Basic',inr(l.basic)],['Provident fund',inr(l.pf)],['ESI',inr(l.esi)],['TDS',inr(l.tds)],['Loss of pay',inr(l.lop)],['Deductions',inr(l.deductions)],['Net pay',inr(l.net)]])}
-  </details>`).join('') || '<p class="small muted" style="margin:0">Not calculated yet.</p>';
-  const foot = [];
-  if(run.status==='pending' && canApprove()){
-    foot.push(btn('Reject',{ act:'payReject', a:run.id, cls:'btn-danger' }));
-    foot.push(btn('Approve',{ act:'payApprove', a:run.id, cls:'btn-primary' }));
-  }
-  if(run.status==='approved' && canPrepare()) foot.push(btn('Finalize',{ act:'payFinalize', a:run.id, cls:'btn-primary' }));
-  if(run.status==='finalized' && canPrepare()) foot.push(btn('Record payment',{ act:'payRecord', a:run.id, cls:'btn-primary' }));
-  if(run.status==='rejected' && canPrepare()) foot.push(btn('Correct',{ act:'payCorrect', a:run.id, cls:'btn-primary' }));
-  if(run.status==='draft' && canPrepare()) foot.push(btn('Continue',{ act:'payContinue', a:run.id, cls:'btn-primary' }));
-  return `${dhead(esc(run.label), esc(run.id)+' · '+fmtD(run.periodStart)+' – '+fmtD(run.periodEnd), `<div style="margin-top:6px">${payBadge(run.status)}</div>`)}
-    <div class="drawer-body" id="drawer-body" data-keep-scroll>
-      ${run.status==='rejected'?alertBox('danger','alert', `<b>Payroll rejected</b><span>${esc(run.rejection||'See approval history.')}</span>`):''}
-      <div id="pay-sec-summary">${payFacts(run)}</div>
-      <div id="pay-sec-people"><h3 class="section-t">Employees</h3><p class="xs muted" style="margin:0">Net payroll payable ${t.count?inr(t.net):'is not calculated'}.</p>${people}</div>
-      ${(run.excluded||[]).length?`<div><h3 class="section-t">Not included</h3><ul class="pay-log">${run.excluded.map(e=>`<li><span class="medium">${esc(e.name)}</span><span class="small">${esc(e.reason)}</span></li>`).join('')}</ul></div>`:''}
-      <div id="pay-sec-payment"><h3 class="section-t">Payment</h3>${run.payment?kv([['Amount',inr(run.payment.amount)],['Date',fmtD(run.payment.date)],['Reference',esc(run.payment.ref)],['Recorded by',esc(run.payment.by||'—')]]):'<p class="small" style="margin:0">Payment not recorded.</p>'}</div>
-      <div id="pay-sec-history"><h3 class="section-t">Approval history</h3>${payLog(run)}</div>
-    </div>
-    ${foot.length?`<div class="drawer-foot"><span class="grow"></span>${foot.join('')}</div>`:''}`;
+/* ---------- activity ---------- */
+const PAY_LOG_TYPES = [['all','All activity'],['runs','Drafts and revisions'],['changes','Salary changes'],['decisions','Submissions and decisions'],['final','Finalization and payslips'],['settings','Settings']];
+function logType(a){
+  if(/Draft|Revision/.test(a)) return 'runs';
+  if(/Salary change/.test(a)) return 'changes';
+  if(/Submitted|Resubmitted|Approved|Sent back/.test(a)) return 'decisions';
+  if(/Finalized|Payslip/.test(a)) return 'final';
+  if(/Setting|Report/.test(a)) return 'settings';
+  return 'all';
 }
-function dPaySettings(){
-  const p = S.settings.payroll;
-  return `${dhead('Payroll settings','Approval applies to every pay run.')}
-    <div class="drawer-body">
-      <fieldset class="fieldset"><legend>Approval</legend>
-        <div class="radio-cards">
-          <label class="radio-card"><input type="radio" name="pay-approval" value="single" data-model="settings.payroll.approval" data-live="change" ${p.approval==='single'?'checked':''}><span><span class="medium">Single-level</span><span class="xs muted">One person submits and approves.</span></span></label>
-          <label class="radio-card"><input type="radio" name="pay-approval" value="maker-checker" data-model="settings.payroll.approval" data-live="change" ${p.approval!=='single'?'checked':''}><span><span class="medium">Maker–Checker</span><span class="xs muted">Maker submits. Checker approves or rejects.</span></span></label>
-        </div>
-      </fieldset>
-      <fieldset class="fieldset"><legend>Prototype</legend>
-        <p class="xs muted" style="margin:0">Changes who the next action is attributed to. Stored history is kept.</p>
-        <div class="radio-cards">
-          <label class="radio-card"><input type="radio" name="pay-actor" value="maker" data-model="settings.payroll.actor" data-live="change" ${p.actor!=='checker'?'checked':''}><span><span class="medium">Maker</span><span class="xs muted">Ganesh</span></span></label>
-          <label class="radio-card"><input type="radio" name="pay-actor" value="checker" data-model="settings.payroll.actor" data-live="change" ${p.actor==='checker'?'checked':''}><span><span class="medium">Checker</span><span class="xs muted">Priya Shah</span></span></label>
-        </div>
-      </fieldset>
-    </div>
-    <div class="drawer-foot"><span class="grow"></span>${btn('Done',{ act:'closeDrawer', cls:'btn-primary' })}</div>`;
-}
-function mPayReject(m){
-  const run = payRun(m.id);
-  return `${head('Reject payroll', run?esc(run.label)+' · '+esc(run.id):'')}
-    <div class="modal-body">
-      ${field('Reason', ta('pay-reason','ui.modal.reason', m.reason||'', { rows:3, ph:'Why is this run being rejected?', err:m.err }), { for:'pay-reason', req:true, err:m.err||'' })}
-      <p class="xs muted" style="margin:0">The run stays in the list. The maker can correct it and submit again.</p>
-    </div>
-    <div class="modal-foot">${btn('Cancel',{ act:'closeModal' })}<span class="grow"></span>${btn('Reject payroll',{ act:'payRejectSave', cls:'btn-danger-solid' })}</div>`;
-}
-function mPayRecord(m){
-  const run = payRun(m.id);
-  const net = run ? runTotals(run).net : 0;
-  return `${head('Record payment', run?esc(run.label)+' · '+esc(run.id):'')}
-    <div class="modal-body">
-      <p class="small" style="margin:0">Record an external salary payment that has already been confirmed. This does not send a transfer.</p>
-      ${field('Amount', inp('pay-amt','ui.modal.amount', m.amount, { type:'number', min:0, step:1, live:'change', err:m.errAmount }), { for:'pay-amt', req:true, err:m.errAmount||'', help:'Must match net payroll payable ('+inr(net)+').' })}
-      ${field('Payment date', inp('pay-dt','ui.modal.date', m.date||'', { type:'date', live:'change', err:m.errDate }), { for:'pay-dt', req:true, err:m.errDate||'' })}
-      ${field('Reference', inp('pay-ref','ui.modal.ref', m.ref||'', { ph:'Bank reference', err:m.errRef }), { for:'pay-ref', req:true, err:m.errRef||'' })}
-    </div>
-    <div class="modal-foot">${btn('Cancel',{ act:'closeModal' })}<span class="grow"></span>${btn('Record payment',{ act:'payRecordSave', cls:'btn-primary' })}</div>`;
+function vPayActivity(){
+  if(!can('view')) return denied('Payroll activity');
+  const db = pdb(), f = S.ui.pay;
+  const check = P.verifyLog(db);
+  const list = (db.log||[]).filter(e=>(!f.lr || f.lr==='all' || e.run===f.lr) && (!f.lp || f.lp==='all' || e.who===f.lp) && (!f.lt || f.lt==='all' || logType(e.action)===f.lt)).slice().reverse();
+  const runs = [...new Set((db.log||[]).map(e=>e.run).filter(Boolean))];
+  const people = [...new Set((db.log||[]).map(e=>e.who))];
+  return `<div class="page">
+    ${pageHead('Payroll activity', 'Every change to pay runs, payslips and settings, in order. Entries can’t be edited.', actingAs())}
+    ${check.ok ? `<p class="pay-integrity">${ic('shield',16,2)}<span><b>Log verified.</b> ${plural(check.count,'entry','entries')}, each linked to the one before. None were changed after recording.</span></p>`
+      : alertBox('danger','alert', `<b>Entry ${check.brokenAt} doesn’t match its record</b><span>The activity log was changed outside APTCORE. Treat entries from #${check.brokenAt} on as unreliable and contact your administrator.</span>`)}
+    <section class="card">
+      <div class="toolbar" style="padding-top:16px">
+        ${sel('pay-lr','ui.pay.lr', f.lr||'all', [['all','All pay runs'], ...runs.map(id=>{ const r = P.run(db,id); return [id, r?runTitle(r):id]; })], { aria:'Pay run', style:'width:auto' })}
+        ${sel('pay-lp','ui.pay.lp', f.lp||'all', [['all','Everyone'], ...people.map(id=>[id, who(id)])], { aria:'Person', style:'width:auto' })}
+        ${sel('pay-lt','ui.pay.lt', f.lt||'all', PAY_LOG_TYPES, { aria:'Activity type', style:'width:auto' })}
+        <span class="xs muted" aria-live="polite">${plural(list.length,'entry','entries')}</span>
+      </div>
+      ${list.length?`<div class="tbl-wrap"><table class="tbl pay-rt"><caption class="sr-only">Payroll activity</caption><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Pay run</th><th scope="col">Details</th></tr></thead><tbody>
+        ${list.map(e=>{ const r = e.run && P.run(db, e.run); return `<tr>
+          ${td('When', `<span class="small tnum">${fmtDT(e.at)}</span><div class="xs muted">#${e.seq}</div>`, 'pay-rt-main')}
+          ${td('Who', `<span class="small">${esc(who(e.who))}</span>`)}
+          ${td('Action', `<span class="small medium">${esc(e.action)}${e.v?' · v'+e.v:''}</span>`)}
+          ${td('Pay run', r?`<a class="small" href="${runHref(r.id, e.v>1&&/Resubmitted/.test(e.action)?'compare':'history')}">${esc(runTitle(r))}</a>`:e.run?`<span class="small muted">${esc(e.run)} · deleted</span>`:'<span class="small muted">—</span>')}
+          ${td('Details', `<span class="small pay-detail">${esc(e.note||'')}</span>`)}
+        </tr>`; }).join('')}</tbody></table></div>` : emptyState('No activity matches', 'Try another pay run, person or type.', '', 'neutral')}
+    </section>
+  </div>`;
 }
 
-function startFlow(mode, run){
-  const month = run ? run.periodStart.slice(0,7) : nextOpenMonth();
-  const selected = {}, lop = {};
-  if(run && run.lines && run.lines.length){
-    run.lines.forEach(l=>{ selected[l.id] = true; lop[l.id] = l.lopDays||0; });
-  } else if(mode==='create'){
-    payEmployees().filter(e=>e.salary && !e.onLeave).forEach(e=>{ selected[e.id] = true; lop[e.id] = 0; });
-  }
-  S.ui.pay.flow = {
-    mode, runId: run?run.id:null, step: mode==='create'?1:2, month,
-    workingDays: run?run.workingDays:22, payDate: run?run.payDate:monthEnd(month),
-    selected, lop, q:'', dept:'all'
+/* ---------- settings ---------- */
+function vPaySettings(){
+  if(!can('view')) return denied('Payroll settings');
+  const db = pdb(), edit = can('settings');
+  const month = '2026-11';
+  const approvers = db.users.filter(u=>P.can(u,'review'));
+  const hist = ((db.settings||{}).history||[]).slice().reverse();
+  const setRow = key => {
+    const rule = P.SETTING_RULES[key];
+    const cur = P.settingAt(db, key, month);
+    const upcoming = ((db.settings||{}).history||[]).filter(h=>h.key===key && h.effectiveFrom>month).sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom));
+    return `<li class="pay-set"><div class="grow col gap4"><span class="medium">${esc(rule.label)}</span><span class="small"><span class="tnum">${cur}</span> ${esc(rule.unit)}</span>${upcoming.map(u=>`<span class="xs pay-rev">Changes to ${u.to} from ${esc(P.monthLabel(u.effectiveFrom))}</span>`).join('')}</div>${edit?btn('Change',{ act:'paySetOpen', a:key, cls:'btn-sm', aria:'Change '+rule.label }):''}</li>`;
   };
-  S.ui.drawer = null;
-  render();
+  return `<div class="page pay-narrow">
+    ${pageHead('Payroll settings', edit?'Changes are dated and recorded. Finalized runs keep the settings they used.':'You can view these settings. Payroll makers change them.', actingAs())}
+    <section class="card"><div class="card-head"><h2 class="card-title">Approval</h2></div><div class="card-body col gap12">
+      <p class="small" style="margin:0">Maker–Checker is required. The person who prepares a run can’t approve it, and each submitted version needs a decision before it can be finalized.</p>
+      ${kv([['Approvers', approvers.map(u=>esc(u.name)).join(', ')], ['Assigned by', 'The maker, when submitting']])}
+      <ul class="pay-sets">${setRow('approvalLeadDays')}</ul>
+    </div></section>
+    <section class="card"><div class="card-head"><h2 class="card-title">Calculation defaults</h2></div><div class="card-body"><ul class="pay-sets">${setRow('defaultWorkingDays')}${setRow('unusualPct')}</ul></div></section>
+    <section class="card"><div class="card-head"><h2 class="card-title">Employee groups</h2></div><div class="card-body">
+      <ul class="pay-sets">${db.groups.map(g=>`<li class="pay-set"><div class="grow col gap4"><span class="medium">${esc(g.name)}</span><span class="small muted">${plural(db.employees.filter(e=>e.group===g.id).length,'employee')} · one pay run per month · pay date defaults to the last day of the month</span></div></li>`).join('')}</ul>
+    </div></section>
+    <section class="card"><div class="card-head"><h2 class="card-title">Salary and statutory rules</h2>${badge(P.CALC_VERSION,'neutral','nodot')}</div><div class="card-body col gap12">
+      <ul class="pay-rules">
+        <li><span class="medium">Loss of pay</span><span class="small muted">Monthly gross ÷ working days × loss-of-pay days</span></li>
+        <li><span class="medium">Provident fund</span><span class="small muted">12% of basic, capped at ₹15,000 basic. Employer matches.</span></li>
+        <li><span class="medium">ESI</span><span class="small muted">0.75% employee and 3.25% employer when gross after loss of pay is ₹21,000 or less</span></li>
+        <li><span class="medium">TDS</span><span class="small muted">Fixed monthly amount from the salary structure</span></li>
+        <li><span class="medium">One-off changes</span><span class="small muted">Added to gross or deductions. Don’t change PF, ESI or TDS.</span></li>
+      </ul>
+      <p class="xs muted" style="margin:0">These rules can’t be edited in APTCORE yet. Changing them needs the payroll owner’s approval.</p>
+    </div></section>
+    <section class="card"><div class="card-head"><h2 class="card-title">Change history</h2></div>
+      ${hist.length?`<div class="tbl-wrap"><table class="tbl pay-rt"><thead><tr><th scope="col">Setting</th><th scope="col">Change</th><th scope="col">Effective from</th><th scope="col">Reason</th><th scope="col">Changed by</th></tr></thead><tbody>${hist.map(h=>`<tr>${td('Setting', `<span class="medium">${esc(P.SETTING_RULES[h.key].label)}</span>`, 'pay-rt-main')}${td('Change', `<span class="tnum">${h.from} → ${h.to}</span>`)}${td('Effective from', esc(P.monthLabel(h.effectiveFrom)))}${td('Reason', `<span class="small">${esc(h.reason)}</span>`)}${td('Changed by', `<span class="small">${esc(who(h.by))}</span><div class="xs muted">${fmtDT(h.at)}</div>`)}</tr>`).join('')}</tbody></table></div>`
+        : '<div class="card-body"><p class="small muted" style="margin:0">No changes yet.</p></div>'}
+    </section>
+  </div>`;
 }
-function commitFlow(){
-  const flow = S.ui.pay.flow; if(!flow) return;
-  const lines = flowLines(flow).map(l=>({ ...l }));
-  const ids = lines.map(l=>l.id);
-  const excluded = excludedFor(ids);
-  let run = flow.runId ? payRun(flow.runId) : null;
-  if(!run){
-    run = {
-      id: nextRunId(flow.month), label: monthLabel(flow.month),
-      periodStart: flow.month+'-01', periodEnd: monthEnd(flow.month),
-      history:[], rejection:'', payment:null, payslips:false
-    };
-    payRuns().push(run);
-    touch(run, 'Submitted', '');
-  } else {
-    touch(run, flow.mode==='correct'?'Resubmitted':'Submitted', '');
-  }
-  Object.assign(run, {
-    label: monthLabel(flow.month), periodStart: flow.month+'-01', periodEnd: monthEnd(flow.month),
-    payDate: flow.payDate || monthEnd(flow.month), workingDays:+flow.workingDays||22,
-    status:'pending', payslips:false, lines, excluded, rejection:'', payment: run.payment && run.payment.amount ? null : null
-  });
-  if(run.payment) run.payment = null;
-  S.ui.pay.flow = null;
-  toast(run.id+' submitted for approval', 'success');
-  render();
+function mPaySetting(m){
+  const rule = P.SETTING_RULES[m.key];
+  return `${head('Change '+esc(rule.label.toLowerCase()), 'Recorded in the change history')}
+    <div class="modal-body">
+      <div class="form-grid">
+        ${field('New value', inp('pay-sv','ui.modal.value', m.value, { type:'number', min:rule.min, max:rule.max, attrs:'data-num inputmode="numeric"' }), { for:'pay-sv', req:true, help:`${rule.unit} · ${rule.min}–${rule.max}` })}
+        ${field('Effective from', sel('pay-sf','ui.modal.from', m.from, payMonths().filter(x=>x>='2026-11').map(x=>[x, P.monthLabel(x)])), { for:'pay-sf', req:true, help:'Runs already submitted keep their values.' })}
+      </div>
+      ${field('Reason', ta('pay-sr','ui.modal.reason', m.reason||'', { rows:2, ph:'Agreed with the finance controller on 15 Nov.', err:m.err }), { for:'pay-sr', req:true, err:m.err||'' })}
+    </div>
+    <div class="modal-foot">${btn('Cancel',{ act:'closeModal' })}<span class="grow"></span>${btn('Save change',{ act:'paySetSave', cls:'btn-primary' })}</div>`;
+}
+function mPayAdj(m){
+  const emp = P.employee(pdb(), m.emp);
+  const f = m.f, e = m.errs||{};
+  return `${head('Add a salary change', esc(emp?emp.name:''))}
+    <div class="modal-body">
+      <fieldset class="fieldset"><legend>Type</legend><div class="radio-cards">
+        ${[['bonus','Bonus','Adds to gross pay'],['allowance','Allowance','Adds to gross pay'],['deduction','Deduction','Recovers an amount']].map(([v,l,h])=>`<label class="radio-card"><input type="radio" name="pay-ak" value="${v}" data-model="ui.modal.f.kind" ${f.kind===v?'checked':''}><span class="col gap4"><span class="medium">${l}</span><span class="xs muted">${h}</span></span></label>`).join('')}
+      </div></fieldset>
+      <div class="form-grid">
+        ${field('Description', inp('pay-al','ui.modal.f.label', f.label, { ph:'Q3 performance bonus', err:e.label }), { for:'pay-al', req:true, err:e.label||'' })}
+        ${field('Amount (₹)', inp('pay-aa','ui.modal.f.amount', f.amount, { type:'number', min:1, step:1, err:e.amount, attrs:'data-num inputmode="numeric"' }), { for:'pay-aa', req:true, err:e.amount||'' })}
+      </div>
+      ${field('Reason', ta('pay-ar','ui.modal.f.reason', f.reason, { rows:2, ph:'Approved in the Q3 review on 4 Nov.', err:e.reason }), { for:'pay-ar', req:true, err:e.reason||'', help:'The approver sees this reason.' })}
+      ${e.form?alertBox('danger','alert', esc(e.form)):''}
+    </div>
+    <div class="modal-foot">${btn('Cancel',{ act:'closeModal' })}<span class="grow"></span>${btn('Add change',{ act:'payAdjSave', cls:'btn-primary' })}</div>`;
+}
+function mPayReturn(m){
+  const r = P.run(pdb(), m.id);
+  return `${head('Send back for correction', r?esc(runTitle(r))+' · version '+P.latest(r).v:'')}
+    <div class="modal-body">
+      ${field('What needs fixing', ta('pay-reason','ui.modal.reason', m.reason||'', { rows:4, ph:'Ganesh took 1 day of unpaid leave on 6 Nov. Attendance still shows 0.', err:m.err }), { for:'pay-reason', req:true, err:m.err||'', help:'The maker sees this. Name the employee and the figure.' })}
+      <p class="xs muted" style="margin:0">Version ${r?P.latest(r).v:''} is kept as submitted. The maker corrects it in a new version.</p>
+    </div>
+    <div class="modal-foot">${btn('Cancel',{ act:'closeModal' })}<span class="grow"></span>${btn('Send back',{ act:'payReturnSave', cls:'btn-danger-solid' })}</div>`;
 }
 
-ACT.payNotice = n => {
-  const count = noticeList().length;
-  n = Math.max(0, Math.min(count-1, +n||0));
-  if(S.ui.pay.notice===n) return;
-  S.ui.pay.notice = n;
+/* ---------- actions ---------- */
+function curRun(){ return P.run(pdb(), S.ui.pay.cur); }
+ACT.payClear = () => { Object.assign(S.ui.pay, { q:'', group:'all', status:'all' }); render(); };
+ACT.payCreate = () => {
+  const f = newForm(); f.tried = true;
+  const dim = P.daysInMonth(f.month);
+  if(!Number.isInteger(+f.wd) || +f.wd<1 || +f.wd>dim || !f.pd || f.pd<f.month+'-01'){ render(); const el = document.querySelector('.pay-form [aria-invalid="true"]'); if(el) el.focus(); return; }
+  let r;
+  if(payTry(()=>{ r = P.createRun(pdb(), me(), { month:f.month, group:f.group, workingDays:+f.wd, payDate:f.pd }); })){
+    S.ui.pay.newf = null;
+    toast('Draft created · '+r.id, 'success');
+    go(runHref(r.id));
+  }
+};
+ACT.payStep = n => {
+  const r = curRun(); if(!r) return;
+  S.ui.pay.focus = null; S.ui.pay.subErr = '';
+  if(payTry(()=>P.setStep(pdb(), me(), r.id, n))){ render(); window.scrollTo(0,0); const h = document.querySelector('.pay-step-h h2'); if(h){ h.setAttribute('tabindex','-1'); h.focus({ preventScroll:true }); } }
+};
+ACT.payFix = (step, emp) => {
+  const r = curRun(); if(!r) return;
+  if(!payTry(()=>P.setStep(pdb(), me(), r.id, step))) return;
+  S.ui.pay.focus = emp || null;
   render();
-  const dot = document.getElementById('pay-dot-'+n);
-  if(dot) dot.focus();
+  const row = emp && document.getElementById('pay-row-'+emp);
+  if(row){ row.scrollIntoView({ block:'center' }); const f = row.querySelector('input:not([disabled]),button'); if(f) f.focus({ preventScroll:true }); }
+  else window.scrollTo(0,0);
 };
-ACT.payToggle = id => { S.ui.pay.expanded[id] = !S.ui.pay.expanded[id]; render(); };
-ACT.payClear = () => { Object.assign(S.ui.pay, { q:'', period:'', status:'all' }); render(); };
-ACT.payNew = () => { if(!canPrepare()){ toast('Makers create pay runs.','warning'); return; } startFlow('create', null); };
-ACT.payContinue = id => { const run = payRun(id); if(!run || !canPrepare()) return; startFlow('draft', run); };
-ACT.payCorrect = id => { const run = payRun(id); if(!run || !canPrepare()) return; startFlow('correct', run); };
-ACT.payFlowClose = () => {
-  const flow = S.ui.pay.flow;
-  if(flow && flow.step>1) confirmBox('Leave this pay run?', 'Nothing is saved until you submit.', 'Leave', 'danger', () => { S.ui.pay.flow = null; });
-  else { S.ui.pay.flow = null; render(); }
-};
-ACT.payBack = () => { const flow = S.ui.pay.flow; if(!flow) return; flow.step = Math.max(1, flow.step-1); render(); };
-ACT.payStep = n => { n = +n; const flow = S.ui.pay.flow; if(!flow || n>flow.step) return; flow.step = n; render(); };
-ACT.payNext = () => {
-  const flow = S.ui.pay.flow; if(!flow) return;
-  if(flow.step===1 && monthConflict(flow.month, flow.runId).length) return;
-  if(flow.step===2 && !payEmployees().some(e=>flow.selected[e.id] && e.salary)){ toast('Select at least one eligible employee.','warning'); return; }
-  flow.step = Math.min(3, flow.step+1);
+ACT.paySelectEligible = on => {
+  const r = curRun(); if(!r) return;
+  const db = pdb();
+  payTry(()=>P.roster(db, r).filter(x=>x.el.selectable && x.el.code==='eligible').forEach(x=>P.setSelected(db, me(), r.id, x.emp.id, on==='1')));
   render();
 };
-ACT.paySelectEligible = () => {
-  const flow = S.ui.pay.flow; if(!flow) return;
-  const list = visibleEmployees(flow).filter(e=>e.salary && !e.onLeave);
-  const all = list.length && list.every(e=>flow.selected[e.id]);
-  list.forEach(e=>{ flow.selected[e.id] = !all; });
-  render();
+ACT.payAdjOpen = emp => { openModal({ type:'payadj', emp, f:{ kind:'bonus', label:'', amount:'', reason:'' }, errs:{} }); };
+ACT.payAdjSave = () => {
+  const m = S.ui.modal, r = curRun(); if(!m || !r) return;
+  const f = m.f, e = {};
+  if(!String(f.label||'').trim()) e.label = 'Enter a description.';
+  if(!(Math.round(+f.amount)>0)) e.amount = 'Enter an amount greater than zero.';
+  if(String(f.reason||'').trim().length<5) e.reason = 'Enter the reason for this change.';
+  m.errs = e;
+  if(Object.keys(e).length){ render(); const el = document.querySelector('.modal [aria-invalid="true"]'); if(el) el.focus(); return; }
+  try{ P.addAdjustment(pdb(), me(), r.id, m.emp, f); }
+  catch(err){ if(err.code){ m.errs = { form:err.message }; render(); return; } throw err; }
+  S.ui.modal = null; toast('Salary change added','success'); render();
 };
-ACT.paySubmit = () => {
-  const flow = S.ui.pay.flow; if(!flow) return;
-  const lines = flowLines(flow);
-  if(!lines.length){ toast('Select at least one eligible employee.','warning'); return; }
-  if(flow.mode==='create' && monthConflict(flow.month, flow.runId).length){ toast('That period already has a pay run.','warning'); return; }
-  const gross = sumKey(lines,'gross'), ded = sumKey(lines,'deductions'), net = sumKey(lines,'net');
-  const warns = lines.filter(l=>l.exception).length;
-  confirmBox('Submit for approval?', `${esc(monthLabel(flow.month))} · ${lines.length} employees<br>Gross ${inr(gross)} · Deductions ${inr(ded)} · Net ${inr(net)}${warns?`<br>${plural(warns,'warning')} on included employees.`:''}<br>Submitting does not pay employees.`, 'Submit', 'info', commitFlow);
+ACT.payAdjRemove = (emp, id) => {
+  const r = curRun(); if(!r) return;
+  const a = (r.draft.adj[emp]||[]).find(x=>x.id===id); if(!a) return;
+  confirmBox('Remove “'+a.label+'”?', `${esc(inr(a.amount))} for ${esc(P.employee(pdb(),emp).name)} will be removed from this draft. The removal is recorded in the activity log.`, 'Remove change', 'danger', () => {
+    payTry(()=>P.removeAdjustment(pdb(), me(), r.id, emp, id));
+  });
 };
-ACT.payOpen = (id, section) => {
-  if(!payRun(id)) return;
-  openDrawer({ type:'payrun', id, section: section||'summary' });
-  const el = document.getElementById('pay-sec-'+(section||'summary'));
-  if(el) el.scrollIntoView({ block:'start' });
-};
-ACT.paySettings = () => openDrawer({ type:'paysettings' });
 ACT.payDelete = id => {
-  const run = payRun(id); if(!run || run.status!=='draft' || !canPrepare()) return;
-  confirmBox('Delete this draft?', esc(run.id)+' will be removed from the list.', 'Delete draft', 'danger', () => {
-    S.data.payroll.runs = payRuns().filter(r=>r.id!==id);
-    toast('Draft deleted','info');
+  const r = P.run(pdb(), id); if(!r) return;
+  confirmBox('Delete draft '+r.id+'?', `${esc(runTitle(r))} and its selections will be removed. This can’t be undone.`, 'Delete draft', 'danger', () => {
+    if(payTry(()=>P.deleteDraft(pdb(), me(), id))){ toast('Draft deleted','info'); go('#/payroll'); }
   });
 };
-ACT.payApprove = id => {
-  const run = payRun(id); if(!run || run.status!=='pending' || !canApprove()) return;
-  confirmBox('Approve payroll?', `${esc(run.id)} · ${esc(run.label)}<br>Approval does not generate payslips or transfer salaries.`, 'Approve', 'info', () => {
-    run.status = 'approved'; run.rejection = '';
-    touch(run, 'Approved', '');
-    toast('Payroll approved','success');
+ACT.paySubmit = id => {
+  const r = P.run(pdb(), id); if(!r) return;
+  const db = pdb(), v = P.validate(db, r), f = S.ui.pay;
+  if(v.critical.length){ toast(`Fix ${plural(v.critical.length,'critical error')} before submitting.`, 'warning'); ACT.payStep(5); return; }
+  if(v.warnings.length && !f.ack){ f.subErr = 'ack'; render(); const el = document.getElementById('pay-ack'); if(el) el.focus(); return; }
+  if(!f.rev){ toast('Choose an approver.','warning'); return; }
+  const nextV = r.versions.length+1;
+  confirmBox(`Submit version ${nextV} for approval?`, `${esc(runTitle(r))} · ${plural(v.totals.count,'employee')} · net ${esc(inr(v.totals.net))}.<br>${esc(who(f.rev))} reviews it next. You can’t edit this version after submitting.`, 'Submit for approval', 'info', () => {
+    if(payTry(()=>P.submit(db, me(), id, { reviewer:f.rev, comment:f.note, ackWarnings:!!f.ack }))){
+      Object.assign(S.ui.pay, { ack:false, note:'', rev:'', subErr:'', tab:'summary', viewV:'' });
+      toast(`Version ${nextV} submitted · with ${who(r.reviewer)}`, 'success');
+    }
   });
 };
-ACT.payReject = id => { const run = payRun(id); if(!run || !canApprove()) return; openModal({ type:'payreject', id, reason:'', err:'' }); };
-ACT.payRejectSave = () => {
+ACT.payApprove = (id, v) => {
+  const r = P.run(pdb(), id); if(!r) return;
+  const s = P.latest(r);
+  confirmBox(`Approve version ${s.v}?`, `${esc(runTitle(r))} · ${plural(s.totals.count,'employee')} · net ${esc(inr(s.totals.net))}.<br>A payroll maker can then finalize it. Approving doesn’t pay anyone.`, 'Approve', 'info', () => {
+    if(payTry(()=>P.approve(pdb(), me(), id, v))){ S.ui.pay.viewV = ''; toast('Version '+s.v+' approved','success'); }
+  });
+};
+ACT.payReturnOpen = id => openModal({ type:'payreturn', id, reason:'', err:'' });
+ACT.payReturnSave = () => {
   const m = S.ui.modal; if(!m) return;
-  const reason = String(m.reason||'').trim();
-  if(!reason){ m.err = 'Enter the reason for rejection.'; render(); return; }
-  const run = payRun(m.id); if(!run) return;
-  run.status = 'rejected'; run.rejection = reason;
-  touch(run, 'Rejected', reason);
-  S.ui.modal = null;
-  toast('Payroll rejected','warning');
+  const r = P.run(pdb(), m.id); if(!r) return;
+  const why = String(m.reason||'').trim();
+  if(why.length<10){ m.err = 'Explain what needs fixing (at least 10 characters).'; render(); const el = document.getElementById('pay-reason'); if(el) el.focus(); return; }
+  try{ P.sendBack(pdb(), me(), m.id, P.latest(r).v, why); }
+  catch(e){ if(e.code){ m.err = e.message; render(); return; } throw e; }
+  S.ui.modal = null; S.ui.pay.viewV = '';
+  toast('Sent back to '+who(P.latest(r).submittedBy), 'warning');
   render();
+};
+ACT.payRevise = id => {
+  const r = P.run(pdb(), id); if(!r) return;
+  const s = P.latest(r);
+  confirmBox(`Start version ${s.v+1}?`, `You’ll correct a copy of version ${s.v}. Version ${s.v} and its return reason stay in the history unchanged.`, 'Start version '+(s.v+1), 'info', () => {
+    if(payTry(()=>P.startRevision(pdb(), me(), id))) toast('Version '+(s.v+1)+' started','success');
+  });
 };
 ACT.payFinalize = id => {
-  const run = payRun(id); if(!run || run.status!=='approved' || !canPrepare()) return;
-  confirmBox('Finalize payroll?', `${esc(run.label)} · ${esc(run.id)}<br>Generates payslips. Does not transfer salaries.`, 'Finalize', 'info', () => {
-    run.status = 'finalized'; run.payslips = true;
-    touch(run, 'Finalized', 'Payslips generated');
-    toast('Payslips generated','success');
+  const r = P.run(pdb(), id); if(!r) return;
+  if(!S.ui.pay.finAck){ S.ui.pay.finErr = true; render(); return; }
+  const s = P.versionOf(r, r.approvedVersion);
+  confirmBox('Finalize and lock '+runTitle(r)+'?', `Version ${s.v} figures will be locked and ${plural(s.lines.length,'payslip')} issued. This can’t be undone.<br>Finalizing doesn’t transfer salary. Your bank transfer happens outside APTCORE.`, 'Finalize and lock', 'info', () => {
+    if(payTry(()=>P.finalize(pdb(), me(), id, { confirm:true }))){ S.ui.pay.finAck = false; S.ui.pay.finErr = false; toast('Payroll finalized · '+plural(s.lines.length,'payslip')+' issued','success'); }
   });
 };
-ACT.payRecord = id => {
-  const run = payRun(id); if(!run || run.status!=='finalized' || !canPrepare()) return;
-  openModal({ type:'payrecord', id, amount:runTotals(run).net, date:run.payDate||PAY_TODAY, ref:'', errAmount:'', errDate:'', errRef:'' });
+ACT.payslipOpen = id => {
+  if(!payTry(()=>{ const ps = P.getPayslip(pdb(), me(), id); if(me().empId===ps.empId) P.recordPayslipEvent(pdb(), me(), id, 'viewed'); })) return;
+  openModal({ type:'payslip', id });
 };
-ACT.payRecordSave = () => {
+ACT.payslipDownload = id => {
+  let ps;
+  if(!payTry(()=>{ ps = P.getPayslip(pdb(), me(), id); P.recordPayslipEvent(pdb(), me(), id, 'downloaded'); })) return;
+  payDownload(ps.id+'.html', 'text/html', payslipFile([ps]));
+  toast('Payslip downloaded','success'); render();
+};
+ACT.payslipBulk = runId => {
+  const list = P.listPayslips(pdb(), me()).filter(ps=>ps.runId===runId);
+  if(!list.length) return;
+  if(!payTry(()=>P.recordBulkDownload(pdb(), me(), runId, list.length))) return;
+  payDownload('Payslips-'+runId+'.html', 'text/html', payslipFile(list));
+  toast(plural(list.length,'payslip')+' downloaded in one file','success'); render();
+};
+ACT.payExport = runId => {
+  const r = P.run(pdb(), runId); if(!r || !can('reports')) return;
+  const lines = reportLines(r);
+  const cols = ['id','name','dept','gross','basic','pf','esi','tds','lop','adjDed','deductions','net'];
+  const head = ['Employee ID','Name','Department','Gross','Basic','PF','ESI','TDS','Loss of pay','Other deductions','Deductions','Net pay'];
+  const csv = [head, ...lines.map(l=>cols.map(c=>l[c]==null?0:l[c]))].map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  P.appendLog(pdb(), me(), { action:'Report exported', run:r.id, note:'Salary register CSV · '+reportSource(r).text });
+  payDownload('Salary-register-'+r.id+'.csv', 'text/csv', csv);
+  toast('Salary register exported','success'); render();
+};
+ACT.paySetOpen = key => {
+  const month = '2026-12';
+  openModal({ type:'paysetting', key, value:P.settingAt(pdb(), key, month), from:month, reason:'', err:'' });
+};
+ACT.paySetSave = () => {
   const m = S.ui.modal; if(!m) return;
-  const run = payRun(m.id); if(!run) return;
-  const net = runTotals(run).net;
-  m.errAmount = ''; m.errDate = ''; m.errRef = '';
-  const amount = Math.round(+m.amount);
-  if(!Number.isFinite(amount)) m.errAmount = 'Enter the amount that was paid.';
-  else if(amount!==net) m.errAmount = 'Amount must match net payroll payable ('+inr(net)+').';
-  if(!m.date) m.errDate = 'Enter the payment date.';
-  if(!String(m.ref||'').trim()) m.errRef = 'Enter the bank reference.';
-  if(m.errAmount || m.errDate || m.errRef){ render(); return; }
-  run.payment = { amount, date:m.date, ref:String(m.ref).trim(), by:actorName() };
-  run.status = 'paid';
-  touch(run, 'Payment recorded', run.payment.ref);
-  S.ui.modal = null;
-  toast('Payment recorded','success');
-  render();
+  try{ P.updateSetting(pdb(), me(), m.key, m.value, { effectiveFrom:m.from, reason:m.reason }); }
+  catch(e){ if(e.code){ m.err = e.message; render(); return; } throw e; }
+  S.ui.modal = null; toast('Setting changed from '+P.monthLabel(m.from),'success'); render();
 };
 
+/* ---------- shell wiring ---------- */
+function payNavChildren(){
+  if(!S || !S.data || !S.data.payroll) return [];
+  if(!can('view')) return [['payroll-payslips','My payslips','file']];
+  return [
+    ['payroll','Overview','cash','payAttention'],
+    ['payroll-approvals','Approvals','shield','payInbox'],
+    ['payroll-payslips','Payslips','file'],
+    ['payroll-reports','Reports','pie'],
+    ['payroll-activity','Activity','clock'],
+    ['payroll-settings','Settings','settings']
+  ];
+}
+function wirePayrollNav(){
+  const sec = NAV_SECTIONS.find(s=>s.id==='performance');
+  const item = sec && sec.items.find(i=>i.nest==='payroll' || i.l==='Payroll');
+  if(!item) return;
+  delete item.k;
+  Object.assign(item, { l:'Payroll', i:'cash', nest:'payroll' });
+  Object.defineProperty(item, 'children', { get:payNavChildren, configurable:true, enumerable:true });
+}
+function ensurePayroll(){
+  if(!S.data.payroll || S.data.payroll.v!==3) S.data.payroll = P.seed();
+  P.seal(S.data.payroll);
+  S.settings.payroll = S.settings.payroll || {};
+  if(!P.user(S.data.payroll, S.settings.payroll.actor)) S.settings.payroll = { actor:'u-ganesh' };
+  const base = { q:'', group:'all', status:'all', reportTab:'overview', reportRun:'', tab:'summary', viewV:'', eq:'', psq:'', psRun:'', lr:'all', lp:'all', lt:'all', cur:'', focus:null, rev:'', note:'', ack:false, finAck:false, newf:null, in:{} };
+  S.ui.pay = Object.assign(base, S.ui.pay||{});
+  S.ui.nestsOpen = S.ui.nestsOpen || {};
+  if(S.ui.nestsOpen.payroll==null) S.ui.nestsOpen.payroll = true;
+}
 const origFreshState = freshState;
 freshState = function(){
   const s = origFreshState();
-  s.data.payroll = seedPayroll();
-  s.settings.payroll = { approval:'maker-checker', actor:'maker' };
-  s.ui.pay = { q:'', period:'', status:'all', expanded:{}, reportTab:'overview', reportRun:'PR-2027-01', flow:null };
+  s.data.payroll = P.seed();
+  s.settings.payroll = { actor:'u-ganesh' };
+  s.ui.pay = null;
   s.ui.nestsOpen.payroll = true;
   return s;
 };
 const origC = C;
 C = function(){
   const c = origC();
-  c.payAttention = payRuns().filter(r=>r.status==='rejected'||r.status==='pending').length;
+  if(S.data.payroll){ c.payAttention = myQueue().length; c.payInbox = inboxRuns().length; }
   return c;
 };
 const origHooks = modelHooks;
 modelHooks = function(path, val){
   origHooks(path, val);
-  if(path==='ui.pay.flow.month' && S.ui.pay.flow) S.ui.pay.flow.payDate = monthEnd(val);
-  if(path==='settings.payroll.approval') toast(val==='maker-checker'?'Maker–Checker approval is on':'Single-level approval is on','info');
-  if(path==='settings.payroll.actor') toast(val==='checker'?'Acting as checker':'Acting as maker','info');
+  const db = S.data.payroll, r = S.ui.pay && P.run(db, S.ui.pay.cur);
+  if(path.startsWith('ui.pay.in.') && r){
+    const [, , , kind, emp] = path.split('.');
+    const actor = me();
+    payTry(()=>{
+      if(kind==='wd') P.setBasics(db, actor, r.id, { workingDays:val });
+      else if(kind==='pd') P.setBasics(db, actor, r.id, { payDate:val });
+      else if(kind==='sel') P.setSelected(db, actor, r.id, emp, !!val);
+      else if(kind==='lop') P.setLop(db, actor, r.id, emp, val);
+      else if(kind==='why') P.setLopReason(db, actor, r.id, emp, val);
+    });
+  }
+  if(path==='ui.pay.newf.group' || path==='ui.pay.newf.month'){
+    const f = S.ui.pay.newf;
+    if(path==='ui.pay.newf.group') f.month = nextOpenMonth(val);
+    f.wd = P.settingAt(db, 'defaultWorkingDays', f.month); f.pd = P.monthEnd(f.month); f.tried = false;
+  }
+  if(path==='ui.pay.ack') S.ui.pay.subErr = '';
+  if(path==='ui.pay.finAck') S.ui.pay.finErr = false;
+  if(path==='settings.payroll.actor'){
+    const u = P.user(db, val);
+    Object.assign(S.ui.pay, { rev:'', ack:false, finAck:false, finErr:false, viewV:'' });
+    toast('Acting as '+u.name+' · '+u.roles.map(x=>P.ROLE_LABEL[x]).join(' & '),'info');
+  }
 };
 const origCmdItems = cmdItems;
 cmdItems = function(){
   const items = origCmdItems();
   items.push(
-    { sec:'Go to', id:'go-payroll', label:'Payroll', icon:'cash', kw:'pay run payslip salary', run:()=>go('#/payroll') },
+    { sec:'Go to', id:'go-payroll', label:'Payroll', icon:'cash', kw:'pay run salary', run:()=>go('#/payroll') },
+    { sec:'Go to', id:'go-payroll-approvals', label:'Payroll approvals', icon:'shield', kw:'approve checker inbox', run:()=>go('#/payroll-approvals') },
+    { sec:'Go to', id:'go-payroll-payslips', label:'Payslips', icon:'file', kw:'payslip download', run:()=>go('#/payroll-payslips') },
     { sec:'Go to', id:'go-payroll-reports', label:'Payroll reports', icon:'pie', kw:'statutory register trends', run:()=>go('#/payroll-reports') },
-    { sec:'Actions', id:'new-pay-run', label:'New pay run', icon:'plus', kw:'create payroll', run:()=>{ go('#/payroll'); setTimeout(()=>ACT.payNew(), 0); } }
+    { sec:'Go to', id:'go-payroll-activity', label:'Payroll activity', icon:'clock', kw:'audit history log', run:()=>go('#/payroll-activity') }
   );
+  if(S.data.payroll && can('prepare')) items.push({ sec:'Actions', id:'new-pay-run', label:'Create payroll', icon:'plus', kw:'new pay run', run:()=>go('#/payroll-new') });
   return items;
 };
-
-document.addEventListener('keydown', e => {
-  const dot = e.target.closest && e.target.closest('.pay-dot');
-  if(dot && (e.key==='ArrowRight' || e.key==='ArrowLeft' || e.key==='Home' || e.key==='End')){
-    const dots = [...document.querySelectorAll('.pay-dot')];
-    const i = dots.indexOf(dot);
-    let n = i;
-    if(e.key==='ArrowRight') n = Math.min(dots.length-1, i+1);
-    else if(e.key==='ArrowLeft') n = Math.max(0, i-1);
-    else if(e.key==='Home') n = 0;
-    else n = dots.length-1;
-    if(n!==i){ e.preventDefault(); ACT.payNotice(n); }
-    return;
+const origOnRoute = onRoute;
+onRoute = function(){
+  const before = ROUTE && ROUTE.params && ROUTE.params.id;
+  origOnRoute();
+  if(ROUTE.path==='payroll-run'){
+    const p = ROUTE.params;
+    if(p.id!==before){ Object.assign(S.ui.pay, { viewV:'', focus:null, ack:false, note:'', rev:'', subErr:'', finAck:false, finErr:false, eq:'' }); }
+    S.ui.pay.tab = PAY_RUN_TABS.some(([k])=>k===p.tab) ? p.tab : (p.id!==before ? 'summary' : S.ui.pay.tab);
+    render();
   }
-  if(!ROUTE || ROUTE.path!=='payroll-reports') return;
-  const tab = e.target.closest && e.target.closest('#pr-tabs [role="tab"]');
-  if(!tab) return;
-  if(e.key!=='ArrowRight' && e.key!=='ArrowLeft' && e.key!=='Home' && e.key!=='End') return;
-  const tabs = [...document.querySelectorAll('#pr-tabs [role="tab"]')];
-  const ti = tabs.indexOf(tab);
-  let tn = ti;
-  if(e.key==='ArrowRight') tn = (ti+1) % tabs.length;
-  else if(e.key==='ArrowLeft') tn = (ti-1+tabs.length) % tabs.length;
-  else if(e.key==='Home') tn = 0;
-  else tn = tabs.length-1;
-  if(tn===ti) return;
+};
+
+/* Arrow keys move between tabs in both tab lists. */
+document.addEventListener('keydown', e => {
+  const tab = e.target.closest && e.target.closest('#pr-tabs [role="tab"], #pay-tabs [role="tab"]');
+  if(!tab || !['ArrowRight','ArrowLeft','Home','End'].includes(e.key)) return;
+  const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')];
+  const i = tabs.indexOf(tab);
+  const n = e.key==='ArrowRight' ? (i+1)%tabs.length : e.key==='ArrowLeft' ? (i-1+tabs.length)%tabs.length : e.key==='Home' ? 0 : tabs.length-1;
   e.preventDefault();
-  const id = tabs[tn].id;
-  ACT.setModel('ui.pay.reportTab', tabs[tn].getAttribute('data-b'));
+  const id = tabs[n].id;
+  ACT.setModel(tabs[n].getAttribute('data-a'), tabs[n].getAttribute('data-b'));
   const el = document.getElementById(id);
   if(el){ el.focus(); el.scrollIntoView({ block:'nearest', inline:'nearest' }); }
-});
-document.addEventListener('click', e => {
-  const tab = e.target.closest && e.target.closest('#pr-tabs [role="tab"]');
-  if(!tab) return;
-  const id = tab.id;
-  setTimeout(() => {
-    const el = document.getElementById(id);
-    if(el) el.scrollIntoView({ block:'nearest', inline:'nearest' });
-  }, 0);
 });
 
 ensurePayroll();
 wirePayrollNav();
-let payWasNarrow = window.matchMedia('(max-width:760px)').matches;
-window.addEventListener('resize', () => {
-  const n = window.matchMedia('(max-width:760px)').matches;
-  if(n===payWasNarrow) return;
-  payWasNarrow = n;
-  if(ROUTE && (ROUTE.path==='payroll' || ROUTE.path==='payroll-reports')) render();
+Object.assign(META, {
+  payroll:['Payroll','Overview'], 'payroll-new':['Payroll','Create payroll'], 'payroll-run':['Payroll','Pay run'],
+  'payroll-approvals':['Payroll','Approvals'], 'payroll-payslips':['Payroll','Payslips'], 'payroll-reports':['Payroll','Reports'],
+  'payroll-activity':['Payroll','Activity'], 'payroll-settings':['Payroll','Settings']
 });
-META.payroll = ['Payroll','Pay runs'];
-META['payroll-reports'] = ['Payroll','Reports'];
-VIEWS.payroll = vPayroll;
-VIEWS['payroll-reports'] = vPayReports;
-DRAWERS.payrun = dPayRun;
-DRAWERS.paysettings = dPaySettings;
-MODALS.payreject = mPayReject;
-MODALS.payrecord = mPayRecord;
+Object.assign(VIEWS, {
+  payroll:vPayroll, 'payroll-new':vPayNew, 'payroll-run':vPayRun, 'payroll-approvals':vPayApprovals,
+  'payroll-payslips':vPayPayslips, 'payroll-reports':vPayReports, 'payroll-activity':vPayActivity, 'payroll-settings':vPaySettings
+});
+Object.assign(MODALS, { payslip:mPayslip, paysetting:mPaySetting, payadj:mPayAdj, payreturn:mPayReturn });
+Object.assign(MODAL_SIZE, { payslip:'lg', payadj:'', paysetting:'', payreturn:'' });
 if((location.hash||'').indexOf('#/payroll')===0) onRoute();
 else render();
