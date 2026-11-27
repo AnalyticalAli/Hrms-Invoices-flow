@@ -500,7 +500,20 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .doc-logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
 .doc-logo .lm{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:#fff;font-size:12px}
 .doc.TS .lm{background:#C2570C} .doc.AP .lm{background:var(--primary)}
+.doc-logo .lm-img{width:26px;height:26px;border-radius:6px;object-fit:contain;display:block;background:#fff;border:1px solid #EEF0F3}
+.doc-logo .lm-img.lg{width:36px;height:36px}
+.doc .doc-band.branded{background:var(--doc-accent)!important;transform:none!important;width:auto!important;height:6px!important;left:0!important;right:0!important;top:0!important}
 .doc h3{font-size:20px;letter-spacing:.06em;font-weight:700;text-align:right}
+.doc-foot-notes{margin:14px 0 0;font-size:11.5px;color:#667085;line-height:1.45}
+.doc-sign{margin-top:18px;display:flex;justify-content:flex-end}
+.doc-sign span{display:block;font-size:10px;color:#667085;margin-bottom:18px}
+.is-logo-img{width:35px;height:35px;border-radius:8px;object-fit:contain;background:#fff;border:1px solid #edf0f3;display:block}
+.is-logo-upload{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px dashed var(--border-2);border-radius:10px;background:var(--surface-2)}
+.is-logo-upload .preview-row{display:flex;align-items:center;gap:10px}
+.is-logo-upload .err{color:var(--danger);font-size:12px}
+.tb-empty{padding:28px;text-align:center;border:1px dashed var(--border-2);border-radius:12px;background:var(--surface-2)}
+.tb-empty h3{margin:0 0 6px;font-size:15px}
+.tb-empty p{margin:0;color:var(--muted);font-size:13px}
 .doc table{width:100%;border-collapse:collapse;margin:12px 0}
 .doc th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#667085;text-align:left;border-bottom:1.5px solid #1d2433;padding:6px 4px}
 .doc td{padding:7px 4px;border-bottom:1px solid #EEF0F3}
@@ -1682,8 +1695,8 @@ function ric(name, size=18, cls=''){
 
 /* ---------- 3. Seed data (fictional) ---------- */
 const ENTITIES = {
-  TS:{ id:'TS', name:'TalentSync Solutions LLC', short:'TalentSync', from:'invoice@talentsync.com', mark:'TS', template:'TalentSync — Classic header, itemised timesheet' },
-  AP:{ id:'AP', name:'APT IT Professional Services, Inc.', short:'APT IT', from:'invoice@aptit.com', mark:'AP', template:'APT IT — Blue corner banner, minimal grid' }
+  TS:{ id:'TS', name:'TalentSync Solutions LLC', short:'TalentSync', from:'invoice@talentsync.com', mark:'TS', template:'TalentSync — Classic header, itemised timesheet', templateId:'tpl-talent' },
+  AP:{ id:'AP', name:'APT IT Professional Services, Inc.', short:'APT IT', from:'invoice@aptit.com', mark:'AP', template:'APT IT — Blue corner banner, minimal grid', templateId:'tpl-aptit' }
 };
 const TS_FORMATS = ['Client portal screenshot (weekly)','SAP / Empower client timesheet','Fieldglass export','Signed paper timesheet (scan)','Other'];
 const CYCLE_LABEL = { weekly:'Weekly', biweekly:'Biweekly', monthly:'Monthly', yearly:'Yearly', custom:'Custom' };
@@ -1739,7 +1752,7 @@ function seed(){
   const invoices = [
     inv({ id:'I1', client:'C1', placement:'PL-101', period:'C1:2026-08-01', seq:1, hours:168, tsHours:168, rate:70, po:'PO-NW-44817', status:'sent', entity:'TS',
       dates:{ ts:'2026-09-01', gen:'2026-09-02', ver:'2026-09-02', sent:'2026-09-03' },
-      emails:[{ date:'2026-09-03', type:'Invoice', to:'ap.invoices@northwind.example', status:'Sent' },{ date:'2026-10-25', type:'Payment reminder (auto, 5 days before due)', to:'ap.invoices@northwind.example', status:'Sent' }],
+      emails:[{ date:'2026-09-03', type:'Invoice', to:'ap.invoices@northwind.example', status:'Sent' },{ date:'2026-10-25', type:'Payment reminder (manual)', to:'ap.invoices@northwind.example', status:'Sent' }],
       payout:{ paid:'2026-10-01', amount:9408, method:'ACH transfer', ref:'OUT-ACH-30112', confirm:'2026-10-01' },
       log:[L('2026-09-02','Generated from batch B-0902 (OCR timesheet, 2 files)'),L('2026-09-02','Verified — all checks passed'),L('2026-09-03','Sent to ap.invoices@northwind.example')] }),
     inv({ id:'I2', client:'C1', placement:'PL-102', period:'C1:2026-08-01', seq:2, hours:160, tsHours:160, rate:65, po:'PO-NW-44817', status:'sent', entity:'AP',
@@ -1762,7 +1775,7 @@ function seed(){
       dates:{ ts:'2026-10-06', gen:'2026-10-07' }, log:[L('2026-10-07','Generated from batch B-1007 and submitted for verification')] }),
     inv({ id:'I7', client:'C2', placement:'PL-103', period:'C2:2026-07-22', seq:1, hours:null, tsHours:null, rate:72, status:'sent', entity:'TS',
       dates:{ ts:'2026-08-24', gen:'2026-08-24', ver:'2026-08-25', sent:'2026-08-25' },
-      emails:[{ date:'2026-08-25', type:'Invoice', to:'billing@halcyonfin.example', status:'Sent' },{ date:'2026-09-30', type:'Payment reminder (auto, 5 days before due)', to:'billing@halcyonfin.example', status:'Sent' },{ date:'2026-10-05', type:'Payment reminder (auto, due date)', to:'billing@halcyonfin.example', status:'Sent' }],
+      emails:[{ date:'2026-08-25', type:'Invoice', to:'billing@halcyonfin.example', status:'Sent' },{ date:'2026-09-30', type:'Payment reminder (manual)', to:'billing@halcyonfin.example', status:'Sent' },{ date:'2026-10-05', type:'Payment reminder (manual)', to:'billing@halcyonfin.example', status:'Sent' }],
       payout:{ paid:'2026-09-09', amount:null, method:'ACH transfer', ref:'OUT-ACH-29340', confirm:'2026-09-09' },
       log:[L('2026-08-25','Verified — all checks passed'),L('2026-08-25','Sent')] }),
     inv({ id:'I8', client:'C2', placement:'PL-104', period:'C2:2026-07-22', seq:2, hours:null, tsHours:null, rate:68, status:'sent', entity:'AP',
@@ -2022,8 +2035,9 @@ function checks(i){
   else add('pass','po', c.po==='optional' ? 'PO number optional for this client' : 'PO number not required by this client', i.po || 'No PO on invoice.');
   if(!c.recipients.some(r=>r.primary && r.email)) add('missing','recipient','Client has no invoice recipient email', 'Add an invoice recipient on the client record.');
   else add('pass','recipient','Invoice recipient configured', c.recipients.find(r=>r.primary).email);
-  if(i.entity !== p.entity) add('warn','template','Template differs from the placement default', `Invoice uses ${ENTITIES[i.entity].short}; placement default is ${ENTITIES[p.entity].short}. ${i.override?'Override reason: '+i.override.reason:''}`);
-  else add('pass','template','Invoice template matches the placement', ENTITIES[i.entity].template);
+  const snap = invTemplateSnap(i);
+  if(i.entity !== p.entity) add('warn','template','Template differs from the placement default', `Invoice uses ${ENTITIES[i.entity].short} (${snap.templateName||'branding'} v${snap.version||1}); placement default is ${ENTITIES[p.entity].short}. ${i.override?'Override reason: '+i.override.reason:''}`);
+  else add('pass','template','Invoice template matches the placement', `${snap.templateName||ENTITIES[i.entity].template} · snapshot v${snap.version||1}`);
   if(i.edits>0) add('warn','edits', `${plural(i.edits,'timesheet row')} edited during HR review`, i.editNote || 'Extracted OCR values were changed before confirming billable hours.');
   const et = invTerms(i);
   add('pass','due', et.source==='placement' ? 'Due date follows the placement payment terms override' : 'Due date follows client payment terms', `${fmtD(i.invDate)} + ${et.text}${et.source==='placement'?' (placement override)':' (inherited from client)'} = ${fmtD(i.due)}`);
@@ -2761,16 +2775,18 @@ function invoiceTable(list, o={}){
         <td><div class="actions">${btn(n.label,{act:n.act,a:i.id,cls:'btn-xs '+(n.primary?'btn-primary':''),aria:`${n.label} — ${invNo(i)}`})}${o.compact?'':rowMenu('m-'+i.id, invMenu(i))}</div></td></tr>`; }).join('')}
   </tbody></table></div>`;
 }
+function invEditable(i){ return ['draft','awaiting','correction'].includes(i.status); }
 function invMenu(i){
   const sent = i.status==='sent';
   return [
     { label:'View details & timeline', icon:'eye', act:'openInv', a:i.id },
+    { label:'Edit invoice…', icon:'edit', act:'openEditInvoice', a:i.id, disabled:!invEditable(i), tip: invEditable(i)?'':'Financial fields lock after verification. Use verification fixes before then.' },
     { label:'Preview invoice + timesheet proof', icon:'file', act:'openPreview', a:i.id },
     { label:'Verification details', icon:'shield', act:'openAudit', a:i.id },
     '-',
-    { label: sent ? 'Resend invoice' : 'Send invoice', icon:'send', act:'openEmail', a:i.id, disabled: !(i.status==='verified'||sent), tip: !(i.status==='verified'||sent)?'Available after verification':'' },
+    { label: sent ? 'Resend invoice' : 'Send invoice', icon:'send', act:'openEmail', a:i.id, disabled: !(i.status==='verified'||sent) || !canPerm('send'), tip: !canPerm('send')?'Send permission disabled for this role':(!(i.status==='verified'||sent)?'Available after verification':'') },
     { label:'Compose payment reminder email…', icon:'mail', act:'openEmail', a:i.id, b:'reminder', disabled: !(sent && balance(i)>0), tip:'Sent only when HR or Super Admin clicks Send reminder' },
-    { label:'Record client payment', icon:'inn', act:'openPayment', a:i.id, disabled: !(sent && balance(i)>0), tip: !sent?'Available after the invoice is sent':'' },
+    { label:'Record client payment', icon:'inn', act:'openPayment', a:i.id, disabled: !(sent && balance(i)>0) || !canPerm('payments'), tip: !canPerm('payments')?'Payment recording disabled for this role':(!sent?'Available after the invoice is sent':'') },
     { label:'Record client approval response…', icon:'checkCircle', act:'openApproval', a:i.id, disabled: !sent, tip: !sent?'Available after the invoice is sent':'' },
     '-', { head:'Exception' },
     { label:'Override template…', icon:'flask', act:'openOverride', a:i.id, tag:'<span class="tag-assume" style="height:18px">Needs decision</span>' }
@@ -2899,6 +2915,11 @@ function vVerify(){
 
 /* 9.4 Create invoice batch (Screen 02) — guided 4-step flow */
 function vBatch(){
+  if(!canPerm('create')){
+    return '<div class="page">'+pageHead('Create invoice batch','Invoice creation is disabled for the current role.')+
+      '<section class="card">'+alertBox('danger','lock','<b>Permission required.</b><span>Super Admin must enable <b>Create invoices</b> under Invoice templates → Roles &amp; permissions.</span><div>'+btn('Open permissions',{act:'go',a:'#/templates',cls:'btn-sm btn-primary'})+'</div>')+'</section></div>';
+  }
+
   const b = S.ui.batch;
   if(b.created) return batchDone();
   const steps = ['Period & consultants','Upload timesheets','Review hours','Generate invoices'];
@@ -3045,23 +3066,46 @@ function draftFor(p){
   const st = reviewStats(p.id);
   return Object.assign({}, d, { client:c, per, hours:st.billable, rate:p.bill, entity:b.tmpl[p.id]||p.entity, invDate:per.end, terms:effTerms(p), due:addDays(per.end, effTerms(p).days), seq:nextSeq(c.id, per.end)+idx, total:r2(st.billable*p.bill + (+d.tax||0) + (+d.adj||0)) });
 }
+/* APTCORE-INVOICE-IMPROVEMENTS-P2 */
 function invoiceDoc(x){
-  /* x: { number, entity, client, consultant, per, invDate, due, po, hours, rate, tax, adj, total, placement } */
-  const E = ENTITIES[x.entity];
-  return `<div class="doc ${x.entity}"><span class="doc-band"></span>
-    <div class="doc-head"><div class="col gap4"><span class="doc-logo"><span class="lm">${E.mark}</span>${esc(E.name)}</span><span class="dk" style="text-transform:none;letter-spacing:0">${esc(E.from)}</span></div><div class="col" style="align-items:flex-end;gap:2px;position:relative"><h3>INVOICE</h3><span class="strong">${esc(x.number)}</span></div></div>
+  /* x: { number, entity, client, consultant, per, invDate, due, po, hours, rate, tax, adj, total, templateSnap? } */
+  const E = ENTITIES[x.entity] || { mark:x.entity||'?', name:'', from:'' };
+  const snap = x.templateSnap || (x.invoice ? invTemplateSnap(x.invoice) : tbSnapForEntity(x.entity));
+  const c = (snap && snap.config) || {};
+  const accent = c.accent || (x.entity==='TS' ? '#C2570C' : 'var(--primary)');
+  const company = c.companyName || E.name;
+  const email = c.companyEmail || E.from;
+  const heading = c.invoiceLabel || 'INVOICE';
+  const logo = c.logoUrl
+    ? `<img class="lm-img" src="${c.logoUrl}" alt="">`
+    : `<span class="lm" style="background:${esc(c.accent||'')||undefined}">${esc(c.logoText||E.mark)}</span>`;
+  const showPO = c.showPO !== false && x.po;
+  const showConsultant = c.showConsultant !== false;
+  const showPeriod = c.showServicePeriod !== false;
+  const showTax = c.showTax !== false && +x.tax;
+  const terms = x.termsText || (c.paymentTerms || termsText(x.client));
+  const descBits = [];
+  if(showPeriod && x.per) descBits.push(`${esc(x.per.label)} (${fmtDs(x.per.start)} – ${fmtD(x.per.end)})`);
+  const descSub = descBits.length ? descBits.join(' · ') : 'Professional services';
+  return `<div class="doc ${esc(x.entity||'')}" style="--doc-accent:${esc(String(accent).startsWith('var')? '#1677d2' : accent)}"><span class="doc-band branded" style="background:${esc(String(accent).startsWith('var')?'':accent)||undefined}"></span>
+    <div class="doc-head"><div class="col gap4"><span class="doc-logo">${logo}${esc(company)}</span><span class="dk" style="text-transform:none;letter-spacing:0">${esc(email)}${c.companyPhone?' · '+esc(c.companyPhone):''}</span>${c.companyAddress?`<span class="dk" style="text-transform:none;letter-spacing:0">${esc(c.companyAddress)}</span>`:''}</div><div class="col" style="align-items:flex-end;gap:2px;position:relative"><h3 style="color:${esc(String(accent).startsWith('var')?'':accent)||'inherit'}">${esc(heading)}</h3><span class="strong">${esc(x.number)}</span></div></div>
     <div class="row" style="justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
       <div class="col gap4"><span class="dk">Bill to</span><span class="strong">${esc(x.client.name)}</span><span>${esc(x.client.address||'')}</span><span>${esc((x.client.recipients.find(r=>r.primary)||{}).email||'')}</span></div>
-      <div class="col gap4" style="min-width:180px"><span class="row" style="justify-content:space-between;gap:12px"><span class="dk">Invoice date</span><span>${fmtD(x.invDate)}</span></span><span class="row" style="justify-content:space-between;gap:12px"><span class="dk">Due date</span><span class="strong">${fmtD(x.due)}</span></span><span class="row" style="justify-content:space-between;gap:12px"><span class="dk">Terms</span><span>${esc(x.termsText||termsText(x.client))}</span></span>${x.po?`<span class="row" style="justify-content:space-between;gap:12px"><span class="dk">PO</span><span>${esc(x.po)}</span></span>`:''}</div>
+      <div class="col gap4" style="min-width:180px"><span class="row" style="justify-content:space-between;gap:12px"><span class="dk">Invoice date</span><span>${fmtD(x.invDate)}</span></span><span class="row" style="justify-content:space-between;gap:12px"><span class="dk">Due date</span><span class="strong">${fmtD(x.due)}</span></span><span class="row" style="justify-content:space-between;gap:12px"><span class="dk">Terms</span><span>${esc(terms)}</span></span>${showPO?`<span class="row" style="justify-content:space-between;gap:12px"><span class="dk">PO</span><span>${esc(x.po)}</span></span>`:''}${showConsultant?`<span class="row" style="justify-content:space-between;gap:12px"><span class="dk">Consultant</span><span>${esc(x.consultant)}</span></span>`:''}</div>
     </div>
     <table><thead><tr><th>Description</th><th style="text-align:right">Hours</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody>
-      <tr><td><b>${esc(x.consultant)}</b><br><span style="color:#667085">Professional services · ${esc(x.per.label)} (${fmtDs(x.per.start)} – ${fmtD(x.per.end)})</span></td><td style="text-align:right">${(+x.hours).toFixed(2)}</td><td style="text-align:right">${money(x.rate)}</td><td style="text-align:right">${money(r2(x.hours*x.rate))}</td></tr>
-      ${+x.tax?`<tr><td>Tax</td><td></td><td></td><td style="text-align:right">${money(x.tax)}</td></tr>`:''}
+      <tr><td><b>${showConsultant?esc(x.consultant):'Professional services'}</b><br><span style="color:#667085">${showConsultant?'Professional services · ':''}${descSub}</span></td><td style="text-align:right">${(+x.hours||0).toFixed(2)}</td><td style="text-align:right">${money(x.rate)}</td><td style="text-align:right">${money(r2((+x.hours||0)*(+x.rate||0)))}</td></tr>
+      ${showTax?`<tr><td>Tax</td><td></td><td></td><td style="text-align:right">${money(x.tax)}</td></tr>`:''}
       ${+x.adj?`<tr><td>Adjustment${x.adjNote?' — '+esc(x.adjNote):''}</td><td></td><td></td><td style="text-align:right">${money(x.adj)}</td></tr>`:''}
     </tbody></table>
     <div class="row" style="justify-content:flex-end"><div class="col" style="min-width:220px"><span class="sumline total"><span>Total due</span><span>${money(x.total)}</span></span></div></div>
-    <p style="color:#667085;margin:14px 0 0;font-size:11.5px">Timesheet proof pages are appended to the PDF. Please quote the invoice number with your remittance.</p>
-    <span class="watermark">Prototype preview · not a real invoice</span></div>`;
+    <div class="doc-foot-notes">
+      ${c.paymentInstructions?`<div><b>Payment instructions</b><br>${esc(c.paymentInstructions)}</div>`:''}
+      ${c.notes?`<div style="margin-top:6px">${esc(c.notes)}</div>`:''}
+      <div style="margin-top:6px">${esc(c.footer||'Timesheet proof pages are appended to the PDF. Please quote the invoice number with your remittance.')}</div>
+    </div>
+    ${c.showSignature?`<div class="doc-sign"><div><span>Authorized signature</span><div>__________________</div></div></div>`:''}
+    <span class="watermark">Prototype preview · not a real invoice${snap.templateName?' · '+esc(snap.templateName)+' v'+(snap.version||1):''}</span></div>`;
 }
 function batchStep4(){
   const b = S.ui.batch, pls = selPls(), tried = S.ui.form.tryGenerate;
@@ -3080,7 +3124,7 @@ function batchStep4(){
             ${field('Adjustment ($)', inp('g-adj-'+p.id,'ui.batch.drafts.'+p.id+'.adj',d.adj,{type:'number',step:'0.01',live:'change',attrs:'data-num'}), { for:'g-adj-'+p.id, help:'Use a negative value for credits' })}
             ${+d.adj ? field('Adjustment reason', inp('g-adjn-'+p.id,'ui.batch.drafts.'+p.id+'.adjNote',d.adjNote,{err:adjErr,live:'change'}), { for:'g-adjn-'+p.id, req:true, err:adjErr?'Explain the adjustment — it appears on the invoice.':'' }) : `<div class="field"><span class="lbl-txt">Total</span><div class="strong tnum" style="font-size:18px;height:38px;display:flex;align-items:center">${money(d.total)}</div></div>`}
           </div>
-          <div>${invoiceDoc({ number, entity:d.entity, client:d.client, consultant:consOf(p).name, per:d.per, invDate:d.invDate, due:d.due, po:d.po, hours:d.hours, rate:d.rate, tax:d.tax, adj:d.adj, adjNote:d.adjNote, total:d.total, termsText:d.terms.text })}</div>
+          <div>${invoiceDoc({ number, entity:d.entity, client:d.client, consultant:consOf(p).name, per:d.per, invDate:d.invDate, due:d.due, po:d.po, hours:d.hours, rate:d.rate, tax:d.tax, adj:d.adj, adjNote:d.adjNote, total:d.total, termsText:d.terms.text, templateSnap:tbSnapForEntity(d.entity) })}</div>
         </div></div>`; }).join('')}
   </div>
   <div class="sticky-foot">${btn('Back',{act:'batchStep',a:3,icon:'arrowL'})}<span class="small muted">Total for batch: <b class="tnum" style="color:var(--text)">${money(sum(pls,p=>draftFor(p).total))}</b></span><span class="grow"></span>
@@ -3319,7 +3363,7 @@ const TB = {
   role:'Super Admin', tab:'library', selected:'tpl-talent', selectedEl:'', activeVersion:1,
   perms:{customize:true,create:true,select:true,send:true,payments:true},
   templates:[
-    {id:'tpl-talent',name:'TalentSync',entity:'All entities',status:'Published',version:1,description:'Existing corporate invoice template',assign:'Entity default',elements:[
+    {id:'tpl-talent',name:'TalentSync',entityKey:'TS',entity:'TalentSync entity',status:'Published',version:1,description:'Existing corporate invoice template',assign:'Entity default',config:null,elements:[
       {id:'e1',type:'text',x:48,y:42,w:300,h:34,text:'TALENTSYNC',size:22,bold:true,color:'#1d4f91'},
       {id:'e2',type:'text',x:560,y:44,w:170,h:60,text:'INVOICE\n{{invoice_number}}',size:14,bold:true,color:'#222222'},
       {id:'e3',type:'text',x:48,y:120,w:320,h:95,text:'BILL TO\n{{client_name}}\n{{client_address}}',size:12,bold:false,color:'#333333'},
@@ -3327,7 +3371,7 @@ const TB = {
       {id:'e5',type:'table',x:48,y:310,w:690,h:200,text:'Description                 Hours       Rate       Amount\n{{line_items}}',size:12,bold:false,color:'#333333'},
       {id:'e6',type:'text',x:480,y:550,w:258,h:90,text:'Subtotal: {{subtotal}}\nTax: {{tax}}\nTOTAL: {{total}}',size:14,bold:true,color:'#222222'},
       {id:'e7',type:'text',x:48,y:1000,w:690,h:48,text:'Payment terms: {{payment_terms}}\nThank you for your business.',size:11,bold:false,color:'#555555'}]},
-    {id:'tpl-aptit',name:'Aptit',entity:'All entities',status:'Published',version:1,description:'Existing minimal invoice template',assign:'Client override available',elements:[
+    {id:'tpl-aptit',name:'Aptit',entityKey:'AP',entity:'APT IT entity',status:'Published',version:1,description:'Existing minimal invoice template',assign:'Client override available',config:null,elements:[
       {id:'a1',type:'text',x:48,y:48,w:330,h:40,text:'APTIT',size:24,bold:true,color:'#263b50'},
       {id:'a2',type:'text',x:520,y:48,w:210,h:50,text:'TAX INVOICE\n{{invoice_number}}',size:15,bold:true,color:'#263b50'},
       {id:'a3',type:'text',x:48,y:140,w:680,h:70,text:'Client: {{client_name}}\nConsultant: {{consultant_name}}\nService period: {{service_period}}',size:12,bold:false,color:'#333333'},
@@ -3338,11 +3382,144 @@ const TB = {
   drag:null, zoom:0.78, preview:false, showGrid:true, snapGrid:true, undoStack:[], redoStack:[]
 };
 function tbCurrent(){return TB.templates.find(t=>t.id===TB.selected)||TB.templates[0]}
-function tbConfig(t){
- if(!t.config)t.config={accent:t.name.toLowerCase().includes('aptit')?'#e66b45':t.name.toLowerCase().includes('talent')?'#1d4f91':'#1677d2',logoText:t.name,companyName:t.name+' Services',companyEmail:'billing@example.com',companyPhone:'+1 (555) 010-2040',invoiceLabel:'INVOICE',invoicePrefix:'INV',showConsultant:true,showPO:true,showServicePeriod:true,showTax:true,showSignature:true,footer:'Thank you for your business.',paymentTerms:'Net 30',currency:'USD',notes:'Please contact billing with any questions.'};
- return t.config;
+/* APTCORE-INVOICE-IMPROVEMENTS-APPLIED */
+const TB_STORE_KEY = STORE_KEY + '-templates';
+const LOGO_MAX_BYTES = 350 * 1024;
+const LOGO_OK = ['image/png','image/jpeg','image/jpg','image/webp','image/svg+xml'];
+const EMAIL_ATTACH_MAX = 25 * 1024 * 1024;
+function tbDefaultConfig(t){
+  const apt = (t.name||'').toLowerCase().includes('aptit') || t.entityKey==='AP';
+  const tal = (t.name||'').toLowerCase().includes('talent') || t.entityKey==='TS';
+  const E = t.entityKey && ENTITIES[t.entityKey];
+  return {
+    accent: apt ? '#1677d2' : tal ? '#C2570C' : '#1677d2',
+    logoText: E ? E.mark : (t.name||'A').slice(0,2).toUpperCase(),
+    logoUrl:'', logoName:'', logoMime:'',
+    companyName: E ? E.name : (t.name||'Company')+' Services',
+    companyAddress: E ? (E.id==='TS' ? 'TalentSync Solutions LLC, Austin, TX' : 'APT IT Professional Services, Inc., Dallas, TX') : '',
+    companyEmail: E ? E.from : 'billing@example.com',
+    companyPhone: '+1 (555) 010-2040',
+    invoiceLabel: apt ? 'TAX INVOICE' : 'INVOICE',
+    invoicePrefix: E && E.id==='TS' ? 'TS' : E && E.id==='AP' ? 'AP' : 'INV',
+    showConsultant:true, showPO:true, showServicePeriod:true, showTax:true, showSignature:true,
+    footer:'Thank you for your business.', paymentTerms:'Net 30', currency:'USD',
+    notes:'Please quote the invoice number with your remittance.',
+    paymentInstructions:'ACH / wire details are provided on the remittance advice.'
+  };
 }
-function tbPreview(t){const c=tbConfig(t);const accent=tbEsc(c.accent);return `<div class="is-doc" style="--is-accent:${accent}"><div class="is-doc-head"><div class="is-company"><div class="is-logo" style="background:${accent}">${tbEsc((c.logoText||'A').slice(0,1).toUpperCase())}</div><div><strong>${tbEsc(c.companyName||c.logoText||'Your Company')}</strong><small>${tbEsc(c.companyEmail||'')}<br>${tbEsc(c.companyPhone||'')}</small></div></div><div class="is-invno"><strong>${tbEsc(c.invoiceLabel||'INVOICE')}</strong><small># ${tbEsc(c.invoicePrefix||'INV')}-202610-0082</small><small>Issue date · Oct 29, 2026</small><small>Due date · Nov 28, 2026</small></div></div><div class="is-billgrid"><div><label>BILLED TO</label><strong>Northstar Medical Group</strong><small>Accounts Payable<br>Hyderabad, India</small></div><div><label>INVOICE DETAILS</label><strong>Consultant placement services</strong><small>${c.showServicePeriod?'Service period · Oct 1–31, 2026<br>':''}${c.showPO?'PO reference · PO-APT-2048':''}</small>${c.showConsultant?'<small>Consultant · Priya Sharma</small>':''}</div></div><table class="is-lines"><thead><tr><th>Description</th><th>Qty / Hours</th><th>Rate</th><th class="right">Amount</th></tr></thead><tbody><tr><td><strong>Placement services</strong><small>Approved consulting hours</small></td><td>160</td><td>$85.00</td><td class="right">$13,600.00</td></tr><tr><td><strong>Approved expenses</strong><small>Reimbursable expenses</small></td><td>1</td><td>$240.00</td><td class="right">$240.00</td></tr></tbody></table><div class="is-total"><div><span>Subtotal</span><b>$13,840.00</b>${c.showTax?'<span>Tax (10%)</span><b>$1,384.00</b>':''}<span>Adjustments</span><b>$0.00</b><strong>Total due</strong><strong class="is-grand">$${c.showTax?'15,224.00':'13,840.00'}</strong></div></div><div class="is-bottom"><div><strong>Payment terms</strong><small>${tbEsc(c.paymentTerms||'Net 30')}</small><strong>Notes</strong><small>${tbEsc(c.notes||'')}</small><small>${tbEsc(c.footer||'')}</small></div>${c.showSignature?'<div class="is-sign"><span>Authorized signature</span><b>__________________</b></div>':''}</div><div class="is-doc-foot">Preview sample · Values are illustrative and not connected to live billing data</div></div>`}
+function tbConfig(t){
+  if(!t.config) t.config = tbDefaultConfig(t);
+  else {
+    const d = tbDefaultConfig(t);
+    for(const k of Object.keys(d)) if(t.config[k]===undefined) t.config[k]=d[k];
+  }
+  return t.config;
+}
+function tbLogoMarkup(c, cls){
+  if(c.logoUrl){
+    const safe = c.logoMime==='image/svg+xml' ? 'is-logo-img' : 'is-logo-img';
+    return `<img class="${cls||safe}" src="${c.logoUrl}" alt="${tbEsc(c.companyName||'Logo')}">`;
+  }
+  const accent = tbEsc(c.accent||'#1677d2');
+  const letter = tbEsc((c.logoText||'A').slice(0,1).toUpperCase());
+  return `<div class="is-logo" style="background:${accent}">${letter}</div>`;
+}
+function sanitizeSvg(text){
+  let s = String(text||'');
+  s = s.replace(/<script[\s\S]*?<\/script>/gi,'');
+  s = s.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'');
+  s = s.replace(/javascript:/gi,'');
+  s = s.replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi,'');
+  s = s.replace(/xlink:href\s*=\s*("\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi,'');
+  return s;
+}
+function tbAcceptLogo(file, t){
+  const c = tbConfig(t);
+  if(!file) return { ok:false, err:'Choose an image file.' };
+  const mime = (file.type||'').toLowerCase();
+  const ext = (file.name||'').toLowerCase().match(/\.([a-z0-9]+)$/);
+  const okExt = ext && ['png','jpg','jpeg','webp','svg'].includes(ext[1]);
+  if(!LOGO_OK.includes(mime) && !okExt) return { ok:false, err:'Use PNG, JPG, WebP or SVG.' };
+  if(file.size > LOGO_MAX_BYTES) return { ok:false, err:'Logo must be 350 KB or smaller for prototype storage.' };
+  return new Promise(resolve=>{
+    const reader = new FileReader();
+    reader.onerror = ()=>resolve({ ok:false, err:'Could not read that file.' });
+    reader.onload = ()=>{
+      let url = reader.result;
+      if(mime==='image/svg+xml' || (ext && ext[1]==='svg')){
+        try{
+          const raw = atob(String(url).split(',')[1]||'');
+          const clean = sanitizeSvg(raw);
+          url = 'data:image/svg+xml;base64,'+btoa(clean);
+        }catch(e){ return resolve({ ok:false, err:'SVG could not be sanitized safely.' }); }
+      }
+      if(String(url).length > LOGO_MAX_BYTES * 1.45) return resolve({ ok:false, err:'Encoded logo is too large for session storage.' });
+      c.logoUrl = url; c.logoName = file.name; c.logoMime = mime || (ext?('image/'+ext[1]):'');
+      resolve({ ok:true });
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function tbPublishedForEntity(entityId){
+  return TB.templates.find(t=>t.entityKey===entityId && t.status==='Published')
+    || TB.templates.find(t=>t.entityKey===entityId)
+    || TB.templates.find(t=>t.id===(ENTITIES[entityId]||{}).templateId)
+    || null;
+}
+function tbSnapForEntity(entityId){
+  const t = tbPublishedForEntity(entityId);
+  const E = ENTITIES[entityId] || {};
+  if(!t){
+    return { templateId:null, templateName:E.template||entityId, version:1, status:'Fallback', entityKey:entityId, config:{
+      accent: entityId==='TS'?'#C2570C':'#1677d2', logoText:E.mark||entityId, logoUrl:'', companyName:E.name||'', companyAddress:'',
+      companyEmail:E.from||'', companyPhone:'', invoiceLabel:'INVOICE', invoicePrefix:entityId||'INV',
+      showConsultant:true, showPO:true, showServicePeriod:true, showTax:true, showSignature:false,
+      footer:'Please quote the invoice number with your remittance.', paymentTerms:'', currency:'USD', notes:'', paymentInstructions:''
+    }};
+  }
+  const c = tbConfig(t);
+  return {
+    templateId:t.id, templateName:t.name, version:t.version||1, status:t.status, entityKey:t.entityKey||entityId,
+    config: JSON.parse(JSON.stringify({
+      accent:c.accent, logoText:c.logoText, logoUrl:c.logoUrl||'', logoName:c.logoName||'', logoMime:c.logoMime||'',
+      companyName:c.companyName, companyAddress:c.companyAddress||'', companyEmail:c.companyEmail, companyPhone:c.companyPhone,
+      invoiceLabel:c.invoiceLabel, invoicePrefix:c.invoicePrefix,
+      showConsultant:!!c.showConsultant, showPO:!!c.showPO, showServicePeriod:!!c.showServicePeriod, showTax:!!c.showTax, showSignature:!!c.showSignature,
+      footer:c.footer||'', paymentTerms:c.paymentTerms||'', currency:c.currency||'USD', notes:c.notes||'', paymentInstructions:c.paymentInstructions||''
+    }))
+  };
+}
+function invTemplateSnap(i){
+  if(i && i.templateSnap && i.templateSnap.config) return i.templateSnap;
+  return tbSnapForEntity(i ? i.entity : 'TS');
+}
+function tbPreview(t){
+  const c=tbConfig(t); const accent=tbEsc(c.accent);
+  return `<div class="is-doc" style="--is-accent:${accent}"><div class="is-doc-head"><div class="is-company">${tbLogoMarkup(c)}<div><strong>${tbEsc(c.companyName||c.logoText||'Your Company')}</strong><small>${tbEsc(c.companyAddress||'')}<br>${tbEsc(c.companyEmail||'')}<br>${tbEsc(c.companyPhone||'')}</small></div></div><div class="is-invno"><strong>${tbEsc(c.invoiceLabel||'INVOICE')}</strong><small># ${tbEsc(c.invoicePrefix||'INV')}-202610-0082</small><small>Issue date · Oct 29, 2026</small><small>Due date · Nov 28, 2026</small></div></div><div class="is-billgrid"><div><label>BILLED TO</label><strong>Northstar Medical Group</strong><small>Accounts Payable<br>Hyderabad, India</small></div><div><label>INVOICE DETAILS</label><strong>Consultant placement services</strong><small>${c.showServicePeriod?'Service period · Oct 1–31, 2026<br>':''}${c.showPO?'PO reference · PO-APT-2048':''}</small>${c.showConsultant?'<small>Consultant · Priya Sharma</small>':''}</div></div><table class="is-lines"><thead><tr><th>Description</th><th>Qty / Hours</th><th>Rate</th><th class="right">Amount</th></tr></thead><tbody><tr><td><strong>Placement services</strong><small>Approved consulting hours</small></td><td>160</td><td>$85.00</td><td class="right">$13,600.00</td></tr><tr><td><strong>Approved expenses</strong><small>Reimbursable expenses</small></td><td>1</td><td>$240.00</td><td class="right">$240.00</td></tr></tbody></table><div class="is-total"><div><span>Subtotal</span><b>$13,840.00</b>${c.showTax?'<span>Tax (10%)</span><b>$1,384.00</b>':''}<span>Adjustments</span><b>$0.00</b><strong>Total due</strong><strong class="is-grand">${c.showTax?'15,224.00':'13,840.00'}</strong></div></div><div class="is-bottom"><div><strong>Payment terms</strong><small>${tbEsc(c.paymentTerms||'Net 30')}</small>${c.paymentInstructions?'<strong>Payment instructions</strong><small>'+tbEsc(c.paymentInstructions)+'</small>':''}<strong>Notes</strong><small>${tbEsc(c.notes||'')}</small><small>${tbEsc(c.footer||'')}</small></div>${c.showSignature?'<div class="is-sign"><span>Authorized signature</span><b>__________________</b></div>':''}</div><div class="is-doc-foot">Preview sample · Live invoices use a snapshot of this template at generation</div></div>`;
+}
+function saveTB(){
+  try{
+    const payload = { v:1, templates:TB.templates, history:TB.history, assignment:TB.assignment, perms:TB.perms, role:TB.role, selected:TB.selected, tab:TB.tab };
+    sessionStorage.setItem(TB_STORE_KEY, JSON.stringify(payload));
+  }catch(e){
+    toast('Could not save templates — storage may be full. Remove large logos and try again.','warning');
+  }
+}
+function loadTB(){
+  try{
+    const raw = sessionStorage.getItem(TB_STORE_KEY); if(!raw) return;
+    const s = JSON.parse(raw); if(!s || !Array.isArray(s.templates) || !s.templates.length) return;
+    TB.templates = s.templates; TB.history = s.history||[]; TB.assignment = Object.assign(TB.assignment, s.assignment||{});
+    TB.perms = Object.assign(TB.perms, s.perms||{}); if(s.role) TB.role = s.role;
+    if(s.selected && TB.templates.some(t=>t.id===s.selected)) TB.selected = s.selected;
+    if(s.tab) TB.tab = s.tab;
+    TB.templates.forEach(t=>tbConfig(t));
+  }catch(e){ /* keep defaults */ }
+}
+function canPerm(key){
+  if(TB.role==='Super Admin') return true;
+  return !!TB.perms[key];
+}
 
 function tbSnapshot(){const t=tbCurrent();return t?{templateId:t.id,elements:JSON.parse(JSON.stringify(t.elements)),name:t.name,status:t.status,version:t.version}:null}
 function tbCheckpoint(){const snap=tbSnapshot();if(!snap)return;TB.undoStack.push(snap);if(TB.undoStack.length>60)TB.undoStack.shift();TB.redoStack=[];}
@@ -3356,9 +3533,64 @@ function tbSelectOptions(items,current){return items.map(x=>`<option value="${tb
 function tbPage(){const t=tbCurrent(); if(!t)return ''; const e=t.elements.find(x=>x.id===TB.selectedEl); const locked=TB.role==='HR'&&!TB.perms.customize;
  const tabs=[['library','Template library'],['designer','Visual designer'],['assign','Assignment & publishing'],['versions','Version history'],['permissions','Roles & permissions']];
  let body='';
- if(TB.tab==='library') body=`<div class="row" style="justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px"><div><h2 class="card-title">Invoice template library</h2><p class="card-sub">Manage reusable templates without changing previously issued invoices.</p></div><div class="tb-toolbar">${tbButton('Duplicate selected','duplicate')}${tbButton('Create template','create','btn btn-primary')}</div></div><div class="tb-notice" style="margin-bottom:14px">Template changes are prototype-only. Publishing creates a version snapshot; it does not change issued invoices or send anything externally.</div><div class="tb-template-grid">${TB.templates.map(x=>`<article class="tb-card ${x.id===TB.selected?'is-selected':''}"><div class="row" style="justify-content:space-between"><h3>${tbEsc(x.name)}</h3><span class="tb-status">${tbEsc(x.status)}</span></div><p>${tbEsc(x.description||'Custom invoice template')}</p><div class="tb-invoice-thumb ${x.name.toLowerCase().includes('talent')?'thumb-talent':x.name.toLowerCase().includes('aptit')?'thumb-aptit':'thumb-custom'}" aria-label="${tbEsc(x.name)} invoice template preview"><div class="thumb-head"><div class="thumb-brand"><span class="thumb-mark">${x.name.toLowerCase().includes('talent')?'T':x.name.toLowerCase().includes('aptit')?'A':'+'}</span><div><b>${tbEsc(x.name)}</b><small>Company details · Contact</small></div></div><div class="thumb-invoice-label"><b>INVOICE</b><small># INV-•••••</small></div></div><div class="thumb-meta"><span>Bill to: Client name</span><span>Invoice date · Due date</span><span>Service period · PO reference</span></div><div class="thumb-table"><div class="thumb-table-head"><span>Description</span><span>Hours</span><span>Amount</span></div><div><span>Consulting services</span><span>160</span><span>₹••,•••</span></div><div><span>Approved expenses</span><span>—</span><span>₹•,•••</span></div></div><div class="thumb-total"><span>Subtotal · Tax</span><b>Total&nbsp; ₹••,•••</b></div><div class="thumb-footer"><span>Payment terms · Notes</span><span>Authorized signature</span></div></div><div class="tb-card-meta"><span><i class="tb-meta-dot"></i>${tbEsc(x.assign||'Not assigned')}</span><span>${tbEsc(x.entity||'All entities')}</span></div><div class="row" style="justify-content:space-between;align-items:center"><span class="tb-muted">v${x.version} · ${tbEsc(x.entity)}</span>${x.id===TB.selected?`<span class="tb-selected" aria-current="true">${ic('check',14,2)}Selected</span>`:tbButton('Select','select:'+x.id,'btn btn-sm')}</div><div class="tb-toolbar" style="margin-top:10px">${tbButton('Edit design','designer:'+x.id,'btn btn-sm')}${tbButton('Rename','rename:'+x.id,'btn btn-sm')}${tbButton('Archive','archive:'+x.id,'btn btn-sm')}</div></article>`).join('')}</div>`;
- if(TB.tab==='designer') { const c=tbConfig(t); body=`<div class="is-editor-head"><div><div class="eyebrow">Template editor / ${tbEsc(t.name)}</div><h2 class="card-title">Customize invoice template</h2><p class="card-sub">Edit the invoice using familiar form controls and see the document preview update. No drag-and-drop canvas.</p></div><div class="tb-toolbar">${tbButton('Back to library','tab:library','btn btn-sm')}${tbButton('Refresh preview','refresh-preview','btn btn-sm')}${tbButton('Save template changes','save-config','btn btn-primary')}</div></div>${locked?'<div class="tb-notice tb-danger" style="margin-bottom:12px">Template customization access is disabled for HR. You can still preview and use approved templates if invoice creation and template selection are permitted.</div>':''}<div class="is-workspace"><section class="is-form-panel"><div class="is-section-title"><span>01</span><div><strong>Template identity</strong><small>Name, branding and invoice heading</small></div></div><div class="is-form-grid">${tbField('Template name','cfg-name',t.name)}${tbField('Invoice heading','cfg-label',c.invoiceLabel)}${tbField('Company / entity name','cfg-company',c.companyName)}${tbField('Logo text / initials','cfg-logo',c.logoText)}${tbField('Billing email','cfg-email',c.companyEmail,'email')}${tbField('Contact phone','cfg-phone',c.companyPhone)}<div class="tb-field"><label for="tb-cfg-accent">Brand accent colour</label><div class="is-color-row"><input id="tb-cfg-accent" data-tbconfig="accent" type="color" value="${tbEsc(c.accent)}"><span>Use your entity's invoice brand colour</span></div></div>${tbField('Invoice number prefix','cfg-prefix',c.invoicePrefix)}</div><div class="is-section-title"><span>02</span><div><strong>Invoice content</strong><small>Choose the business details shown</small></div></div><div class="is-toggle-list">${[['showConsultant','Show consultant name'],['showPO','Show purchase order reference'],['showServicePeriod','Show service period'],['showTax','Show tax breakdown'],['showSignature','Show authorized signature']].map(([k,label])=>`<label class="is-toggle"><span>${label}</span><input type="checkbox" data-tbconfig="${k}" ${c[k]?'checked':''}></label>`).join('')}</div><div class="is-section-title"><span>03</span><div><strong>Payment & footer</strong><small>Terms and notes displayed at the bottom</small></div></div><div class="is-form-grid">${tbField('Payment terms','cfg-terms',c.paymentTerms)}${tbField('Currency','cfg-currency',c.currency,'select',tbSelectOptions(['USD','INR','GBP','EUR','CAD','AUD'],c.currency))}<div class="tb-field is-span-2"><label for="tb-cfg-notes">Invoice notes</label><textarea id="tb-cfg-notes" data-tbconfig="notes">${tbEsc(c.notes)}</textarea></div><div class="tb-field is-span-2"><label for="tb-cfg-footer">Footer message</label><textarea id="tb-cfg-footer" data-tbconfig="footer">${tbEsc(c.footer)}</textarea></div></div><div class="tb-notice">Template settings are stored in this browser prototype only. Actual invoice values, taxes and line items must come from approved billing data.</div></section><section class="is-preview-panel"><div class="is-preview-top"><div><strong>Live document preview</strong><small>A4 · Portrait · Sample staffing invoice</small></div><span class="tb-status">${tbEsc(t.status)}</span></div><div class="is-preview-scroll"><div id="is-preview-document">${tbPreview(t)}</div></div><div class="is-preview-actions"><span class="tb-muted">Preview only · no invoice is sent</span>${tbButton('Publish version','publish','btn btn-primary btn-sm')}</div></section></div>`; }
+ if(TB.tab==='library') body=`<div class="row" style="justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px"><div><h2 class="card-title">Invoice template library</h2><p class="card-sub">Manage reusable templates without changing previously issued invoices.</p></div><div class="tb-toolbar">${tbButton('Duplicate selected','duplicate')}${tbButton('Create template','create','btn btn-primary')}</div></div><div class="tb-notice" style="margin-bottom:14px">Published templates drive live invoice branding. Editing a template does <b>not</b> rewrite already generated invoices — each invoice stores a snapshot.</div>${TB.templates.length?`<div class="tb-template-grid">${TB.templates.map(x=>`<article class="tb-card ${x.id===TB.selected?'is-selected':''}"><div class="row" style="justify-content:space-between"><h3>${tbEsc(x.name)}</h3><span class="tb-status">${tbEsc(x.status)}</span></div><p>${tbEsc(x.description||'Custom invoice template')}</p><div class="tb-invoice-thumb ${x.name.toLowerCase().includes('talent')?'thumb-talent':x.name.toLowerCase().includes('aptit')?'thumb-aptit':'thumb-custom'}" aria-label="${tbEsc(x.name)} invoice template preview"><div class="thumb-head"><div class="thumb-brand"><span class="thumb-mark">${x.name.toLowerCase().includes('talent')?'T':x.name.toLowerCase().includes('aptit')?'A':'+'}</span><div><b>${tbEsc(x.name)}</b><small>Company details · Contact</small></div></div><div class="thumb-invoice-label"><b>INVOICE</b><small># INV-•••••</small></div></div><div class="thumb-meta"><span>Bill to: Client name</span><span>Invoice date · Due date</span><span>Service period · PO reference</span></div><div class="thumb-table"><div class="thumb-table-head"><span>Description</span><span>Hours</span><span>Amount</span></div><div><span>Consulting services</span><span>160</span><span>₹••,•••</span></div><div><span>Approved expenses</span><span>—</span><span>₹•,•••</span></div></div><div class="thumb-total"><span>Subtotal · Tax</span><b>Total&nbsp; ₹••,•••</b></div><div class="thumb-footer"><span>Payment terms · Notes</span><span>Authorized signature</span></div></div><div class="tb-card-meta"><span><i class="tb-meta-dot"></i>${tbEsc(x.assign||'Not assigned')}</span><span>${tbEsc(x.entity||'All entities')}</span></div><div class="row" style="justify-content:space-between;align-items:center"><span class="tb-muted">v${x.version} · ${tbEsc(x.entity)}</span>${x.id===TB.selected?`<span class="tb-selected" aria-current="true">${ic('check',14,2)}Selected</span>`:tbButton('Select','select:'+x.id,'btn btn-sm')}</div><div class="tb-toolbar" style="margin-top:10px">${tbButton('Edit design','designer:'+x.id,'btn btn-sm')}${tbButton('Rename','rename:'+x.id,'btn btn-sm')}${tbButton('Duplicate','dup:'+x.id,'btn btn-sm')}${x.status!=='Archived'?tbButton('Archive','archive:'+x.id,'btn btn-sm'):''}${tbButton('Delete','delete:'+x.id,'btn btn-sm')}</div></article>`).join('')}</div>`:`<div class="tb-empty"><h3>No invoice templates yet</h3><p>Create a template to define branding, heading and field visibility for generated invoices.</p><div style="margin-top:12px">${tbButton('Create template','create','btn btn-primary')}</div></div>`}`;
 
+function tbDesignerBody(t, locked){
+  const c = tbConfig(t);
+  const entityOpts = '<option value="">Unassigned</option>' + Object.values(ENTITIES).map(E =>
+    '<option value="'+E.id+'" '+(t.entityKey===E.id?'selected':'')+'>'+tbEsc(E.short)+' ('+E.id+')</option>'
+  ).join('');
+  const logoPreview = c.logoUrl
+    ? '<img class="is-logo-img" src="'+c.logoUrl+'" alt="Logo preview"><span class="tb-muted">'+tbEsc(c.logoName||'Uploaded logo')+'</span>'
+    : '<div class="is-logo" style="background:'+tbEsc(c.accent)+'">'+tbEsc((c.logoText||'A').slice(0,1).toUpperCase())+'</div><span class="tb-muted">Initials fallback · PNG, JPG, WebP or SVG · max 350 KB</span>';
+  const logoActions = locked ? '' : (
+    '<button type="button" class="btn btn-sm" data-act="tbLogoPick">'+(c.logoUrl?'Replace logo':'Upload logo')+'</button>' +
+    (c.logoUrl ? tbButton('Remove logo','remove-logo','btn btn-sm') : '')
+  );
+  const toggles = [['showConsultant','Show consultant name'],['showPO','Show purchase order reference'],['showServicePeriod','Show service period'],['showTax','Show tax breakdown'],['showSignature','Show authorized signature']]
+    .map(([k,label]) => '<label class="is-toggle"><span>'+label+'</span><input type="checkbox" data-tbconfig="'+k+'" '+(c[k]?'checked':'')+'></label>').join('');
+  return ''+
+    '<div class="is-editor-head"><div><div class="eyebrow">Template editor / '+tbEsc(t.name)+'</div>'+
+    '<h2 class="card-title">Customize invoice template</h2>'+
+    '<p class="card-sub">Edit the invoice using familiar form controls and see the document preview update. No drag-and-drop canvas.</p></div>'+
+    '<div class="tb-toolbar">'+tbButton('Cancel','cancel-edit','btn btn-sm')+tbButton('Refresh preview','refresh-preview','btn btn-sm')+tbButton('Save template changes','save-config','btn btn-primary')+'</div></div>'+
+    (locked ? '<div class="tb-notice tb-danger" style="margin-bottom:12px">Template customization access is disabled for HR. You can still preview and use approved templates if invoice creation and template selection are permitted.</div>' : '')+
+    '<div class="is-workspace"><section class="is-form-panel">'+
+    '<div class="is-section-title"><span>01</span><div><strong>Template identity</strong><small>Name, branding and invoice heading</small></div></div>'+
+    '<div class="is-form-grid">'+
+      tbField('Template name','cfg-name',t.name)+
+      tbField('Invoice heading','cfg-label',c.invoiceLabel)+
+      tbField('Company / entity name','cfg-company',c.companyName)+
+      tbField('Company address','cfg-address',c.companyAddress||'')+
+      tbField('Logo text / initials','cfg-logo',c.logoText)+
+      tbField('Billing email','cfg-email',c.companyEmail,'email')+
+      tbField('Contact phone','cfg-phone',c.companyPhone)+
+      '<div class="tb-field is-span-2"><label>Company logo</label><div class="is-logo-upload"><div class="preview-row">'+logoPreview+'</div>'+
+      '<div class="tb-toolbar">'+logoActions+'<input type="file" id="tb-logo-file" hidden accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml"></div>'+
+      '<div id="tb-logo-err" class="err" hidden></div></div></div>'+
+      '<div class="tb-field"><label for="tb-cfg-accent">Brand accent colour</label><div class="is-color-row"><input id="tb-cfg-accent" data-tbconfig="accent" type="color" value="'+tbEsc(c.accent)+'"><span>Used on the live invoice band and headings</span></div></div>'+
+      tbField('Invoice number prefix','cfg-prefix',c.invoicePrefix)+
+      tbField('Linked entity','cfg-entity',t.entityKey||'','select',entityOpts)+
+    '</div>'+
+    '<div class="is-section-title"><span>02</span><div><strong>Invoice content</strong><small>Choose the business details shown</small></div></div>'+
+    '<div class="is-toggle-list">'+toggles+'</div>'+
+    '<div class="is-section-title"><span>03</span><div><strong>Payment &amp; footer</strong><small>Terms and notes displayed at the bottom</small></div></div>'+
+    '<div class="is-form-grid">'+
+      tbField('Payment terms','cfg-terms',c.paymentTerms)+
+      tbField('Currency','cfg-currency',c.currency,'select',tbSelectOptions(['USD','INR','GBP','EUR','CAD','AUD'],c.currency))+
+      '<div class="tb-field is-span-2"><label for="tb-cfg-payinst">Payment instructions</label><textarea id="tb-cfg-payinst" data-tbconfig="paymentInstructions">'+tbEsc(c.paymentInstructions||'')+'</textarea></div>'+
+      '<div class="tb-field is-span-2"><label for="tb-cfg-notes">Invoice notes</label><textarea id="tb-cfg-notes" data-tbconfig="notes">'+tbEsc(c.notes)+'</textarea></div>'+
+      '<div class="tb-field is-span-2"><label for="tb-cfg-footer">Footer message</label><textarea id="tb-cfg-footer" data-tbconfig="footer">'+tbEsc(c.footer)+'</textarea></div>'+
+    '</div>'+
+    '<div class="tb-notice">Published branding applies to <b>new</b> invoices via a snapshot at generation. Previously issued invoices keep the version they were created with.</div>'+
+    '</section><section class="is-preview-panel">'+
+    '<div class="is-preview-top"><div><strong>Live document preview</strong><small>A4 · Portrait · Sample staffing invoice</small></div><span class="tb-status">'+tbEsc(t.status)+'</span></div>'+
+    '<div class="is-preview-scroll"><div id="is-preview-document">'+tbPreview(t)+'</div></div>'+
+    '<div class="is-preview-actions"><span class="tb-muted">Preview only · no invoice is sent</span>'+tbButton('Publish version','publish','btn btn-primary btn-sm')+'</div>'+
+    '</section></div>';
+}
+
+ if(TB.tab==='designer') { body=tbDesignerBody(t, locked); }
  if(TB.tab==='assign') body=`<div><h2 class="card-title">Assignment & publishing</h2><p class="card-sub">Choose where this template is available and publish a version snapshot.</p><div class="tb-grid" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:16px"><section class="tb-card"><h3>Assignment rules</h3>${tbField('Entity default','as-entity',TB.assignment.entity)}${tbField('Client-specific override','as-client',TB.assignment.client)}${tbField('Placement-specific override','as-placement',TB.assignment.placement)}${tbField('Template to assign','as-template',t.name)}${tbButton('Save assignment','save-assignment','btn btn-primary')}<p style="margin-top:10px">Priority: placement-specific → client-specific → entity default.</p></section><section class="tb-card"><h3>Publish template</h3><p>Publishing stores the current design as a new version. Existing issued invoices remain tied to the version used when they were created.</p>${tbField('Template name','pub-name',t.name)}<div style="margin-top:14px">${tbButton('Publish new version','publish','btn btn-primary')}</div><div class="tb-notice" style="margin-top:14px">Publishing here is a local prototype action only. It does not deploy a template to a server.</div></section></div></div>`;
  if(TB.tab==='versions') body=`<div class="row" style="justify-content:space-between"><div><h2 class="card-title">Version history</h2><p class="card-sub">Published snapshots for ${tbEsc(t.name)}.</p></div>${tbButton('Publish current as new version','publish')}</div><section class="card" style="margin-top:16px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Version</th><th>Template</th><th>Status</th><th>Saved</th><th>Notes</th><th></th></tr></thead><tbody>${(TB.history.filter(h=>h.templateId===t.id).length?TB.history.filter(h=>h.templateId===t.id):[{version:t.version,templateId:t.id,name:t.name,status:t.status,date:'Initial sample version',notes:'Starting version'}]).map(h=>`<tr><td><strong>v${h.version}</strong></td><td>${tbEsc(h.name)}</td><td>${tbEsc(h.status||'Published')}</td><td>${tbEsc(h.date)}</td><td>${tbEsc(h.notes||'Snapshot saved')}</td><td><div class="actions">${tbButton('Restore as new version','restore:'+h.version,'btn btn-xs')}</div></td></tr>`).join('')}</tbody></table></div><div class="card-foot tb-muted">Restoring creates a new version; it never rewrites the version attached to previously issued invoices.</div></section>`;
  if(TB.tab==='permissions') body=`<div><h2 class="card-title">Roles & permissions</h2><p class="card-sub">Separate template editing from invoice creation, sending and payment tracking.</p><div class="tb-grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:16px"><section class="tb-card"><h3>Preview as role</h3><p>Switch the simulated role to validate access. This is not connected to real user accounts.</p>${tbField('Current role','role',TB.role,'select',tbSelectOptions(['Super Admin','HR'],TB.role))}<div class="tb-notice" style="margin-top:10px">${TB.role==='Super Admin'?'Super Admin can manage templates and permissions in this prototype.':'HR access is controlled by the toggles below.'}</div></section><section class="tb-card"><h3>HR permission controls</h3>${[['customize','Create / customize templates'],['create','Create invoices'],['select','Select approved templates'],['send','Send invoices manually'],['payments','Record / update payments']].map(([k,l])=>`<div class="tb-perm-row"><span>${l}</span><input class="tb-switch" type="checkbox" data-tbperm="${k}" ${TB.perms[k]?'checked':''} ${TB.role!=='Super Admin'?'disabled':''} aria-label="${l}"></div>`).join('')}${TB.role==='Super Admin'?tbButton('Save permissions','save-permissions','btn btn-primary'):''}<p style="margin-top:12px">Only Super Admin can change these controls. When HR lacks customization access, the editor is read-only/blocked while permitted invoice creation remains available.</p></section></div><section class="tb-card" style="margin-top:16px"><h3>Permission outcome</h3><ul class="small" style="padding-left:20px;line-height:1.9"><li>${TB.perms.customize?'HR may customize templates when authorized.':'HR cannot create, edit, rename, archive or publish templates.'}</li><li>${TB.perms.create?'HR may create invoices.':'HR cannot create invoices.'}</li><li>${TB.perms.select?'HR may select published templates assigned to their entity/client/placement.':'HR cannot change template selection.'}</li><li>${TB.perms.send?'Manual invoice sending permission is enabled.':'Manual invoice sending is restricted.'}</li><li>${TB.perms.payments?'Manual payment recording permission is enabled.':'Manual payment recording is restricted.'}</li></ul></section></div>`;
@@ -3512,7 +3744,7 @@ function renderOverlay(){
       <div class="modal-foot"><span class="grow"></span>${btn('Cancel',{act:'confirmNo',id:'cf-cancel'})}${btn(cf.ok,{act:'confirmYes',cls:cf.tone==='danger'?'btn-danger-solid':'btn-primary',id:'cf-ok'})}</div></div></div>` : '';
   document.body.style.overflow = (d||m||cf) ? 'hidden' : ''; document.body.classList.toggle('has-drawer', !!d);
 }
-const MODAL_SIZE = { audit:'xl', email:'xl', onboard:'lg', notes:'xl', preview:'lg', rule:'', payment:'', payout:'', override:'', reminder:'lg', employer:'', approval:'', progress:'lg', vdview:'lg' };
+const MODAL_SIZE = { audit:'xl', email:'xl', onboard:'lg', notes:'xl', preview:'lg', rule:'', payment:'', payout:'', override:'', reminder:'lg', employer:'', approval:'', progress:'lg', vdview:'lg', editinv:'lg' };
 const head = (title, ctx, extra='') => `<div class="modal-head"><div class="grow"><h2 id="md-title">${title}</h2>${ctx?`<div class="ctx">${ctx}</div>`:''}</div>${extra}<button type="button" class="kebab" data-act="closeModal" aria-label="Close dialog">${ic('x',18,2)}</button></div>`;
 const dhead = (title, ctx, extra='') => `<div class="drawer-head"><div class="grow col gap4"><h2 id="dr-title" style="font-size:18px;font-weight:600">${title}</h2>${ctx?`<div class="small muted">${ctx}</div>`:''}${extra}</div><button type="button" class="kebab" data-act="closeDrawer" aria-label="Close panel">${ic('x',18,2)}</button></div>`;
 
@@ -3547,7 +3779,7 @@ function dInvoice(d){
           <div class="k-tr-txt"><p class="k-tr-t">${esc(t)}${dt?` <span class="xs muted" style="font-weight:400">· ${fmtD(dt)}</span>`:''}</p><p class="k-tr-d">${esc(sub)}</p></div></li>`).join('')}</ol>
         <div class="k-tr-foot"><button type="button" class="k-copy" data-act="copyRef" data-a="${esc(invNo(i))}" aria-label="Copy invoice number ${esc(invNo(i))}"><span>${esc(invNo(i))}</span><span id="copy-ic" style="display:flex;opacity:.6">${ic('file',12,2)}</span></button><span class="faint">Due ${fmtD(i.due)} · ${esc(invTerms(i).text)}${invTerms(i).source==='placement'?' (placement override)':''}</span></div>
       </section>`; })()}
-    ${kv([['Hours × rate',`${hrs(i.hours)} × ${money(i.rate)}`],['Invoice date',fmtD(i.invDate)],['PO number',i.po?esc(i.po):(c.po==='required'?'<span class="diff">Missing</span>':'—')],['Placement',`<a data-act="openPlacement" data-a="${p.id}">${esc(p.id)}</a>`],['Template',esc(ENTITIES[i.entity].template)+(i.override?' <span class="tag-assume">Overridden</span>':'')]],'')}
+    ${kv([['Hours × rate',`${hrs(i.hours)} × ${money(i.rate)}`],['Invoice date',fmtD(i.invDate)],['PO number',i.po?esc(i.po):(c.po==='required'?'<span class="diff">Missing</span>':'—')],['Placement',`<a data-act="openPlacement" data-a="${p.id}">${esc(p.id)}</a>`],['Template',(()=>{ const snap=invTemplateSnap(i); return esc((snap.templateName||ENTITIES[i.entity].template)+(snap.version?(' · v'+snap.version):''))+(i.override?' <span class="tag-assume">Overridden</span>':'')+' <span class="xs muted">(snapshot)</span>'; })()]],'')}
     <div class="col gap12"><div class="row"><h3 class="section-t grow">${ic('inn',16)}Incoming — client payments</h3>${i.status==='sent'&&balance(i)>0?btn('Record payment',{act:'openPayment',a:i.id,cls:'btn-xs'}):''}</div>
       ${i.payments.length?`<div class="tbl-wrap" style="border:1px solid var(--border);border-radius:10px"><table class="tbl compact"><thead><tr><th>Received date</th><th class="num">Amount</th><th>Payment method</th><th>Reference number</th><th>Note</th></tr></thead><tbody>${i.payments.map(x=>`<tr class="compact"><td class="small">${fmtD(x.date)}</td><td class="num tnum medium">${money(x.amount)}</td><td class="small">${esc(x.method)}</td><td class="small mono">${esc(x.ref||'—')}</td><td class="xs">${x.reason?`<b>Partial:</b> ${esc(x.reason)}`:esc(x.note||'—')}</td></tr>`).join('')}</tbody></table></div>`:`<p class="small muted" style="margin:0">${i.status==='sent'?'No payments recorded yet.':'Payment tracking starts when the invoice is sent.'}</p>`}
     </div>
@@ -3819,18 +4051,22 @@ function mEmail(m){
   const toErr = f.tried && !rc.to.length, badErr = f.tried && bad.length;
   const sending = f.phase==='sending';
   const canRemind = i.status==='sent' && balance(i)>0;
-  const remindTip = i.status!=='sent' ? 'Available after the invoice is sent' : balance(i)<=0 ? 'Not available for fully paid invoices' : '';
-  if(f.type==='reminder' && !canRemind){ f.type = 'invoice'; Object.assign(f, emailDefaults(i, 'invoice')); }
+  const remindBlocked = f.type==='reminder' && !canRemind;
+  const remindBlockMsg = i.status!=='sent'
+    ? 'Payment reminders can be sent only after this invoice has been emailed to the client (status Sent) and still has an open balance.'
+    : 'This invoice is fully paid, so a payment reminder cannot be sent.';
   const typeHelp = f.type==='reminder'
     ? 'Uses the outstanding balance and reminder wording. Recipients follow Reminder settings when first opened as a reminder.'
-    : (canRemind ? 'Send or resend the invoice with the standard delivery message and timesheet proof pages.' : 'Payment Reminder becomes available after this invoice is sent and still has an open balance.');
+    : 'Send or resend the invoice with the standard delivery message and timesheet proof pages.';
   return `${head('Compose invoice email', `${esc(no)} · ${esc(c.name)} · ${money(f.type==='reminder'?balance(i):invTotal(i))}`)}
   <div class="modal-body" id="email-body" data-keep-scroll>
     ${f.phase==='failed'?alertBox('danger','xCircle',`<b>Delivery failed (simulated).</b><span>The recipient server rejected the message (SMTP 550: mailbox unavailable). The invoice status has not changed. Check the recipients and try again.</span><div class="row">${btn('Retry send',{act:'sendEmail',cls:'btn-sm btn-primary',icon:'refresh'})}</div>`):''}
-    ${alertBox('success','shield',`<span><b>Ready to send.</b> ${esc(no)} is ${WF[i.status][0].toLowerCase()}${i.status==='sent'?` on ${fmtD(i.dates.sent)}`:''}. Recipient, sender and attachment are prefilled from the client and template settings.</span>`)}
+    ${remindBlocked
+      ? alertBox('warning','alertCircle',`<span><b>Reminder not sendable yet.</b> ${esc(remindBlockMsg)} Switch back to <b>Standard Invoice</b> to send this invoice first, or open a sent unpaid invoice to send a reminder.</span>`)
+      : alertBox('success','shield',`<span><b>Ready to send.</b> ${esc(no)} is ${WF[i.status][0].toLowerCase()}${i.status==='sent'?` on ${fmtD(i.dates.sent)}`:''}. Recipient, sender and attachment are prefilled from the client and template settings.</span>`)}
     <div class="grid" style="grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px">
       <div class="col gap16">
-        <div class="field"><span class="lbl-txt">Email type</span>${seg('Email type','ui.modal.f.type',[{v:'invoice',l:'Standard Invoice'},{v:'reminder',l:'Payment Reminder',disabled:!canRemind,tip:remindTip}],f.type)}<span class="help">${esc(typeHelp)}</span></div>
+        <div class="field"><span class="lbl-txt">Email type</span>${seg('Email type','ui.modal.f.type',[{v:'invoice',l:'Standard Invoice'},{v:'reminder',l:'Payment Reminder'}],f.type)}<span class="help">${esc(typeHelp)}</span></div>
         ${field('From (sending entity)', sel('em-from','ui.modal.f.from',f.from,Object.values(ENTITIES).map(x=>[x.id,`${x.short} Billing <${x.from}>`])), { for:'em-from', req:true, help: f.from!==i.entity?`<span style="color:var(--warning)">Differs from the invoice template (${ENTITIES[i.entity].short}).</span>`:'Matches the invoice template and logo' })}
         <div class="field"><span class="lbl-txt">To <span class="req">*</span></span>
           <div class="col" style="gap:6px;border:1px solid ${toErr?'var(--danger-solid)':'var(--border-2)'};border-radius:8px;padding:8px 10px">${recips.map(r=>`<label class="check small"><input type="checkbox" data-model="ui.modal.f.to.${r.email.replace(/\./g,'·')}" data-live="change" ${f.to[r.email]?'checked':''}><span class="col"><span>${esc(r.email)}</span><span class="xs muted">${r.name?esc(r.name)+' · ':''}${esc(r.label)}${r.primary?' · primary':r.role?' · default '+r.role.toUpperCase():''}</span></span></label>`).join('')}</div>
@@ -3842,20 +4078,20 @@ function mEmail(m){
         ${recipientSummary(rc)}
         ${field('Subject', inp('em-sub','ui.modal.f.subject',f.subject,{live:'change'}), { for:'em-sub', req:true })}
         ${field('Message', ta('em-msg','ui.modal.f.msg',f.msg,{rows:6,live:'change'}), { for:'em-msg' })}
-        <div class="file-row"><span class="file-ic" style="background:var(--danger-bg);color:var(--danger)">PDF</span><span class="col grow"><span class="small medium">${esc(no.replace(/\//g,'-'))}.pdf</span><span class="xs muted">Invoice + ${f.type==='reminder'?'payment summary':'2 timesheet proof pages'} · ~420 KB · compiled on send (simulated) · limit 25 MB</span></span>${btn('Preview',{act:'openPreview',a:i.id,cls:'btn-xs btn-ghost',icon:'eye'})}</div>
+        <div class="file-row"><span class="file-ic" style="background:var(--danger-bg);color:var(--danger)">PDF</span><span class="col grow"><span class="small medium">${esc(no.replace(/\//g,'-'))}.pdf</span><span class="xs muted">Invoice + ${f.type==='reminder'?'payment summary':'2 timesheet proof pages'} · ~420 KB · compiled on send (simulated) · limit 25 MB (enforced)</span></span>${btn('Preview',{act:'openPreview',a:i.id,cls:'btn-xs btn-ghost',icon:'eye'})}</div>
         <span class="xs muted row" style="gap:6px">${ic('clock',13)}${esc(reminderSummaryText())} <a data-act="openReminderSettings">Reminder settings</a> ${assume(9,'Reminder rules')}</span>
       </div>
       <div class="col gap4"><span class="xs muted">Preview — what the client receives</span>
         <div class="box" style="background:#FBFBFC;padding:0;overflow:hidden">
           <div style="padding:10px 14px;border-bottom:1px solid var(--border);font-size:12.5px" class="col gap4"><span><span class="muted">From:</span> <b>${esc(E.short)} Billing</b> &lt;${esc(E.from)}&gt;</span><span><span class="muted">To:</span> ${esc(rc.to.join(', ')||'—')}</span>${rc.cc.length?`<span><span class="muted">CC:</span> ${esc(rc.cc.join(', '))}</span>`:''}<span><span class="muted">Subject:</span> ${esc(f.subject)}</span></div>
           <div style="padding:18px;background:#fff;margin:12px;border-radius:8px;border:1px solid var(--border)">
-            <div class="doc-logo ${f.from}" style="margin-bottom:14px"><span class="lm" style="width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;background:${f.from==='TS'?'#C2570C':'var(--primary)'}">${E.mark}</span><span style="font-weight:700">${esc(E.name)}</span></div>
+            ${(()=>{ const snap=invTemplateSnap(Object.assign({},i,{entity:f.from})); const cfg=snap.config||{}; const accent=cfg.accent||(f.from==='TS'?'#C2570C':'#1677d2'); const mark=cfg.logoUrl?`<img class="lm-img" src="${cfg.logoUrl}" alt="" style="width:26px;height:26px">`:`<span class="lm" style="width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;background:${esc(accent)}">${esc(cfg.logoText||E.mark)}</span>`; return `<div class="doc-logo" style="margin-bottom:14px">${mark}<span style="font-weight:700">${esc(cfg.companyName||E.name)}</span></div>`; })()}
             <div style="text-align:center;padding:14px;border-radius:8px;background:var(--primary-soft);margin-bottom:14px"><div class="xs muted" style="letter-spacing:.06em;text-transform:uppercase">${f.type==='reminder'?'Balance due':'Amount due'} ${fmtD(i.due)}</div><div style="font-size:24px;font-weight:700" class="tnum">${money(f.type==='reminder'?balance(i):invTotal(i))}</div><div class="xs muted">Invoice ${esc(no)}</div></div>
             <div style="white-space:pre-wrap;font-size:13px;color:var(--text-2)">${esc(f.msg)}</div>
           </div></div></div>
     </div>
   </div>
-  <div class="modal-foot"><span class="xs muted">Simulated — no email leaves this browser.</span><span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn(sending?'Sending…':f.type==='reminder'?'Send reminder':i.status==='sent'?'Resend invoice':'Send invoice',{act:'sendEmail',cls:'btn-primary',icon:'send',disabled:sending})}</div>`;
+  <div class="modal-foot"><span class="xs muted">Simulated — no email leaves this browser.</span><span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn(sending?'Sending…':f.type==='reminder'?'Send reminder':i.status==='sent'?'Resend invoice':'Send invoice',{act:'sendEmail',cls:'btn-primary',icon:'send',disabled:sending||remindBlocked,title:remindBlocked?remindBlockMsg:''})}</div>`;
 }
 
 /* 10.7 Record payment (Screen 11) — incoming client payment */
@@ -4010,7 +4246,7 @@ function mOnboard(m){
 function mPreview(m){
   const i = iv(m.id), p = pl(i.placement);
   return `${head('Invoice preview', esc(invNo(i))+' · simulated PDF with timesheet proof')}
-  <div class="modal-body" style="background:var(--surface-2)"><div class="print-area">${invoiceDoc({ number:invNo(i), entity:i.entity, client:cl(i.client), consultant:consOf(p).name, per:pe(i.period), invDate:i.invDate, due:i.due, po:i.po, hours:i.hours, rate:i.rate, tax:i.tax, adj:i.adj, adjNote:i.adjNote, total:invTotal(i), termsText:invTerms(i).text })}</div>
+  <div class="modal-body" style="background:var(--surface-2)"><div class="print-area">${invoiceDoc({ number:invNo(i), entity:i.entity, client:cl(i.client), consultant:consOf(p).name, per:pe(i.period), invDate:i.invDate, due:i.due, po:i.po, hours:i.hours, rate:i.rate, tax:i.tax, adj:i.adj, adjNote:i.adjNote, total:invTotal(i), termsText:invTerms(i).text, templateSnap:invTemplateSnap(i), invoice:i })}</div>
     <div class="row wrap">${[1,2].map(n=>`<div class="box" style="flex:1 1 200px;height:120px;display:grid;place-items:center;text-align:center"><span class="col" style="align-items:center;gap:6px"><span class="faint">${ic('timesheet',22)}</span><span class="xs muted">Timesheet proof page ${n}<br>${esc(consOf(p).name.split(' ')[0])}_week${n}.png</span></span></div>`).join('')}</div></div>
   <div class="modal-foot"><span class="xs muted">Preview only. The PDF is compiled when the invoice is sent (simulated).</span><span class="grow"></span>${btn('Close',{act:'closeModal',cls:'btn-primary'})}</div>`;
 }
@@ -4253,7 +4489,31 @@ function mVdView(m){
   </div>
   <div class="modal-foot"><span class="grow"></span>${btn('Close',{act:'closeModal',cls:'btn-primary'})}</div>`;
 }
-const MODALS = { audit:mAudit, email:mEmail, payment:mPayment, payout:mPayout, override:mOverride, onboard:mOnboard, preview:mPreview, rule:mRule, notes:mNotes, reminder:mReminder, employer:mEmployer, approval:mApproval, progress:mProgress, vdview:mVdView };
+function mEditInv(m){
+  const i = iv(m.id); if(!i) return '';
+  const f = m.f, c = cl(i.client), p = pl(i.placement), t = f.tried;
+  const poReq = c.po==='required', poErr = t && poReq && !(f.po||'').trim();
+  const adjErr = t && +f.adj && !(f.adjNote||'').trim();
+  const hoursErr = t && !(+f.hours>=0);
+  const rateErr = t && !(+f.rate>=0);
+  const total = r2((+f.hours||0)*(+f.rate||0) + (+f.tax||0) + (+f.adj||0));
+  return `${head('Edit invoice', esc(invNo(i))+' · '+esc(c.name)+' · '+WF[i.status][0])}
+  <div class="modal-body">
+    ${formLegend()}
+    ${alertBox('info','edit','<span>Editable while <b>Draft</b>, <b>Awaiting verification</b>, or <b>Returned</b>. Template branding stays on the invoice snapshot; use Template Builder to change future invoices.</span>')}
+    <div class="form-grid">
+      ${field('Billable hours', inp('ei-h','ui.modal.f.hours',f.hours,{type:'number',step:'0.25',min:0,live:'change',err:hoursErr}), { for:'ei-h', req:true, err:hoursErr?'Enter hours.':'', help:'Timesheet hours on file: '+hrs(i.tsHours) })}
+      ${field('Bill rate ($/hr)', inp('ei-r','ui.modal.f.rate',f.rate,{type:'number',step:'0.01',min:0,live:'change',err:rateErr}), { for:'ei-r', req:true, err:rateErr?'Enter a rate.':'', help:'Placement bill rate: '+(p.bill!=null?money(p.bill)+'/hr':'missing') })}
+      ${field('PO number', inp('ei-po','ui.modal.f.po',f.po,{err:poErr,live:'change'}), { for:'ei-po', req:poReq, err:poErr?'This client requires a PO number.':'' })}
+      ${field('Tax ($)', inp('ei-tax','ui.modal.f.tax',f.tax,{type:'number',step:'0.01',live:'change',attrs:'data-num'}), { for:'ei-tax' })}
+      ${field('Adjustment ($)', inp('ei-adj','ui.modal.f.adj',f.adj,{type:'number',step:'0.01',live:'change',attrs:'data-num'}), { for:'ei-adj', help:'Negative for credits' })}
+      ${+f.adj?field('Adjustment reason', inp('ei-adjn','ui.modal.f.adjNote',f.adjNote,{err:adjErr,live:'change'}), { for:'ei-adjn', req:true, err:adjErr?'Explain the adjustment.':'' }):''}
+    </div>
+    <div class="box soft"><div class="sumline total"><span>Calculated total</span><span class="tnum">${money(total)}</span></div></div>
+  </div>
+  <div class="modal-foot"><span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn('Save changes',{act:'saveEditInvoice',cls:'btn-primary',icon:'check'})}</div>`;
+}
+const MODALS = { audit:mAudit, email:mEmail, payment:mPayment, payout:mPayout, override:mOverride, onboard:mOnboard, preview:mPreview, rule:mRule, notes:mNotes, reminder:mReminder, employer:mEmployer, approval:mApproval, progress:mProgress, vdview:mVdView, editinv:mEditInv };
 
 /* ---------- 11. Rendering, routing, feedback ---------- */
 let HASH = (()=>{ try{ return location.hash || '#/overview'; }catch(e){ return '#/overview'; } })();
@@ -4485,9 +4745,9 @@ ACT.openClient = id => { const c = id==='new' ? { name:'', address:'', prefix:''
 ACT.openConsultant = id => { const c = co(id); openDrawer({ type:'consultant', id, f:{ name:c.name, email:c.email, phone:c.phone, vendor:c.vendor } }); };
 ACT.openPlacement = id => { if(!id) return; const p = pl(id); openDrawer({ type:'placement', id, f:{ ...p, title:p.title, start:p.start, end:p.end, bill:p.bill||'', ot:p.ot||'', pay:p.pay||'', entity:p.entity||'TS', tsFormat:p.tsFormat||'', termsOn:!!p.termsOverride, termsDays:p.termsOverride?String(p.termsOverride):'' } }); };
 ACT.openAudit = id => openModal({ type:'audit', id, f:{ remark:'', hours:null, po:'' } });
-ACT.openEmail = (id, type) => { const i = iv(id); const t = type==='reminder' && i.status==='sent' && balance(i)>0 ? 'reminder' : 'invoice';
+ACT.openEmail = (id, type) => { const i = iv(id); if(!canPerm('send')){ toast('Sending invoices is disabled for this role.','warning'); return; } const t = type==='reminder' && i.status==='sent' && balance(i)>0 ? 'reminder' : 'invoice';
   openModal({ type:'email', id, f:Object.assign({ type:t, from:i.entity, to:{}, extra:'', cc:'', bcc:'accounts@'+ENTITIES[i.entity].from.split('@')[1], phase:'form', failedOnce:false, tried:false }, emailDefaults(i,t), emailAddrDefaults(i,t)) }); };
-ACT.openPayment = id => { const i = iv(id); if(i.status!=='sent'){ toast('Payments can be recorded after the invoice is sent.','info'); return; } openModal({ type:'payment', id, f:{ amount:balance(i).toFixed(2), date:TODAY, method:'ACH transfer', ref:'', note:'', reason:'', reasonText:'', tried:false } }); };
+ACT.openPayment = id => { if(!canPerm('payments')){ toast('Recording payments is disabled for this role.','warning'); return; } const i = iv(id); if(i.status!=='sent'){ toast('Payments can be recorded after the invoice is sent.','info'); return; } openModal({ type:'payment', id, f:{ amount:balance(i).toFixed(2), date:TODAY, method:'ACH transfer', ref:'', note:'', reason:'', reasonText:'', tried:false } }); };
 ACT.openPayout = id => { const i = iv(id), p = payoutInfo(i); const left = p.payMissing ? '' : (p.remaining>0 ? p.remaining : p.expected).toFixed(2); openModal({ type:'payout', id, f:{ amount:left, date:TODAY, method:'ACH transfer', ref:'', confirm:p.contactable, lateReason:i.lateTsReason||'', tried:false } }); };
 ACT.openOverride = id => { const i = iv(id); openModal({ type:'override', id, f:{ entity:i.entity==='TS'?'AP':'TS', reason:'', tried:false } }); };
 ACT.openOnboard = () => openModal({ type:'onboard', f:{ termsOn:false, termsDays:'', name:'', email:'', phone:'', vendor:'V0', vOtherName:'', vOtherEmail:'', client:'', title:'', start:'', end:'', bill:'', ot:'', pay:'', placementType:'recurring', workLocation:'', scheduledStart:'', scheduledEnd:'', billRateUnit:'hourly', payRateUnit:'hourly', currency:'USD', rateEffectiveDate:'', perDiemAmount:'', perDiemType:'', overhead:'', invoiceFrequency:'', timesheetCycle:'', billingStartDate:'', poNumber:'', poExpiryDate:'', taxTerms:'', rateApprovalStatus:'pending', timesheetApprovalRequired:'yes', overtimeHolidayRules:'', reimbursableExpenseRules:'', clientInvoiceInstructions:'', contractReference:'', entity:'TS', tsFormat:'', tsOther:'', tried:false } });
@@ -4574,17 +4834,22 @@ ACT.confirmHours = plId => {
 };
 ACT.unconfirm = plId => { delete S.ui.batch.confirmed[plId]; render(); };
 ACT.generate = mode => {
+  if(!canPerm('create')){ toast('Invoice creation is disabled for this role. Ask Super Admin to enable it.','warning'); return; }
+  if(!canPerm('select')){ /* selection locked — force placement defaults */ Object.keys(S.ui.batch.tmpl||{}).forEach(k=>{ const p=pl(k); if(p) S.ui.batch.tmpl[k]=p.entity; }); }
   const b = S.ui.batch, pls = selPls(); S.ui.form.tryGenerate = true;
   const prepared = pls.map(p=>({ p, d:draftFor(p), st:reviewStats(p.id) }));
   if(prepared.some(({p})=>!(+p.pay>0))){ toast(PAY_ERR,'danger'); render(); return; }
   if(prepared.some(({d})=> (d.client.po==='required' && !d.po) || (+d.adj && !d.adjNote))){ toast('Fix the highlighted fields before generating.','danger'); render(); return; }
   const bId = 'B-'+TODAY.slice(5).replace('-','')+'-'+pad(S.data.batches.length+1,2), ids = [];
   prepared.forEach(({p,d,st}) => {
+    const snap = tbSnapForEntity(d.entity);
     const i = { id:uid('I'), client:d.client.id, placement:p.id, period:b.period, seq:d.seq, hours:d.hours, tsHours:d.hours, rate:p.bill, tax:+d.tax||0, adj:+d.adj||0, adjNote:d.adjNote||'', po:d.po||'',
       status: mode==='draft' ? 'draft' : 'awaiting', entity:d.entity, invDate:d.invDate, due:d.due, terms:d.terms.text, termsDays:d.terms.days, termsSource:d.terms.source, approval:null, lateTsReason:'',
       dates:{ ts:(S.data.timesheets[p.id+'|'+b.period]||{}).received || TODAY, gen:TODAY }, payments:[], payout:null, emails:[], edits:st.edits, editNote:(b.editNote||{})[p.id]||'', correction:null,
+      templateSnap:snap, templateId:snap.templateId, templateVersion:snap.version,
       override: d.entity!==p.entity ? { from:p.entity, to:d.entity, reason:'Template changed at batch creation', date:TODAY } : null, log:[] };
     log(i, `Generated from batch ${bId} (${plural((b.files[p.id]||[]).length,'file')}, ${hrs(d.hours)} confirmed by HR)`);
+    if(snap.templateName) log(i, `Template snapshot: ${snap.templateName} v${snap.version} (edits to the live template will not change this invoice)`);
     if(st.edits) log(i, `${plural(st.edits,'timesheet row')} edited during review — ${i.editNote}`);
     if(d.terms.source==='placement') log(i, `Payment terms ${d.terms.text} taken from the placement override (client default is ${termsText(d.client)})`);
     if(mode!=='draft') log(i, 'Submitted for verification');
@@ -4624,8 +4889,10 @@ ACT.resubmit = id => { const i = iv(id); if(checks(i).blocking) return; i.status
 /* Sending */
 ACT.sendEmail = () => {
   const m = S.ui.modal, f = m.f, i = iv(m.id);
+  if(!canPerm('send')){ toast('Sending invoices is disabled for this role.','warning'); return; }
+  const attachBytes = 420 * 1024; /* simulated compiled PDF */
+  if(attachBytes > EMAIL_ATTACH_MAX){ toast('Attachment exceeds the 25 MB limit.','danger'); return; }
   if(f.type==='reminder' && (i.status!=='sent' || balance(i)<=0)){
-    f.type = 'invoice'; Object.assign(f, emailDefaults(i, 'invoice'));
     toast(i.status!=='sent' ? 'Payment reminders are available after the invoice is sent.' : 'Payment reminders are not available for fully paid invoices.','danger');
     render(); return;
   }
@@ -4652,6 +4919,7 @@ ACT.bulkSend = () => {
   ACT.bulkSendNow(ids);
 };
 ACT.bulkSendNow = ids => {
+  if(!canPerm('send')){ toast('Sending invoices is disabled for this role.','warning'); return; }
   ids = ids.filter(id=>iv(id) && iv(id).status==='verified'); if(!ids.length) return;
   islandTask('bulk', { label:`Sending ${plural(ids.length,'invoice')}`, status:'running', progress:0, action:null });
   { ids.forEach(id=>{ const i = iv(id), c = cl(i.client), to = (c.recipients.find(r=>r.primary)||c.recipients[0]).email; i.emails.push({ date:TODAY, type:'Invoice', to, status:'Sent', from:ENTITIES[i.entity].from }); i.status = 'sent'; i.dates.sent = TODAY; i.approval = { status:'Awaiting Approval', submittedDate:TODAY, clientContact:'', responseDate:'', notes:'', rejectionReason:'' }; log(i, `Invoice sent to ${to} (bulk send)`); });
@@ -4663,6 +4931,7 @@ ACT.bulkSendNow = ids => {
 
 /* Payments */
 ACT.savePayment = () => {
+  if(!canPerm('payments')){ toast('Recording payments is disabled for this role.','warning'); return; }
   const m = S.ui.modal, f = m.f, i = iv(m.id), bal = balance(i), amt = r2(+f.amount);
   f.tried = true;
   const partial = amt>0 && bal-amt>0.004;
@@ -4700,6 +4969,8 @@ ACT.applyOverride = () => {
   if(!(f.reason||'').trim()){ render(); return; }
   confirmBox('Apply template override?', `${esc(invNo(i))} will use the <b>${esc(ENTITIES[f.entity].short)}</b> template and sender.${i.status==='verified'?' It returns to Awaiting verification.':''} This is recorded permanently in the audit log.`, 'Apply override', 'primary', () => {
     i.override = { from:i.entity, to:f.entity, reason:f.reason.trim(), date:TODAY }; log(i, `Template overridden ${ENTITIES[i.entity].short} → ${ENTITIES[f.entity].short}: ${f.reason.trim()}`); i.entity = f.entity;
+    i.templateSnap = tbSnapForEntity(f.entity); i.templateId = i.templateSnap.templateId; i.templateVersion = i.templateSnap.version;
+    log(i, `Template snapshot refreshed to ${i.templateSnap.templateName} v${i.templateSnap.version}`);
     if(i.status==='verified'){ i.status = 'awaiting'; i.dates.ver = null; }
     S.ui.modal = null; toast('Template override applied'+(i.status==='awaiting'?' — invoice needs re-verification':''),'info');
   });
@@ -4896,7 +5167,30 @@ ACT.vdUpload = () => {
     toast('Vendor invoice stored in this browser only (simulated upload)','info'); render();
   }, 160);
 };
-ACT.resetData = () => confirmBox('Reset prototype data?', 'All in-session changes are discarded and the original sample data is restored.', 'Reset data', 'danger', () => { try{ sessionStorage.removeItem(STORE_KEY); }catch(e){} S = freshState(); go('#/overview'); toast('Sample data restored','info'); });
+ACT.tbLogoPick = () => { if(TB.role==='HR'&&!TB.perms.customize){ toast('Template customization access is disabled for HR','warning'); return; } const inp=document.getElementById('tb-logo-file'); if(inp) inp.click(); };
+ACT.openEditInvoice = id => {
+  const i = iv(id); if(!i) return;
+  if(!invEditable(i)){ toast('This invoice is locked. Edit financial fields only while Draft, Awaiting verification, or Returned.','info'); return; }
+  openModal({ type:'editinv', id, f:{ hours:i.hours, rate:i.rate, po:i.po||'', tax:i.tax||0, adj:i.adj||0, adjNote:i.adjNote||'', tried:false } });
+};
+ACT.saveEditInvoice = () => {
+  const m = S.ui.modal, f = m.f, i = iv(m.id); if(!i || !invEditable(i)){ toast('Invoice is no longer editable.','danger'); return; }
+  f.tried = true;
+  const hours = +f.hours, rate = +f.rate, tax = +f.tax||0, adj = +f.adj||0;
+  const c = cl(i.client);
+  const poBad = c.po==='required' && !(f.po||'').trim();
+  const adjBad = !!adj && !(f.adjNote||'').trim();
+  if(!(hours>=0) || !(rate>=0) || poBad || adjBad){ render(); toast('Check the highlighted fields.','danger'); return; }
+  const changes = [];
+  if(+i.hours !== hours){ changes.push(`hours ${i.hours}→${hours}`); i.hours = hours; }
+  if(+i.rate !== rate){ changes.push(`rate ${money(i.rate)}→${money(rate)}`); i.rate = rate; }
+  if((i.po||'') !== (f.po||'').trim()){ changes.push('PO updated'); i.po = (f.po||'').trim(); }
+  if(+i.tax !== tax){ changes.push('tax updated'); i.tax = tax; }
+  if(+i.adj !== adj || (i.adjNote||'') !== (f.adjNote||'').trim()){ changes.push('adjustment updated'); i.adj = adj; i.adjNote = (f.adjNote||'').trim(); }
+  if(changes.length) log(i, 'Invoice edited — '+changes.join(', '));
+  S.ui.modal = null; toast(changes.length ? invNo(i)+' updated' : 'No changes'); render();
+};
+ACT.resetData = () => confirmBox('Reset prototype data?', 'All in-session changes are discarded and the original sample data is restored.', 'Reset data', 'danger', () => { try{ sessionStorage.removeItem(STORE_KEY); sessionStorage.removeItem(TB_STORE_KEY); }catch(e){} S = freshState(); loadTB(); go('#/overview'); toast('Sample data restored','info'); });
 
 
 /* Template builder actions: all data remains local to this prototype. */
@@ -4905,10 +5199,10 @@ ACT.tbAction=(action)=>{
  if(cmd==='tab'){TB.tab=arg;}
  else if(cmd==='select'){TB.selected=arg;TB.selectedEl='';}
  else if(cmd==='designer'){TB.selected=arg;TB.tab='designer';TB.selectedEl='';}
- else if(cmd==='create'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template customization access is disabled for HR','warning');return;}tbCheckpoint();const id='tpl-'+Date.now();TB.templates.push({id,name:'New invoice template',entity:'All entities',status:'Draft',version:1,description:'Custom template',assign:'Unassigned',elements:[{id:'n-'+Date.now(),type:'text',x:48,y:48,w:350,h:42,text:'YOUR COMPANY NAME',size:22,bold:true,color:'#263b50'},{id:'n2-'+Date.now(),type:'text',x:48,y:130,w:500,h:80,text:'Invoice to: {{client_name}}\nInvoice number: {{invoice_number}}',size:13,bold:false,color:'#333333'}]});TB.selected=id;TB.tab='designer';TB.selectedEl='';}
+ else if(cmd==='create'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template customization access is disabled for HR','warning');return;}tbCheckpoint();const id='tpl-'+Date.now();const neu={id,name:'New invoice template',entityKey:null,entity:'Unassigned',status:'Draft',version:1,description:'Custom template',assign:'Unassigned',elements:[{id:'n-'+Date.now(),type:'text',x:48,y:48,w:350,h:42,text:'YOUR COMPANY NAME',size:22,bold:true,color:'#263b50'},{id:'n2-'+Date.now(),type:'text',x:48,y:130,w:500,h:80,text:'Invoice to: {{client_name}}\nInvoice number: {{invoice_number}}',size:13,bold:false,color:'#333333'}]};tbConfig(neu);TB.templates.push(neu);TB.selected=id;TB.tab='designer';TB.selectedEl='';saveTB();}
  else if(cmd==='duplicate'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template customization access is disabled for HR','warning');return;}tbCheckpoint();const copy=JSON.parse(JSON.stringify(t));copy.id='tpl-'+Date.now();copy.name=t.name+' copy';copy.status='Draft';copy.version=1;copy.elements=copy.elements.map(e=>({...e,id:'e-'+Date.now()+'-'+Math.random().toString(36).slice(2,6)}));TB.templates.push(copy);TB.selected=copy.id;TB.tab='designer';}
  else if(cmd==='rename'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template customization access is disabled for HR','warning');return;}const x=TB.templates.find(x=>x.id===arg);const n=prompt('Template name',x?.name||'');if(n&&n.trim())x.name=n.trim();}
- else if(cmd==='archive'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template management access is disabled for HR','warning');return;}const x=TB.templates.find(x=>x.id===arg);if(x){confirmBox('Archive '+x.name+'?','The template can no longer be assigned to new invoices. Invoices already issued keep their version.','Archive template','danger',()=>{x.status='Archived';if(TB.selected===x.id)TB.tab='library';});return;}}
+ else if(cmd==='archive'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template management access is disabled for HR','warning');return;}const x=TB.templates.find(x=>x.id===arg);if(x){confirmBox('Archive '+x.name+'?','The template can no longer be assigned to new invoices. Invoices already issued keep their version.','Archive template','danger',()=>{x.status='Archived';if(TB.selected===x.id)TB.tab='library';saveTB();});return;}}
  else if(cmd==='add'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template customization access is disabled for HR','warning');return;}tbCheckpoint();const type=arg;const id='el-'+Date.now();const defaults={text:{text:'New text',w:240,h:44,size:14},field:{text:'',field:'{{invoice_number}}',w:240,h:36,size:13},table:{text:'Description                 Qty          Rate          Amount\n{{line_items}}',w:690,h:150,size:12},image:{text:'',w:150,h:70,size:12},shape:{text:'',w:180,h:54,size:12}};t.elements.push({id,type,x:60+Math.round(Math.random()*80),y:80+Math.round(Math.random()*120),color:'#333333',bold:false,...defaults[type]});TB.selectedEl=id;}
  else if(cmd==='addtoken'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template customization access is disabled for HR','warning');return;}tbCheckpoint();t.elements.push({id:'el-'+Date.now(),type:'field',x:80,y:180,w:240,h:34,text:'',field:arg,size:13,color:'#333333',bold:false});TB.selectedEl=t.elements.at(-1).id;TB.tab='designer';}
  else if(cmd==='delete-el'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template customization access is disabled for HR','warning');return;}tbCheckpoint();t.elements=t.elements.filter(e=>e.id!==TB.selectedEl);TB.selectedEl='';}
@@ -4917,9 +5211,9 @@ ACT.tbAction=(action)=>{
  else if(cmd==='zoom-out')TB.zoom=Math.max(.45,TB.zoom-.08);
  else if(cmd==='preview'){TB.preview=!TB.preview;toast(TB.preview?'Preview mode enabled':'Returned to editor','info');}
  else if(cmd==='refresh-preview'){const box=document.getElementById('is-preview-document');if(box)box.innerHTML=tbPreview(t);toast('Invoice preview refreshed','info');}
- else if(cmd==='save-config'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template customization access is disabled for HR','warning');return;}const c=tbConfig(t);const get=id=>document.getElementById('tb-'+id);const val=(id,old)=>get(id)?.value??old;t.name=String(val('cfg-name',t.name)).trim()||t.name;c.invoiceLabel=val('cfg-label',c.invoiceLabel);c.companyName=val('cfg-company',c.companyName);c.logoText=val('cfg-logo',c.logoText);c.companyEmail=val('cfg-email',c.companyEmail);c.companyPhone=val('cfg-phone',c.companyPhone);c.invoicePrefix=val('cfg-prefix',c.invoicePrefix);c.paymentTerms=val('cfg-terms',c.paymentTerms);c.currency=val('cfg-currency',c.currency);c.accent=get('cfg-accent')?.value||c.accent;c.notes=get('cfg-notes')?.value??c.notes;c.footer=get('cfg-footer')?.value??c.footer;for(const k of ['showConsultant','showPO','showServicePeriod','showTax','showSignature']){const el=document.querySelector(`[data-tbconfig="${k}"]`);if(el)c[k]=el.checked;}toast('Template settings saved in this prototype','success');}
+ else if(cmd==='save-config'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template customization access is disabled for HR','warning');return;}const c=tbConfig(t);const get=id=>document.getElementById('tb-'+id);const val=(id,old)=>get(id)?.value??old;t.name=String(val('cfg-name',t.name)).trim()||t.name;c.invoiceLabel=val('cfg-label',c.invoiceLabel);c.companyName=val('cfg-company',c.companyName);c.companyAddress=val('cfg-address',c.companyAddress||'');c.logoText=val('cfg-logo',c.logoText);c.companyEmail=val('cfg-email',c.companyEmail);c.companyPhone=val('cfg-phone',c.companyPhone);c.invoicePrefix=val('cfg-prefix',c.invoicePrefix);c.paymentTerms=val('cfg-terms',c.paymentTerms);c.currency=val('cfg-currency',c.currency);c.accent=get('cfg-accent')?.value||c.accent;c.notes=get('cfg-notes')?.value??c.notes;c.footer=get('cfg-footer')?.value??c.footer;c.paymentInstructions=get('cfg-payinst')?.value??c.paymentInstructions;const ek=val('cfg-entity',t.entityKey||'');if(ek && TB.templates.some(x=>x.id!==t.id && x.entityKey===ek && x.status==='Published')){toast('Another published template is already linked to that entity. Archive or unlink it first.','warning');}t.entityKey=ek||null;t.entity=ek?(ENTITIES[ek]?.short+' entity'):(t.entity||'Unassigned');for(const k of ['showConsultant','showPO','showServicePeriod','showTax','showSignature']){const el=document.querySelector(`[data-tbconfig="${k}"]`);if(el)c[k]=el.checked;}saveTB();toast('Template settings saved — live invoices keep prior snapshots','success');}
  else if(cmd==='save-assignment'){TB.assignment.entity=document.getElementById('tb-as-entity')?.value||TB.assignment.entity;TB.assignment.client=document.getElementById('tb-as-client')?.value||'';TB.assignment.placement=document.getElementById('tb-as-placement')?.value||'';TB.assignment.template=t.name;toast('Assignment saved in this prototype','success');}
- else if(cmd==='publish'){if(TB.role==='HR'&&!TB.perms.customize){toast('Only authorized users can publish templates','warning');return;}const nm=document.getElementById('tb-pub-name')?.value;if(nm)t.name=nm.trim()||t.name;t.version=(t.version||1)+1;t.status='Published';TB.history.unshift({templateId:t.id,version:t.version,name:t.name,status:'Published',date:new Date().toLocaleString(),notes:'Published snapshot',elements:JSON.parse(JSON.stringify(t.elements))});toast('Template version published in this prototype','success');}
+ else if(cmd==='publish'){if(TB.role==='HR'&&!TB.perms.customize){toast('Only authorized users can publish templates','warning');return;}const nm=document.getElementById('tb-pub-name')?.value;if(nm)t.name=nm.trim()||t.name;t.version=(t.version||1)+1;t.status='Published';const cfg=JSON.parse(JSON.stringify(tbConfig(t)));TB.history.unshift({templateId:t.id,version:t.version,name:t.name,status:'Published',date:new Date().toLocaleString(),notes:'Published snapshot',elements:JSON.parse(JSON.stringify(t.elements)),config:cfg});saveTB();toast('Template version published. New invoices will use this branding.','success');}
  else if(cmd==='restore'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template customization access is disabled for HR','warning');return;}const h=TB.history.find(x=>x.templateId===t.id&&String(x.version)===arg);if(h){if(h.elements)t.elements=JSON.parse(JSON.stringify(h.elements));t.version++;t.status='Draft';TB.history.unshift({templateId:t.id,version:t.version,name:t.name,status:'Draft',date:new Date().toLocaleString(),notes:'Restored from v'+arg+' as a new version',elements:JSON.parse(JSON.stringify(t.elements))});toast('Restored as a new version; earlier versions preserved','success');}}
  else if(cmd==='undo'){tbUndo();return;}
  else if(cmd==='redo'){tbRedo();return;}
@@ -4927,12 +5221,17 @@ ACT.tbAction=(action)=>{
  else if(cmd==='align-left'||cmd==='align-top'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template customization access is disabled for HR','warning');return;}const el=t.elements.find(x=>x.id===TB.selectedEl);if(!el){toast('Select an element first','info');return;}tbCheckpoint();if(cmd==='align-left')el.x=48;else el.y=48;}
  else if(cmd==='toggle-grid'){TB.showGrid=!TB.showGrid;}
  else if(cmd==='toggle-snap'){TB.snapGrid=!TB.snapGrid;toast(TB.snapGrid?'Snap to grid enabled':'Snap to grid disabled','info');}
- else if(cmd==='save-permissions'){toast('HR permission settings saved in this prototype','success');}
- render();
+ else if(cmd==='save-permissions'){saveTB();toast('HR permission settings saved — create/send/payment gates now follow these toggles','success');}
+ else if(cmd==='cancel-edit'){TB.tab='library';toast('Changes discarded if not saved','info');}
+ else if(cmd==='remove-logo'){const c=tbConfig(t);c.logoUrl='';c.logoName='';c.logoMime='';saveTB();toast('Logo removed','info');}
+ else if(cmd==='dup'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template customization access is disabled for HR','warning');return;}const src=TB.templates.find(x=>x.id===arg)||t;tbCheckpoint();const copy=JSON.parse(JSON.stringify(src));copy.id='tpl-'+Date.now();copy.name=src.name+' copy';copy.status='Draft';copy.version=1;copy.entityKey=null;copy.entity='Unassigned';copy.elements=(copy.elements||[]).map(e=>({...e,id:'e-'+Date.now()+'-'+Math.random().toString(36).slice(2,6)}));TB.templates.push(copy);TB.selected=copy.id;TB.tab='designer';saveTB();}
+ else if(cmd==='delete'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template management access is disabled for HR','warning');return;}const x=TB.templates.find(x=>x.id===arg);if(!x)return;if(TB.templates.length<=1){toast('Keep at least one template in the library.','warning');return;}confirmBox('Delete '+x.name+'?','This removes the template from the library. Invoices already generated keep their branding snapshot.','Delete template','danger',()=>{TB.templates=TB.templates.filter(y=>y.id!==x.id);TB.history=TB.history.filter(h=>h.templateId!==x.id);if(TB.selected===x.id)TB.selected=TB.templates[0]?.id||'';TB.tab='library';saveTB();toast('Template deleted','info');});return;}
+ /* APTCORE-INVOICE-IMPROVEMENTS-P3 */
+ render(); saveTB();
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-tbel]');if(el){if(TB.preview)return;TB.selectedEl=el.dataset.tbel;TB.tab='designer';render();return;}const h=e.target.closest('[data-tbresize]');if(h){TB.selectedEl=h.dataset.tbresize;render();}});
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset.tbfield==='role'){TB.role=el.value;render();return;}if(el.dataset.tbperm){if(TB.role==='Super Admin')TB.perms[el.dataset.tbperm]=el.checked;render();}});
-document.addEventListener('input',e=>{const el=e.target;if(!el.dataset)return;const t=tbCurrent();if(!t||TB.tab!=='designer')return;const c=tbConfig(t);const map={'cfg-name':'name','cfg-label':'invoiceLabel','cfg-company':'companyName','cfg-logo':'logoText','cfg-email':'companyEmail','cfg-phone':'companyPhone','cfg-prefix':'invoicePrefix','cfg-terms':'paymentTerms','cfg-currency':'currency','cfg-notes':'notes','cfg-footer':'footer'};if(el.dataset.tbconfig){const k=el.dataset.tbconfig;c[k]=el.type==='checkbox'?el.checked:el.value;}else if(map[el.id?.replace(/^tb-/,'')]){const k=map[el.id.replace(/^tb-/,'')];if(k!=='name')c[k]=el.value;}const box=document.getElementById('is-preview-document');if(box)box.innerHTML=tbPreview(t);});
+document.addEventListener('input',e=>{const el=e.target;if(!el.dataset)return;const t=tbCurrent();if(!t||TB.tab!=='designer')return;const c=tbConfig(t);const map={'cfg-name':'name','cfg-label':'invoiceLabel','cfg-company':'companyName','cfg-address':'companyAddress','cfg-logo':'logoText','cfg-email':'companyEmail','cfg-phone':'companyPhone','cfg-prefix':'invoicePrefix','cfg-terms':'paymentTerms','cfg-currency':'currency','cfg-notes':'notes','cfg-footer':'footer'};if(el.dataset.tbconfig){const k=el.dataset.tbconfig;c[k]=el.type==='checkbox'?el.checked:el.value;}else if(map[el.id?.replace(/^tb-/,'')]){const k=map[el.id.replace(/^tb-/,'')];if(k!=='name')c[k]=el.value;}const box=document.getElementById('is-preview-document');if(box)box.innerHTML=tbPreview(t);});
 document.addEventListener('change',e=>{const el=e.target;if(!el.dataset?.tbconfig)return;const t=tbCurrent();if(!t)return;const c=tbConfig(t);c[el.dataset.tbconfig]=el.type==='checkbox'?el.checked:el.value;const box=document.getElementById('is-preview-document');if(box)box.innerHTML=tbPreview(t);});
 let tbPointer=null;
 document.addEventListener('pointerdown',e=>{if(TB.preview)return;const handle=e.target.closest('[data-tbresize]');const el=e.target.closest('[data-tbel]');if(!el)return;if(TB.role==='HR'&&!TB.perms.customize)return;const t=tbCurrent(),item=t.elements.find(x=>x.id===(handle?handle.dataset.tbresize:el.dataset.tbel));if(!item)return;TB.selectedEl=item.id;tbCheckpoint();tbPointer={id:item.id,mode:handle?'resize':'drag',x:e.clientX,y:e.clientY,ox:item.x,oy:item.y,ow:item.w,oh:item.h};e.preventDefault();});
@@ -4962,6 +5261,7 @@ document.addEventListener('change', e => {
   const el = e.target;
   if(el.type==='file' && el.dataset.pl){ addFiles(el.dataset.pl, el.files); el.value = ''; return; }
   if(el.type==='file' && el.dataset.vd){ vdAccept(el.files && el.files[0], el.dataset.vd); el.value = ''; return; }
+  if(el.id==='tb-logo-file'){ const t=tbCurrent(); const errEl=document.getElementById('tb-logo-err'); const file=el.files&&el.files[0]; el.value=''; if(!t||!file) return; Promise.resolve(tbAcceptLogo(file,t)).then(res=>{ if(!res.ok){ if(errEl){ errEl.hidden=false; errEl.textContent=res.err; } toast(res.err,'danger'); return; } if(errEl){ errEl.hidden=true; errEl.textContent=''; } saveTB(); toast('Logo uploaded','success'); render(); }); return; }
   if(!el.dataset || !el.dataset.model) return; bind(el); if(el.dataset.live) requestRender();
 });
 document.addEventListener('pointerdown', () => { PTR_DOWN = true; }, true);
@@ -5276,7 +5576,7 @@ document.addEventListener('pointerdown', e => { const el = e.target.closest && e
 document.addEventListener('keydown', e => { const el = e.target.closest && e.target.closest('[data-hold]'); if(el && (e.key===' '||e.key==='Enter')){ e.preventDefault(); if(!e.repeat) holdStart(el); } });
 document.addEventListener('keyup', e => { if(e.key===' '||e.key==='Enter') holdEnd(); });
 ACT.discardBatchNow = () => { S.ui.batch = newBatch(); toast('Batch discarded','info'); render(); };
-ACT.resetDataNow = () => { try{ sessionStorage.removeItem(STORE_KEY); }catch(e){} S = freshState(); TASKS = []; renderIsland(); go('#/overview'); toast('Sample data restored','info'); render(); };
+ACT.resetDataNow = () => { try{ sessionStorage.removeItem(STORE_KEY); sessionStorage.removeItem(TB_STORE_KEY); }catch(e){} S = freshState(); loadTB(); TASKS = []; renderIsland(); go('#/overview'); toast('Sample data restored','info'); render(); };
 
 /* ===== Undo button (timed undo window drawn around the pill edge) ===== */
 let UNDO = null; const UNDO_REG = {};
@@ -5399,6 +5699,9 @@ document.addEventListener('keydown', e => {
 
 /* ---------- 16. Boot ---------- */
 S = load();
+loadTB();
+/* Backfill template snapshots for seed/legacy invoices so rendering stays stable */
+(S.data.invoices||[]).forEach(i=>{ if(!i.templateSnap){ i.templateSnap = tbSnapForEntity(i.entity); i.templateId = i.templateSnap.templateId; i.templateVersion = i.templateSnap.version; } });
 S.ui.cmd = { open:false, q:'', stack:[], idx:0, doneId:null }; S.ui.acct = false;
 window.__aptBoot = function(){ onRoute(); };
 </script>
