@@ -1,0 +1,87 @@
+/* APTCORE Data Table customization — semantic tokens only */
+.dt-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 0 10px}
+.dt-views{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;flex:1}
+.dt-view-chip{
+  display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;
+  border:1px solid var(--border);border-radius:999px;background:var(--surface);
+  font-size:12.5px;font-weight:500;color:var(--text-2);cursor:pointer;
+}
+.dt-view-chip:hover{background:var(--surface-2);color:var(--text)}
+.dt-view-chip.is-active{
+  border-color:var(--primary);background:var(--primary-soft);color:var(--primary-d);
+}
+.dt-view-chip .dt-view-more{opacity:.55;margin-inline-start:2px}
+.dt-view-actions{display:flex;gap:4px;flex-wrap:wrap}
+.dt-cols-btn{position:relative}
+.dt-panel{
+  position:absolute;top:calc(100% + 6px);right:0;z-index:40;
+  width:min(360px,calc(100vw - 32px));max-height:min(420px,70vh);
+  display:flex;flex-direction:column;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;box-shadow:var(--sh-pop);
+}
+.dt-panel-head{
+  display:flex;align-items:center;gap:8px;padding:12px 14px 8px;
+  border-bottom:1px solid var(--divider);
+}
+.dt-panel-head .dt-title{font-size:13.5px;font-weight:600;color:var(--text)}
+.dt-panel-search{padding:8px 14px}
+.dt-panel-search .search{width:100%}
+.dt-panel-list{overflow:auto;padding:4px 8px 8px;flex:1;min-height:0}
+.dt-col-row{
+  display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;
+  cursor:grab;user-select:none;
+}
+.dt-col-row:hover{background:var(--surface-2)}
+.dt-col-row.is-dragging{opacity:.55;background:var(--primary-soft)}
+.dt-col-row.is-locked{cursor:default}
+.dt-col-row .dt-drag{color:var(--text-3);flex-shrink:0;touch-action:none}
+.dt-col-row label{display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer;font-size:13px;color:var(--text)}
+.dt-col-row label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dt-col-row input[type=checkbox]{accent-color:var(--primary)}
+.dt-col-row.is-locked input[type=checkbox]{opacity:.55;pointer-events:none}
+.dt-pin-group{display:flex;gap:2px;flex-shrink:0}
+.dt-pin-btn{
+  width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;
+  border:0;border-radius:6px;background:transparent;color:var(--text-3);cursor:pointer;
+}
+.dt-pin-btn:hover{background:var(--surface-3);color:var(--text)}
+.dt-pin-btn.is-on{color:var(--primary);background:var(--primary-soft)}
+.dt-panel-foot{
+  display:flex;align-items:center;gap:8px;padding:10px 14px;
+  border-top:1px solid var(--divider);
+}
+.dt-panel-foot .grow{flex:1}
+.dt-resize{
+  position:absolute;top:0;right:0;width:6px;height:100%;cursor:col-resize;
+  z-index:2;
+}
+.dt-resize:hover,.dt-resize.is-active{background:var(--primary-soft)}
+.tbl th.dt-th{position:relative}
+.tbl th.dt-th .dt-th-inner{display:inline-flex;align-items:center;gap:4px;max-width:100%}
+.tbl th.dt-sortable{cursor:pointer}
+.tbl th.dt-sortable:hover{color:var(--text)}
+.tbl [data-col][hidden],.tbl th[data-col][hidden],.tbl td[data-col][hidden]{display:none!important}
+.tbl-wrap[data-dt] .tbl{table-layout:fixed}
+.dt-bulk{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  margin:0 20px 12px;padding:8px 12px;border-radius:10px;
+  background:var(--primary-soft);color:var(--primary-d);font-size:13px;
+}
+.dt-view-menu{
+  position:absolute;top:calc(100% + 4px);left:0;z-index:45;min-width:180px;
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  box-shadow:var(--sh-pop);padding:4px;display:flex;flex-direction:column;
+}
+.dt-view-menu button{
+  display:flex;align-items:center;gap:8px;width:100%;text-align:start;
+  border:0;background:transparent;padding:8px 10px;border-radius:8px;
+  font-size:13px;color:var(--text);cursor:pointer;
+}
+.dt-view-menu button:hover{background:var(--surface-2)}
+.dt-view-menu button.danger{color:var(--danger)}
+.dt-view-wrap{position:relative}
+.dt-empty-hint{padding:8px 14px;font-size:12.5px;color:var(--text-3)}
+@media (max-width:720px){
+  .dt-panel{right:auto;left:0;width:min(340px,calc(100vw - 24px))}
+}

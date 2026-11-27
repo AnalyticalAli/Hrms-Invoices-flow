@@ -19,6 +19,10 @@
 | [05 — Design System & UX](./05-design-system.md) | Design + frontend | Tokens, patterns, consistency rules |
 | [06 — Implementation Tracker](./06-implementation-tracker.md) | Delivery | Central issue backlog with statuses |
 | [07 — Invoice Implementation Report](./07-invoice-implementation-report.md) | Delivery | Phases 1–4 invoice improvement delivery notes |
+| [Table system — Audit](./table-system-audit.md) | Product + eng | Inventory of every listing/grid; feature matrix |
+| [Table system — Architecture](./table-system-architecture.md) | Eng | `window.DT` API, prefs, views, permissions |
+| [Table system — Implementation](./table-system-implementation.md) | Delivery | Screens modified, exclusions, verify steps |
+| [Table system — Test report](./table-system-test-report.md) | QA | Smoke + regression checklist and limitations |
 
 **Rule:** Prefer code evidence over nav labels. Many sidebar items route to `#/module?name=…` and render a placeholder (`vModule`).
 

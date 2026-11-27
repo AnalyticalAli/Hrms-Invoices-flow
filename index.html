@@ -7,7 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="scripts/data-table.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/reicon@1.2.5/cdn/reicon.js"></script>
+<script src="scripts/data-table.js?v=3"></script>
 <!--
   APTCORE HRMS — connected HRMS workflow prototype with Invoice Template Builder and role-permission simulation.
   ALL DATA AND ACTIONS IN THIS FILE ARE SIMULATED. Clients, consultants, invoices and payments are
@@ -2726,54 +2728,77 @@ function vOverview(){
 }
 
 /* Shared invoice table (Overview + Invoices & payments) */
+function invDueCell(i){
+  const od = overdueDays(i), dd = diffDays(TODAY,i.due), ps = payStatus(i);
+  if(i.status!=='sent') return `<span class="small">${fmtD(i.due)}</span>`;
+  if(od) return `<span class="col"><span class="small">${fmtD(i.due)}</span><span class="xs" style="color:var(--danger);font-weight:600">Overdue ${od} d</span></span>`;
+  if(ps==='Paid') return `<span class="small muted">${fmtD(i.due)}</span>`;
+  return `<span class="col"><span class="small">${fmtD(i.due)}</span><span class="xs ${dd<=7?'':'muted'}" style="${dd<=7?'color:var(--warning);font-weight:600':''}">in ${plural(dd,'day')}</span></span>`;
+}
 function invoiceTable(list, o={}){
   if(!list.length) return `<div style="border-top:1px solid var(--divider)">${emptyState('No invoices match these filters','Try a different search term or clear the filters.', btn('Clear filters',{act:'clearInvFilters',cls:'btn-sm'}),'neutral')}</div>`;
   const sel = S.ui.inv.sel, allSel = !o.noSel && list.every(i=>sel[i.id]);
-
-  // Overview: show each key invoice attribute in its own column.
-  if(o.compact){
-    return `<div class="tbl-wrap"><table class="tbl tbl-inv tbl-recent-invoices" style="min-width:1440px"><thead><tr>
-      <th>Invoice number</th><th>Billing period</th><th>Client</th><th>Consultant</th><th>Entity</th>
-      <th class="num">Invoice amount</th><th class="num">Outstanding balance</th><th>Due date</th>
-      <th>Invoice status</th><th>Payment status</th><th>Client approval</th><th class="right">Next action</th></tr></thead><tbody>
-      ${list.map(i=>{ const p=pl(i.placement), n=nextAction(i), od=overdueDays(i), dd=diffDays(TODAY,i.due), ps=payStatus(i);
-        const dueCell = i.status!=='sent' ? `<span class="small">${fmtD(i.due)}</span>` : od ? `<span class="col"><span class="small">${fmtD(i.due)}</span><span class="xs" style="color:var(--danger);font-weight:600">Overdue ${od} d</span></span>` : ps==='Paid' ? `<span class="small muted">${fmtD(i.due)}</span>` : `<span class="col"><span class="small">${fmtD(i.due)}</span><span class="xs ${dd<=7?'':'muted'}" style="${dd<=7?'color:var(--warning);font-weight:600':''}">in ${plural(dd,'day')}</span></span>`;
-        return `<tr class="clickable" data-row="openInv" data-id="${i.id}" tabindex="0" aria-label="Invoice ${esc(invNo(i))}">
-          <td><span class="strong nowrap">${esc(invNo(i))}</span></td>
-          <td><span class="small nowrap">${esc(pe(i.period).label)}</span></td>
-          <td><span class="small">${esc(cl(i.client).name)}</span></td>
-          <td><span class="small">${esc(consOf(p).name)}</span></td>
-          <td>${entBadge(i.entity)}</td>
-          <td class="num tnum medium">${money(invTotal(i))}</td>
-          <td class="num tnum">${i.status==='sent' ? (balance(i)>0?`<span class="medium">${money(balance(i))}</span>`:'<span class="muted">$0.00</span>') : '<span class="faint">—</span>'}</td>
-          <td class="nowrap">${dueCell}</td>
-          <td>${wfBadge(i)}</td><td>${psBadge(i)}</td><td>${apprBadge(i)}</td>
-          <td><div class="actions">${btn(n.label,{act:n.act,a:i.id,cls:'btn-xs '+(n.primary?'btn-primary':''),aria:`${n.label} — ${invNo(i)}`})}</div></td>
-        </tr>`;
-      }).join('')}
-    </tbody></table></div>`;
-  }
-
-  return `<div class="tbl-wrap"><table class="tbl tbl-inv" style="min-width:1600px"><thead><tr>
-    ${o.noSel?'':`<th style="width:36px"><input type="checkbox" aria-label="Select all invoices on this page" data-act="selAll" ${allSel?'checked':''}></th>`}
-    <th>Invoice number</th><th>Billing period</th><th>Client</th><th>Consultant</th><th>Entity</th><th class="num">Invoice amount</th><th class="num">Outstanding balance</th><th>Due date</th><th>Invoice status</th><th>Payment status</th><th>Client approval</th><th class="right">Next action</th></tr></thead><tbody>
-    ${list.map(i=>{ const p = pl(i.placement), n = nextAction(i), od = overdueDays(i), dd = diffDays(TODAY,i.due), ps = payStatus(i);
-      const dueCell = i.status!=='sent' ? `<span class="small">${fmtD(i.due)}</span>` : od ? `<span class="col"><span class="small">${fmtD(i.due)}</span><span class="xs" style="color:var(--danger);font-weight:600">Overdue ${od} d</span></span>` : ps==='Paid' ? `<span class="small muted">${fmtD(i.due)}</span>` : `<span class="col"><span class="small">${fmtD(i.due)}</span><span class="xs ${dd<=7?'':'muted'}" style="${dd<=7?'color:var(--warning);font-weight:600':''}">in ${plural(dd,'day')}</span></span>`;
-      return `<tr class="clickable ${sel[i.id]?'selected':''}" data-row="openInv" data-id="${i.id}" tabindex="0" aria-label="Invoice ${esc(invNo(i))}">
-        ${o.noSel?'':`<td><input type="checkbox" aria-label="Select ${esc(invNo(i))}" data-act="selRow" data-a="${i.id}" ${sel[i.id]?'checked':''}></td>`}
-        <td><span class="strong nowrap">${esc(invNo(i))}</span></td>
-        <td><span class="small nowrap">${esc(pe(i.period).label)}</span></td>
-        <td><span class="small">${esc(cl(i.client).name)}</span></td>
-        <td><span class="small">${esc(consOf(p).name)}</span></td>
-        <td>${entBadge(i.entity)}</td>
-        <td class="num tnum medium" title="${hrs(i.hours)} × ${money(i.rate)}">${money(invTotal(i))}</td>
-        <td class="num tnum">${i.status==='sent' ? (balance(i)>0?`<span class="medium">${money(balance(i))}</span>`:'<span class="muted">$0.00</span>') : '<span class="faint">—</span>'}</td>
-        <td class="nowrap">${dueCell}</td>
-        <td>${wfBadge(i)}</td>
-        <td>${psBadge(i)}</td>
-        <td>${apprBadge(i)}</td>
-        <td><div class="actions">${btn(n.label,{act:n.act,a:i.id,cls:'btn-xs '+(n.primary?'btn-primary':''),aria:`${n.label} — ${invNo(i)}`})}${o.compact?'':rowMenu('m-'+i.id, invMenu(i))}</div></td></tr>`; }).join('')}
-  </tbody></table></div>`;
+  const tid = 'invoices';
+  const useDt = window.DT && DT.configs[tid];
+  const cell = (id, html) => useDt ? (DT.resolve(tid).layout.visible[id]===false ? '' : `<td data-col="${id}">${html}</td>`) : `<td>${html}</td>`;
+  const headRow = () => {
+    if(!useDt){
+      if(o.compact) return `<tr><th>Invoice number</th><th>Billing period</th><th>Client</th><th>Consultant</th><th>Entity</th><th class="num">Invoice amount</th><th class="num">Outstanding balance</th><th>Due date</th><th>Invoice status</th><th>Payment status</th><th>Client approval</th><th class="right">Next action</th></tr>`;
+      return `<tr>${o.noSel?'':`<th style="width:36px"><input type="checkbox" aria-label="Select all invoices on this page" data-act="selAll" ${allSel?'checked':''}></th>`}<th>Invoice number</th><th>Billing period</th><th>Client</th><th>Consultant</th><th>Entity</th><th class="num">Invoice amount</th><th class="num">Outstanding balance</th><th>Due date</th><th>Invoice status</th><th>Payment status</th><th>Client approval</th><th class="right">Next action</th></tr>`;
+    }
+    const labels = {
+      select: o.noSel || o.compact ? null : `<input type="checkbox" aria-label="Select all invoices on this page" data-act="selAll" ${allSel?'checked':''}>`,
+      invoiceNumber: 'Invoice number', period: 'Billing period', client: 'Client', consultant: 'Consultant', entity: 'Entity',
+      amount: 'Invoice amount', balance: 'Outstanding balance', dueDate: 'Due date', status: 'Invoice status',
+      payStatus: 'Payment status', approval: 'Client approval', actions: 'Next action'
+    };
+    const num = new Set(['amount','balance']);
+    const right = new Set(['actions']);
+    const parts = DT.resolve(tid).layout.order.map(id => {
+      if(id==='select' && (o.noSel || o.compact || labels.select==null)) return '';
+      const lab = labels[id]; if(lab==null && id!=='select') return '';
+      return DT.th(tid, id, lab, num.has(id)?'num':right.has(id)?'right':'');
+    });
+    return `<tr>${parts.join('')}</tr>`;
+  };
+  const rowCells = (i) => {
+    const p = pl(i.placement), n = nextAction(i);
+    const cells = {
+      select: (o.noSel||o.compact) ? null : `<input type="checkbox" aria-label="Select ${esc(invNo(i))}" data-act="selRow" data-a="${i.id}" ${sel[i.id]?'checked':''}>`,
+      invoiceNumber: `<span class="strong nowrap">${esc(invNo(i))}</span>`,
+      period: `<span class="small nowrap">${esc(pe(i.period).label)}</span>`,
+      client: `<span class="small">${esc(cl(i.client).name)}</span>`,
+      consultant: `<span class="small">${esc(consOf(p).name)}</span>`,
+      entity: entBadge(i.entity),
+      amount: `<span class="tnum medium" title="${hrs(i.hours)} × ${money(i.rate)}">${money(invTotal(i))}</span>`,
+      balance: i.status==='sent' ? (balance(i)>0?`<span class="medium tnum">${money(balance(i))}</span>`:'<span class="muted">$0.00</span>') : '<span class="faint">—</span>',
+      dueDate: invDueCell(i),
+      status: wfBadge(i),
+      payStatus: psBadge(i),
+      approval: apprBadge(i),
+      actions: `<div class="actions">${btn(n.label,{act:n.act,a:i.id,cls:'btn-xs '+(n.primary?'btn-primary':''),aria:`${n.label} — ${invNo(i)}`})}${o.compact?'':rowMenu('m-'+i.id, invMenu(i))}</div>`
+    };
+    if(!useDt){
+      const order = o.compact
+        ? ['invoiceNumber','period','client','consultant','entity','amount','balance','dueDate','status','payStatus','approval','actions']
+        : (o.noSel?[]:['select']).concat(['invoiceNumber','period','client','consultant','entity','amount','balance','dueDate','status','payStatus','approval','actions']);
+      return order.map(id => {
+        if(cells[id]==null) return '';
+        const cls = id==='amount'||id==='balance' ? ' class="num"' : id==='dueDate' ? ' class="nowrap"' : '';
+        return `<td${cls}>${cells[id]}</td>`;
+      }).join('');
+    }
+    return DT.resolve(tid).layout.order.map(id => {
+      if(id==='select' && (o.noSel || o.compact || cells.select==null)) return '';
+      if(DT.resolve(tid).layout.visible[id]===false) return '';
+      if(cells[id]==null && id!=='select') return '';
+      const cls = id==='amount'||id==='balance' ? ' class="num"' : id==='dueDate' ? ' class="nowrap"' : '';
+      return `<td data-col="${id}"${cls}>${cells[id]||''}</td>`;
+    }).join('');
+  };
+  const open = useDt ? DT.wrapOpen(tid, o.compact?'tbl-inv tbl-recent-invoices':'tbl-inv', o.compact?'1440px':'1600px') : `<div class="tbl-wrap"><table class="tbl tbl-inv${o.compact?' tbl-recent-invoices':''}" style="min-width:${o.compact?'1440px':'1600px'}">`;
+  const close = useDt ? DT.wrapClose() : '</table></div>';
+  return `${open}<thead>${headRow()}</thead><tbody>${list.map(i=>`<tr class="clickable ${!o.noSel&&!o.compact&&sel[i.id]?'selected':''}" data-row="openInv" data-id="${i.id}" tabindex="0" aria-label="Invoice ${esc(invNo(i))}">${rowCells(i)}</tr>`).join('')}</tbody>${close}`;
 }
 function invEditable(i){ return ['draft','awaiting','correction'].includes(i.status); }
 function invMenu(i){
@@ -2868,12 +2893,26 @@ function vInvoices(){
       </div>
       <div class="toolbar" style="padding-top:0"><span class="xs muted">Quick presets</span>${seg('Quick presets','ui.inv.quick', QUICK.map(([v,l,fn])=>({v,l,c:S.data.invoices.filter(fn).length})), f.quick)}</div>
       ${chips.length?`<div class="chips" aria-label="Active filters">${chips.map(([k,l])=>`<span class="chip">${esc(l)}<button type="button" data-act="clearInvFilter" data-a="${k}" aria-label="Remove filter ${esc(l)}">${ic('x',12,2.4)}</button></span>`).join('')}<button type="button" class="btn btn-ghost btn-xs" data-act="clearInvFilters">Clear all</button></div>`:''}
-      ${selIds.length?`<div class="row wrap" style="margin:0 20px 12px;padding:8px 12px;border-radius:10px;background:var(--primary-soft);color:var(--primary-d);font-size:13px"><span class="medium">${plural(selIds.length,'invoice')} selected</span><span class="grow"></span>${undoBtn({ key:'bulk', label:`Send verified (${sendable.length})`, doneLabel:`Sending ${plural(sendable.length,'invoice')}`, icon:'send', disabled:!sendable.length, title:'Only verified invoices can be sent', undoneMsg:'no invoices were sent', run:()=>ACT.bulkSendNow(sendable.slice()) })}${btn('Export selected',{act:'exportCSV',a:'sel',cls:'btn-xs',icon:'download'})}${btn('Clear selection',{act:'clearSel',cls:'btn-xs btn-ghost'})}</div>`:''}
+      ${window.DT?`<div style="padding:0 20px">${DT.toolbar('invoices')}</div>`:''}
+      ${selIds.length?`<div class="dt-bulk"><span class="medium">${plural(selIds.length,'invoice')} selected</span><span class="grow"></span>${undoBtn({ key:'bulk', label:`Send verified (${sendable.length})`, doneLabel:`Sending ${plural(sendable.length,'invoice')}`, icon:'send', disabled:!sendable.length, title:'Only verified invoices can be sent', undoneMsg:'no invoices were sent', run:()=>ACT.bulkSendNow(sendable.slice()) })}${btn('Export selected',{act:'exportCSV',a:'sel',cls:'btn-xs',icon:'download'})}${btn('Clear selection',{act:'clearSel',cls:'btn-xs btn-ghost'})}</div>`:''}
       ${invoiceTable(pageList)}
       ${pager(list.length, page, size, 'inv')}
     </section>
   </div>`;
 }
+/* Saved-view filters → existing UI models (DT.switchView) */
+window.applyDtFilters = function(tableId, filters){
+  if(!filters) return;
+  if(tableId==='invoices'){
+    Object.assign(S.ui.inv, { q:'', client:'', entity:'', period:'', page:0, status:'', pay:'', dueFilter:'' });
+    if(filters.quick && typeof applyQuick==='function') applyQuick(filters.quick);
+    else Object.assign(S.ui.inv, filters);
+    return;
+  }
+  const map = { clients:'cli', consultants:'cons', placements:'pl', 'vendor-payouts':'vp', 'vendor-docs':'vd', verify:'ver', calendars:'cal', 'pay-runs':'pay' };
+  const key = map[tableId];
+  if(key && S.ui[key]) Object.keys(filters).forEach(k => { S.ui[key][k] = filters[k]; });
+};
 
 /* 9.3 Verification queue (Screen 03) */
 function vVerify(){
@@ -2895,20 +2934,30 @@ function vVerify(){
     </div>
     <section class="card" aria-label="Verification audits">
       <div class="tabs" role="tablist" aria-label="Queue">${tabs.map(([k,l,a])=>`<button type="button" role="tab" aria-selected="${k===tab}" data-act="setModel" data-a="ui.ver.tab" data-b="${k}">${esc(l)}<span class="cnt">${a.length}</span></button>`).join('')}</div>
-      ${list.length ? `<div class="tbl-wrap"><table class="tbl" style="min-width:1000px"><thead><tr><th>Invoice</th><th>Consultant · client</th><th>Period</th><th class="num">Timesheet hrs</th><th class="num">Billable hrs</th><th class="num">Rate</th><th class="num">Amount</th><th>Result</th><th class="right">Action</th></tr></thead><tbody>
-        ${list.map(i=>{ const k = checks(i), p = pl(i.placement), [lt,tone] = verifyLabel(i), first = k.list.find(x=>x.kind==='mismatch'||x.kind==='missing') || k.list.find(x=>x.kind==='warn');
-          const hDiff = +i.hours!==+i.tsHours, rDiff = p.bill && +i.rate!==+p.bill;
-          return `<tr class="clickable" data-row="openAudit" data-id="${i.id}" tabindex="0">
-            <td><div class="cell-2"><span class="strong nowrap">${esc(invNo(i))}</span><span class="s">${WF[i.status][0]}</span></div></td>
-            <td><div class="cell-2"><span>${esc(consOf(p).name)}</span><span class="s">${esc(cl(i.client).name)}</span></div></td>
-            <td class="small nowrap">${esc(pe(i.period).label)}</td>
-            <td class="num tnum">${hrs(i.tsHours)}</td>
-            <td class="num tnum ${hDiff?'diff':''}">${hrs(i.hours)}${hDiff?`<div class="xs">${i.hours>i.tsHours?'+':''}${r2(i.hours-i.tsHours)} h vs timesheet</div>`:''}</td>
-            <td class="num tnum ${rDiff?'diff':''}">${money(i.rate)}</td>
-            <td class="num tnum medium">${money(invTotal(i))}</td>
-            <td><div class="col gap4">${badge(lt,tone)}${first&&tab!=='verified'?`<span class="xs muted" style="max-width:240px">${esc(first.title)}</span>`:''}</div></td>
-            <td><div class="actions">${tab==='verified' ? btn('Send',{act:'openEmail',a:i.id,cls:'btn-xs btn-primary',icon:'send'}) : btn(tab==='blocked'?'Resolve':tab==='correction'?'Fix & resubmit':'Review & approve',{act:'openAudit',a:i.id,cls:'btn-xs '+(tab==='ready'?'btn-primary':'')})}</div></td></tr>`; }).join('')}
-        </tbody></table></div>` : `<div>${emptyState(tab==='verified'?'Nothing waiting to be sent':'Nothing in this list', tab==='blocked'?'No invoices are blocked. Check “Ready to approve”.':'When invoices reach this stage they will appear here.', tab==='verified'?'':btn('Start invoice batch',{act:'go',a:'#/batch',cls:'btn-sm'}))}</div>`}
+      ${window.DT?`<div style="padding:0 20px 8px">${DT.toolbar('verify')}</div>`:''}
+      ${list.length ? (function(){
+        const tid='verify', useDt=window.DT&&DT.configs[tid];
+        const row=i=>{ const k=checks(i), p=pl(i.placement), [lt,tone]=verifyLabel(i), first=k.list.find(x=>x.kind==='mismatch'||x.kind==='missing')||k.list.find(x=>x.kind==='warn');
+          const hDiff=+i.hours!==+i.tsHours, rDiff=p.bill&&+i.rate!==+p.bill;
+          const cells={
+            invoice:`<div class="cell-2"><span class="strong nowrap">${esc(invNo(i))}</span><span class="s">${WF[i.status][0]}</span></div>`,
+            who:`<div class="cell-2"><span>${esc(consOf(p).name)}</span><span class="s">${esc(cl(i.client).name)}</span></div>`,
+            period:`<span class="small nowrap">${esc(pe(i.period).label)}</span>`,
+            tsHours:`<span class="tnum">${hrs(i.tsHours)}</span>`,
+            billHours:`<span class="tnum ${hDiff?'diff':''}">${hrs(i.hours)}${hDiff?`<div class="xs">${i.hours>i.tsHours?'+':''}${r2(i.hours-i.tsHours)} h vs timesheet</div>`:''}</span>`,
+            rate:`<span class="tnum ${rDiff?'diff':''}">${money(i.rate)}</span>`,
+            amount:`<span class="tnum medium">${money(invTotal(i))}</span>`,
+            result:`<div class="col gap4">${badge(lt,tone)}${first&&tab!=='verified'?`<span class="xs muted" style="max-width:240px">${esc(first.title)}</span>`:''}</div>`,
+            actions:`<div class="actions">${tab==='verified' ? btn('Send',{act:'openEmail',a:i.id,cls:'btn-xs btn-primary',icon:'send'}) : btn(tab==='blocked'?'Resolve':tab==='correction'?'Fix & resubmit':'Review & approve',{act:'openAudit',a:i.id,cls:'btn-xs '+(tab==='ready'?'btn-primary':'')})}</div>`
+          };
+          const num=new Set(['tsHours','billHours','rate','amount']);
+          if(!useDt) return Object.entries(cells).map(([id,h])=>`<td${num.has(id)?' class="num"':''}>${h}</td>`).join('');
+          return DT.resolve(tid).layout.order.map(id=>DT.resolve(tid).layout.visible[id]===false?'':`<td data-col="${id}"${num.has(id)?' class="num"':''}>${cells[id]||''}</td>`).join('');
+        };
+        const heads=useDt?DT.th(tid,'invoice','Invoice')+DT.th(tid,'who','Consultant · client')+DT.th(tid,'period','Period')+DT.th(tid,'tsHours','Timesheet hrs','num')+DT.th(tid,'billHours','Billable hrs','num')+DT.th(tid,'rate','Rate','num')+DT.th(tid,'amount','Amount','num')+DT.th(tid,'result','Result')+DT.th(tid,'actions','Action','right')
+          :'<th>Invoice</th><th>Consultant · client</th><th>Period</th><th class="num">Timesheet hrs</th><th class="num">Billable hrs</th><th class="num">Rate</th><th class="num">Amount</th><th>Result</th><th class="right">Action</th>';
+        return `${useDt?DT.wrapOpen(tid):'<div class="tbl-wrap"><table class="tbl" style="min-width:1000px">'}${`<thead><tr>${heads}</tr></thead><tbody>${list.map(i=>`<tr class="clickable" data-row="openAudit" data-id="${i.id}" tabindex="0">${row(i)}</tr>`).join('')}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}`;
+      })() : `<div>${emptyState(tab==='verified'?'Nothing waiting to be sent':'Nothing in this list', tab==='blocked'?'No invoices are blocked. Check “Ready to approve”.':'When invoices reach this stage they will appear here.', tab==='verified'?'':btn('Start invoice batch',{act:'go',a:'#/batch',cls:'btn-sm'}))}</div>`}
     </section>
   </div>`;
 }
@@ -3162,21 +3211,32 @@ function vVendor(){
     <section class="card">
       <div class="card-head" style="padding-bottom:12px"><h2 class="card-title">Payouts</h2><span class="grow"></span></div>
       <div class="toolbar"><label class="search">${ic('search',16)}<input type="search" id="vp-q" data-model="ui.vp.q" data-live="input" value="${esc(f.q||'')}" placeholder="Vendor, consultant, invoice #" aria-label="Search payouts"></label>${seg('Payout status','ui.vp.tab',[{v:'open',l:'Open',c:c.payouts.filter(x=>x.p.status!=='Paid').length},{v:'paid',l:'Paid',c:c.payouts.filter(x=>x.p.status==='Paid').length},{v:'all',l:'All',c:c.payouts.length}],f.tab)}</div>
-      ${list.length?`<div class="tbl-wrap"><table class="tbl tbl-inv" style="min-width:1500px"><thead><tr><th>Sub-vendor</th><th>Consultant</th><th>Billing period</th><th>Invoice number</th><th>Invoice status</th><th>Payout due date</th><th class="num">Payable</th><th>Client payment status</th><th>Vendor payment status</th><th>Payment date</th><th>Confirmation status</th><th>Confirmation date</th><th class="right">Action</th></tr></thead><tbody>
-        ${list.map(({i,p})=>{ const P = pl(i.placement); return `<tr><td><span class="medium nowrap">${esc(p.vendor.name)}</span></td>
-          <td><span class="small">${esc(consOf(P).name)}</span></td>
-          <td><span class="small nowrap">${esc(pe(i.period).label)}</span></td>
-          <td class="nowrap"><a data-act="openInv" data-a="${i.id}" class="medium">${esc(invNo(i))}</a></td>
-          <td>${wfBadge(i)}</td>
-          <td class="nowrap"><span class="small">${fmtD(p.due)}</span>${p.status==='Overdue'?`<div class="xs" style="color:var(--danger);font-weight:600">${p.late} d late</div>`:''}</td>
-          <td class="num tnum medium">${p.payMissing&&!p.rec?'<span class="diff">Pay rate missing</span>':money(p.amount)}${p.partial?`<div class="xs muted">${money(p.paid)} paid · ${money(p.remaining)} left</div>`:''}</td>
-          <td>${i.status==='sent'?badge(payStatus(i)==='Paid'?'Client Payment Received':'Client: '+payStatus(i),PS_TONE[payStatus(i)]):'<span class="xs muted">Invoice not sent</span>'}</td>
-          <td><span class="col gap4">${badge(p.vps==='Paid'?'Vendor Payout Completed':p.vps==='Confirmation Pending'?'Vendor Payment Confirmation Pending':p.vps,PO_TONE[p.vps])}${p.status!=='Paid'?badge(p.status,PO_TONE[p.status],'nodot'):''}</span></td>
-          <td class="small">${p.rec?fmtD(p.rec.paid):'—'}</td>
-          <td>${p.rec?(p.confirm?badge('Sent','success'):badge('Pending','warning')):'—'}</td>
-          <td class="small">${p.confirm?fmtD(p.confirm):'—'}</td>
-          <td><div class="actions">${p.partial?btn('Record remaining',{act:'openPayout',a:i.id,cls:'btn-xs '+(p.status==='Overdue'?'btn-primary':''),icon:'out'}):!p.rec?btn('Record payout',{act:'openPayout',a:i.id,cls:'btn-xs '+(p.status==='Overdue'?'btn-primary':''),icon:'out'}): !p.confirm?undoBtn({ key:'conf-'+i.id, label:'Send confirmation', doneLabel:'Confirmation sent', icon:'mail', undoneMsg:'no confirmation was sent', run:()=>ACT.sendConfirm(i.id) }):btn('View',{act:'openInv',a:i.id,cls:'btn-xs btn-ghost'})}</div></td></tr>`; }).join('')}
-      </tbody></table></div>` : emptyState(f.tab==='open'?'No open payouts':'No payouts match','Payouts are created when a sub-vendor’s timesheet is invoiced.','', 'neutral')}
+      ${window.DT?`<div style="padding:0 20px">${DT.toolbar('vendor-payouts')}</div>`:''}
+      ${list.length?(function(){
+        const tid='vendor-payouts', useDt=window.DT&&DT.configs[tid];
+        const row=({i,p})=>{ const P=pl(i.placement);
+          const cells={
+            vendor:`<span class="medium nowrap">${esc(p.vendor.name)}</span>`,
+            consultant:`<span class="small">${esc(consOf(P).name)}</span>`,
+            period:`<span class="small nowrap">${esc(pe(i.period).label)}</span>`,
+            invoice:`<a data-act="openInv" data-a="${i.id}" class="medium">${esc(invNo(i))}</a>`,
+            invStatus:wfBadge(i),
+            due:`<span class="small">${fmtD(p.due)}</span>${p.status==='Overdue'?`<div class="xs" style="color:var(--danger);font-weight:600">${p.late} d late</div>`:''}`,
+            payable:`${p.payMissing&&!p.rec?'<span class="diff">Pay rate missing</span>':money(p.amount)}${p.partial?`<div class="xs muted">${money(p.paid)} paid · ${money(p.remaining)} left</div>`:''}`,
+            clientPay:i.status==='sent'?badge(payStatus(i)==='Paid'?'Client Payment Received':'Client: '+payStatus(i),PS_TONE[payStatus(i)]):'<span class="xs muted">Invoice not sent</span>',
+            vendorPay:`<span class="col gap4">${badge(p.vps==='Paid'?'Vendor Payout Completed':p.vps==='Confirmation Pending'?'Vendor Payment Confirmation Pending':p.vps,PO_TONE[p.vps])}${p.status!=='Paid'?badge(p.status,PO_TONE[p.status],'nodot'):''}</span>`,
+            payDate:`<span class="small">${p.rec?fmtD(p.rec.paid):'—'}</span>`,
+            confirmStatus:p.rec?(p.confirm?badge('Sent','success'):badge('Pending','warning')):'—',
+            confirmDate:`<span class="small">${p.confirm?fmtD(p.confirm):'—'}</span>`,
+            actions:`<div class="actions">${p.partial?btn('Record remaining',{act:'openPayout',a:i.id,cls:'btn-xs '+(p.status==='Overdue'?'btn-primary':''),icon:'out'}):!p.rec?btn('Record payout',{act:'openPayout',a:i.id,cls:'btn-xs '+(p.status==='Overdue'?'btn-primary':''),icon:'out'}): !p.confirm?undoBtn({ key:'conf-'+i.id, label:'Send confirmation', doneLabel:'Confirmation sent', icon:'mail', undoneMsg:'no confirmation was sent', run:()=>ACT.sendConfirm(i.id) }):btn('View',{act:'openInv',a:i.id,cls:'btn-xs btn-ghost'})}</div>`
+          };
+          if(!useDt) return Object.values(cells).map((h,idx)=>`<td${idx===6?' class="num tnum medium"':''}>${h}</td>`).join('');
+          return DT.resolve(tid).layout.order.map(id=>DT.resolve(tid).layout.visible[id]===false?'':`<td data-col="${id}"${id==='payable'?' class="num tnum medium"':''}>${cells[id]||''}</td>`).join('');
+        };
+        const heads=useDt?DT.th(tid,'vendor','Sub-vendor')+DT.th(tid,'consultant','Consultant')+DT.th(tid,'period','Billing period')+DT.th(tid,'invoice','Invoice number')+DT.th(tid,'invStatus','Invoice status')+DT.th(tid,'due','Payout due date')+DT.th(tid,'payable','Payable','num')+DT.th(tid,'clientPay','Client payment status')+DT.th(tid,'vendorPay','Vendor payment status')+DT.th(tid,'payDate','Payment date')+DT.th(tid,'confirmStatus','Confirmation status')+DT.th(tid,'confirmDate','Confirmation date')+DT.th(tid,'actions','Action','right')
+          :'<th>Sub-vendor</th><th>Consultant</th><th>Billing period</th><th>Invoice number</th><th>Invoice status</th><th>Payout due date</th><th class="num">Payable</th><th>Client payment status</th><th>Vendor payment status</th><th>Payment date</th><th>Confirmation status</th><th>Confirmation date</th><th class="right">Action</th>';
+        return `${useDt?DT.wrapOpen(tid,'tbl-inv'):'<div class="tbl-wrap"><table class="tbl tbl-inv" style="min-width:1500px">'}${`<thead><tr>${heads}</tr></thead><tbody>${list.map(x=>`<tr>${row(x)}</tr>`).join('')}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}`;
+      })() : emptyState(f.tab==='open'?'No open payouts':'No payouts match','Payouts are created when a sub-vendor’s timesheet is invoiced.','', 'neutral')}
       <div class="card-foot"><span>Direct consultants are paid through Payroll and do not appear here.</span></div>
     </section></div>`;
 }
@@ -3231,49 +3291,91 @@ function vReports(){
 
 /* 9.7 Clients (Screen 06) */
 function vClients(){
-  const q = S.ui.cli.q.toLowerCase(), list = S.data.clients.filter(c=>!q || (c.name+c.prefix).toLowerCase().includes(q));
+  let list = S.data.clients.filter(c=>{ const q = S.ui.cli.q.toLowerCase(); return !q || (c.name+c.prefix).toLowerCase().includes(q); });
   const ready = c => { const a = []; if(!c.recipients.some(r=>r.email)) a.push('Invoice recipient'); if(c.po==='required'&&!c.poNumber) a.push('PO number'); if(!c.rule) a.push('Billing cycle'); return a; };
+  const tid = 'clients';
+  const sort = window.DT && DT.getSort(tid);
+  if(sort){
+    const dir = sort.dir==='desc'?-1:1;
+    list = list.slice().sort((a,b)=>{
+      const av = sort.id==='contact'?(a.contact.name||''):a.name, bv = sort.id==='contact'?(b.contact.name||''):b.name;
+      return av.localeCompare(bv)*dir;
+    });
+  }
+  const useDt = window.DT && DT.configs[tid];
+  const row = c => {
+    const r = ready(c), n = S.data.placements.filter(p=>p.client===c.id && plStatus(p)[0]!=='Ended').length; const prim = c.recipients.find(x=>x.primary)||c.recipients[0];
+    const cells = {
+      client:`<span class="medium nowrap">${esc(c.name)}</span>`,
+      contact:`<span class="small">${esc(c.contact.name||'—')}</span>`,
+      cycle:`<span class="small" style="min-width:190px;display:inline-block">${esc(ruleText(c.rule))}</span>`,
+      terms:`<span class="nowrap">${esc(termsText(c))}</span>`,
+      prefix:`<span class="mono" style="color:var(--danger)">${esc(c.prefix)}</span>`,
+      recipient:`<div class="cell-2"><span class="small" style="overflow-wrap:anywhere">${esc(prim?prim.email:'—')}</span>${c.recipients.length>1?`<span class="s">+${c.recipients.length-1} more</span>`:''}</div>`,
+      po: c.po==='required'?badge('Required','warning','nodot'):c.po==='optional'?badge('Optional','neutral','nodot'):badge('Not required','neutral','nodot'),
+      placements:`<a data-act="go" data-a="#/placements" class="small">${n}</a>`,
+      readiness: r.length?badge('Missing '+r.join(', '),'danger'):badge('Ready','success'),
+      actions:`<div class="actions">${btn('Edit',{act:'openClient',a:c.id,cls:'btn-xs'})}${rowMenu('cl-'+c.id,[{label:'Edit client',icon:'edit',act:'openClient',a:c.id},{label:'View billing calendar',icon:'calendar',act:'go',a:'#/calendars?client='+c.id},{label:'Edit billing rule',icon:'settings',act:'openRule',a:c.id}])}</div>`
+    };
+    if(!useDt) return Object.values(cells).map(h=>`<td>${h}</td>`).join('');
+    return DT.resolve(tid).layout.order.map(id => DT.resolve(tid).layout.visible[id]===false?'':`<td data-col="${id}">${cells[id]||''}</td>`).join('');
+  };
+  const head = useDt
+    ? `<tr>${DT.th(tid,'client','Client')}${DT.th(tid,'contact','Primary contact')}${DT.th(tid,'cycle','Billing cycle')}${DT.th(tid,'terms','Payment terms')}${DT.th(tid,'prefix','Invoice prefix')}${DT.th(tid,'recipient','Invoice recipient')}${DT.th(tid,'po','PO '+qmark('PO = Purchase order. “Required” means invoices cannot be verified without the client’s PO number.'))}${DT.th(tid,'placements','Active placements')}${DT.th(tid,'readiness','Billing readiness')}${DT.th(tid,'actions','Actions','right')}</tr>`
+    : `<tr><th>Client</th><th>Primary contact</th><th>Billing cycle</th><th>Payment terms</th><th>Invoice prefix</th><th>Invoice recipient</th><th>PO</th><th>Active placements</th><th>Billing readiness</th><th class="right">Actions</th></tr>`;
   return `<div class="page">
     ${pageHead('Clients','Company-level billing rules: billing cycle, payment terms, invoice numbering prefix, invoice recipients and PO requirements.', btn('Add client',{act:'openClient',a:'new',cls:'btn-primary',icon:'plus'}))}
     ${flowStrip('setup')}
     <section class="card"><div class="toolbar" style="padding-top:16px"><label class="search">${ic('search',16)}<input type="search" id="cli-q" data-model="ui.cli.q" data-live="input" value="${esc(S.ui.cli.q)}" placeholder="Search clients" aria-label="Search clients"></label><span class="grow"></span><span class="xs muted">${plural(list.length,'client')}</span></div>
-      ${list.length?`<div class="tbl-wrap"><table class="tbl tbl-inv" style="min-width:1320px"><thead><tr><th>Client</th><th>Primary contact</th><th>Billing cycle</th><th>Payment terms</th><th>Invoice prefix</th><th>Invoice recipient</th><th>PO ${qmark('PO = Purchase order. “Required” means invoices cannot be verified without the client’s PO number.')}</th><th>Active placements</th><th>Billing readiness</th><th class="right">Actions</th></tr></thead><tbody>
-      ${list.map(c=>{ const r = ready(c), n = S.data.placements.filter(p=>p.client===c.id && plStatus(p)[0]!=='Ended').length; const prim = c.recipients.find(x=>x.primary)||c.recipients[0];
-        return `<tr class="clickable" data-row="openClient" data-id="${c.id}" tabindex="0"><td><span class="medium nowrap">${esc(c.name)}</span></td>
-        <td><span class="small">${esc(c.contact.name||'—')}</span></td>
-        <td class="small" style="min-width:190px">${esc(ruleText(c.rule))}</td><td class="nowrap">${esc(termsText(c))}</td><td><span class="mono" style="color:var(--danger)">${esc(c.prefix)}</span></td>
-        <td><div class="cell-2"><span class="small" style="overflow-wrap:anywhere">${esc(prim?prim.email:'—')}</span>${c.recipients.length>1?`<span class="s">+${c.recipients.length-1} more</span>`:''}</div></td>
-        <td>${c.po==='required'?badge('Required','warning','nodot'):c.po==='optional'?badge('Optional','neutral','nodot'):badge('Not required','neutral','nodot')}</td>
-        <td><a data-act="go" data-a="#/placements" class="small">${n}</a></td>
-        <td>${r.length?badge('Missing '+r.join(', '),'danger'):badge('Ready','success')}</td>
-        <td><div class="actions">${btn('Edit',{act:'openClient',a:c.id,cls:'btn-xs'})}${rowMenu('cl-'+c.id,[{label:'Edit client',icon:'edit',act:'openClient',a:c.id},{label:'View billing calendar',icon:'calendar',act:'go',a:'#/calendars?client='+c.id},{label:'Edit billing rule',icon:'settings',act:'openRule',a:c.id}])}</div></td></tr>`; }).join('')}
-      </tbody></table></div>` : emptyState('No clients found','Try another search term.','', 'neutral')}</section></div>`;
+      ${useDt?`<div style="padding:0 20px">${DT.toolbar(tid)}</div>`:''}
+      ${list.length?`${useDt?DT.wrapOpen(tid,'tbl-inv'):'<div class="tbl-wrap"><table class="tbl tbl-inv" style="min-width:1320px">'}${`<thead>${head}</thead><tbody>${list.map(c=>`<tr class="clickable" data-row="openClient" data-id="${c.id}" tabindex="0">${row(c)}</tr>`).join('')}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}` : emptyState('No clients found','Try another search term.','', 'neutral')}</section></div>`;
 }
 
 /* 9.8 Consultants (Screen 05) — person-level only */
 function vConsultants(){
   const f = S.ui.cons, q = f.q.toLowerCase();
-  const list = S.data.consultants.filter(c => (f.status==='all'||c.status===f.status) && (!q || (c.name+c.email+(ve(c.vendor)||{}).name).toLowerCase().includes(q)));
+  let list = S.data.consultants.filter(c => (f.status==='all'||c.status===f.status) && (!q || (c.name+c.email+(ve(c.vendor)||{}).name).toLowerCase().includes(q)));
+  const tid = 'consultants';
+  const sort = window.DT && DT.getSort(tid);
+  if(sort){
+    const dir = sort.dir==='desc'?-1:1;
+    list = list.slice().sort((a,b)=>{
+      if(sort.id==='employer'){
+        const an = (ve(a.vendor)||{}).name||'', bn = (ve(b.vendor)||{}).name||'';
+        return an.localeCompare(bn)*dir;
+      }
+      return a.name.localeCompare(b.name)*dir;
+    });
+  }
+  const useDt = window.DT && DT.configs[tid];
+  const row = c => {
+    const P = S.data.placements.filter(p=>p.consultant===c.id), active = P.filter(p=>plStatus(p)[0]!=='Ended'), bad = active.filter(p=>plIssues(p).length), v = ve(c.vendor);
+    const cells = {
+      name:`<div class="row" style="gap:10px"><span class="avatar" style="background:#EEF1F6">${esc(c.name.split(' ').map(s=>s[0]).join('').slice(0,2))}</span><span class="medium">${esc(c.name)}</span></div>`,
+      email:`<span class="small">${esc(c.email||'—')}</span>`,
+      phone:`<span class="small">${esc(c.phone||'—')}</span>`,
+      employer:`<span class="small">${v.direct?'<span class="muted">Direct</span>':esc(v.name)}</span>`,
+      placements: P.length?P.map(p=>`<a class="small" data-act="openPlacement" data-a="${p.id}" style="display:block">${esc(cl(p.client).name)} <span class="muted">(${esc(p.id)})</span></a>`).join(''):'<span class="faint">None</span>',
+      readiness: !active.length?'<span class="xs muted">No active placement</span>':bad.length?badge(plural(bad.length,'placement')+' incomplete','danger'):badge('Ready','success'),
+      status: c.status==='active'?badge('Active','success'):badge('Inactive','neutral'),
+      actions:`<div class="actions">${btn('View',{act:'openConsultant',a:c.id,cls:'btn-xs'})}${rowMenu('c-'+c.id,[{label:'Edit contact details',icon:'edit',act:'openConsultant',a:c.id},{label:'Open placement',icon:'link',act:'openPlacement',a:(P[0]||{}).id,disabled:!P.length},'-',{label:c.status==='active'?'Deactivate…':'Reactivate',icon:c.status==='active'?'ban':'undo',act:'toggleConsultant',a:c.id,danger:c.status==='active'}])}</div>`
+    };
+    if(!useDt) return Object.values(cells).map(h=>`<td>${h}</td>`).join('');
+    return DT.resolve(tid).layout.order.map(id => DT.resolve(tid).layout.visible[id]===false?'':`<td data-col="${id}">${cells[id]||''}</td>`).join('');
+  };
   return `<div class="page">
     ${pageHead('Consultants','People and their employer. Rates, templates and client assignments are managed on each placement so they are defined once.', btn('Onboard consultant',{act:'openOnboard',cls:'btn-primary',icon:'userPlus'}))}
     ${flowStrip('setup')}
     ${alertBox('info','link',`<span>Bill rate, pay rate, invoice template and timesheet format belong to the <a data-act="go" data-a="#/placements">placement</a>, because one consultant can have different terms on different engagements.</span>`)}
     <section class="card"><div class="toolbar" style="padding-top:16px"><label class="search">${ic('search',16)}<input type="search" id="cons-q" data-model="ui.cons.q" data-live="input" value="${esc(f.q)}" placeholder="Name, email or employer" aria-label="Search consultants"></label>${seg('Status','ui.cons.status',[{v:'active',l:'Active',c:S.data.consultants.filter(c=>c.status==='active').length},{v:'inactive',l:'Inactive',c:S.data.consultants.filter(c=>c.status==='inactive').length},{v:'all',l:'All'}],f.status)}</div>
-    ${list.length?`<div class="tbl-wrap"><table class="tbl" style="min-width:1180px"><thead><tr><th>Consultant name</th><th>Email</th><th>Phone</th><th>Employer</th><th>Placements</th><th>Billing readiness</th><th>Status</th><th class="right">Actions</th></tr></thead><tbody>
-    ${list.map(c=>{ const P = S.data.placements.filter(p=>p.consultant===c.id), active = P.filter(p=>plStatus(p)[0]!=='Ended'), bad = active.filter(p=>plIssues(p).length), v = ve(c.vendor);
-      return `<tr class="clickable" data-row="openConsultant" data-id="${c.id}" tabindex="0"><td><div class="row" style="gap:10px"><span class="avatar" style="background:#EEF1F6">${esc(c.name.split(' ').map(s=>s[0]).join('').slice(0,2))}</span><span class="medium">${esc(c.name)}</span></div></td>
-      <td class="small">${esc(c.email||'—')}</td><td class="small">${esc(c.phone||'—')}</td><td class="small">${v.direct?'<span class="muted">Direct</span>':esc(v.name)}</td>
-      <td>${P.length?P.map(p=>`<a class="small" data-act="openPlacement" data-a="${p.id}" style="display:block">${esc(cl(p.client).name)} <span class="muted">(${esc(p.id)})</span></a>`).join(''):'<span class="faint">None</span>'}</td>
-      <td>${!active.length?'<span class="xs muted">No active placement</span>':bad.length?badge(plural(bad.length,'placement')+' incomplete','danger'):badge('Ready','success')}</td>
-      <td>${c.status==='active'?badge('Active','success'):badge('Inactive','neutral')}</td>
-      <td><div class="actions">${btn('View',{act:'openConsultant',a:c.id,cls:'btn-xs'})}${rowMenu('c-'+c.id,[{label:'Edit contact details',icon:'edit',act:'openConsultant',a:c.id},{label:'Open placement',icon:'link',act:'openPlacement',a:(P[0]||{}).id,disabled:!P.length},'-',{label:c.status==='active'?'Deactivate…':'Reactivate',icon:c.status==='active'?'ban':'undo',act:'toggleConsultant',a:c.id,danger:c.status==='active'}])}</div></td></tr>`; }).join('')}
-    </tbody></table></div>`:emptyState('No consultants match','Try a different status or search term.','', 'neutral')}</section></div>`;
+    ${useDt?`<div style="padding:0 20px">${DT.toolbar(tid)}</div>`:''}
+    ${list.length?`${useDt?DT.wrapOpen(tid):'<div class="tbl-wrap"><table class="tbl" style="min-width:1180px">'}${`<thead><tr>${useDt?DT.th(tid,'name','Consultant name')+DT.th(tid,'email','Email')+DT.th(tid,'phone','Phone')+DT.th(tid,'employer','Employer')+DT.th(tid,'placements','Placements')+DT.th(tid,'readiness','Billing readiness')+DT.th(tid,'status','Status')+DT.th(tid,'actions','Actions','right'):'<th>Consultant name</th><th>Email</th><th>Phone</th><th>Employer</th><th>Placements</th><th>Billing readiness</th><th>Status</th><th class="right">Actions</th>'}</tr></thead><tbody>${list.map(c=>`<tr class="clickable" data-row="openConsultant" data-id="${c.id}" tabindex="0">${row(c)}</tr>`).join('')}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}`:emptyState('No consultants match','Try a different status or search term.','', 'neutral')}</section></div>`;
 }
 
 /* 9.9 Placements (Screen 07) */
 function vPlacements(){
   const f = S.ui.pl, q = f.q.toLowerCase();
-  const list = S.data.placements.filter(p => {
+  let list = S.data.placements.filter(p => {
     const status = plStatus(p)[0];
     if(f.filter==='billable' && status!=='Billable') return false;
     if(f.filter==='blocked' && !status.startsWith('Not')) return false;
@@ -3282,12 +3384,50 @@ function vPlacements(){
     const city = p.location || p.workLocation || '';
     return !q || [p.id,p.title,applicant,cl(p.client).name,vendorOf(p).name,city].join(' ').toLowerCase().includes(q);
   });
+  const tid = 'placements';
+  const sort = window.DT && DT.getSort(tid);
+  if(sort){
+    const dir = sort.dir==='desc'?-1:1;
+    list = list.slice().sort((a,b)=>{
+      const av = sort.id==='client'?cl(a.client).name:consOf(a).name;
+      const bv = sort.id==='client'?cl(b.client).name:consOf(b).name;
+      return av.localeCompare(bv)*dir;
+    });
+  }
   const cnt = fn => S.data.placements.filter(fn).length;
   const fmtRate = (value, unit, currency) => value==null || value==='' ? '<span class="muted">—</span>' : `${esc(currency||'USD')} ${(+value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}<span class="xs muted"> / ${esc(unit||'hourly')}</span>`;
   const fmtCost = (value, currency) => !value ? '<span class="muted">—</span>' : `${esc(currency||'USD')} ${(+value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
-  const fmtMargin = p => p.grossMargin!=null || p.netMargin!=null
-    ? `<div class="cell-2"><span class="medium">${p.grossMargin==null?'—':esc(p.grossMargin+'%')}</span></div>`
-    : `<span class="tag tag-assume">Pending Finance rules</span>`;
+  const useDt = window.DT && DT.configs[tid];
+  const row = p => {
+    const [status,detail]=plStatus(p), issues=plIssues(p), applicant=consOf(p), type=(p.placementType||'recurring').toLowerCase(), city=p.location||p.workLocation||p.city||'';
+    const gross=p.grossMargin==null?null:p.grossMargin, net=p.netMargin==null?null:p.netMargin;
+    const cells = {
+      applicant:`<span class="medium">${esc(applicant.name)}</span>`,
+      placementId:`<span class="small mono">${esc(p.id)}</span>`,
+      client:`<span class="small">${esc(cl(p.client).name)}</span>`,
+      title:`<span class="medium">${esc(p.title||'—')}</span>`,
+      type: badge(type==='nonrecurring'?'Non-recurring':'Recurring',type==='nonrecurring'?'neutral':'info'),
+      billRate: fmtRate(p.bill,p.billUnit||p.billRateUnit,p.currency),
+      payRate: +p.pay>0?fmtRate(p.pay,p.payUnit||p.payRateUnit,p.currency):'<span class="diff">Missing</span>',
+      perDiem: fmtCost(p.perDiem!=null?p.perDiem:p.perDiemAmount,p.currency),
+      perDiemFreq: `<span class="small">${esc(p.perDiemType||'—')}</span>`,
+      overhead: fmtCost(p.overhead,p.currency),
+      terms: termsCell(p),
+      city: city?esc(city):'<span class="muted">—</span>',
+      grossMargin: gross==null?'<span class="muted">Pending</span>':`<span class="tnum medium">${esc(gross)}%</span>`,
+      netMargin: net==null?'<span class="muted">Pending</span>':`<span class="tnum medium">${esc(net)}%</span>`,
+      start: `<span class="small nowrap">${fmtD(p.actualStart||p.start||p.scheduledStart)}</span>`,
+      end: `<span class="small nowrap">${fmtD(p.actualEnd||p.end||p.scheduledEnd)}</span>`,
+      billingStatus: `<div class="col gap4">${badge(status,detail)}${issues.length&&status!=='Ended'?`<span class="xs muted">${esc(issues.length)} setup item(s) missing</span>`:''}</div>`,
+      actions: `<div class="actions">${btn('View / edit',{act:'openPlacement',a:p.id,cls:'btn-xs'})}</div>`
+    };
+    const num = new Set(['billRate','payRate','perDiem','overhead']);
+    if(!useDt) return ['applicant','placementId','client','title','type','billRate','payRate','perDiem','perDiemFreq','overhead','terms','city','grossMargin','netMargin','start','end','billingStatus','actions'].map(id=>`<td${num.has(id)?' class="num tnum nowrap"':''}>${cells[id]}</td>`).join('');
+    return DT.resolve(tid).layout.order.map(id => DT.resolve(tid).layout.visible[id]===false?'':`<td data-col="${id}"${num.has(id)?' class="num tnum nowrap"':''}>${cells[id]||''}</td>`).join('');
+  };
+  const heads = useDt
+    ? DT.th(tid,'applicant','Applicant name')+DT.th(tid,'placementId','Placement ID')+DT.th(tid,'client','Client')+DT.th(tid,'title','Job title')+DT.th(tid,'type','Placement type')+DT.th(tid,'billRate','Bill rate','num')+DT.th(tid,'payRate','Pay rate','num')+DT.th(tid,'perDiem','Per diem amount','num')+DT.th(tid,'perDiemFreq','Per diem frequency')+DT.th(tid,'overhead','Overhead','num')+DT.th(tid,'terms','Payment terms')+DT.th(tid,'city','City')+DT.th(tid,'grossMargin','Gross margin')+DT.th(tid,'netMargin','Net margin')+DT.th(tid,'start','Start date')+DT.th(tid,'end','End date')+DT.th(tid,'billingStatus','Billing status')+DT.th(tid,'actions','Actions','right')
+    : `<th>Applicant name</th><th>Placement ID</th><th>Client</th><th>Job title</th><th>Placement type</th><th class="num">Bill rate</th><th class="num">Pay rate</th><th class="num">Per diem amount</th><th>Per diem frequency</th><th class="num">Overhead</th><th>Payment terms</th><th>City</th><th>Gross margin</th><th>Net margin</th><th>Start date</th><th>End date</th><th>Billing status</th><th class="right">Actions</th>`;
   return `<div class="page">
     ${pageHead('Placements','Review applicant assignments, commercial rates, costs, margins and engagement dates. Historical placements stay linked to their invoices.', btn('Onboard consultant',{act:'openOnboard',cls:'btn-primary',icon:'userPlus'}))}
     ${flowStrip('setup')}
@@ -3296,36 +3436,9 @@ function vPlacements(){
         <label class="search" style="min-width:260px;flex:1">${ic('search',16)}<input type="search" id="pl-q" data-model="ui.pl.q" data-live="input" value="${esc(f.q)}" placeholder="Search applicant, job title, city or client" aria-label="Search placements"></label>
         ${seg('Billing status','ui.pl.filter',[{v:'all',l:'All',c:S.data.placements.length},{v:'billable',l:'Billable',c:cnt(p=>plStatus(p)[0]==='Billable')},{v:'blocked',l:'Setup incomplete',c:cnt(p=>plStatus(p)[0].startsWith('Not'))},{v:'ended',l:'Ended',c:cnt(p=>plStatus(p)[0]==='Ended')}],f.filter)}
       </div>
-      ${list.length?`<div class="tbl-wrap"><table class="tbl" style="min-width:2060px"><thead><tr>
-        <th style="min-width:180px">Applicant name</th><th>Placement ID</th><th>Client</th><th style="min-width:180px">Job title</th><th>Placement type</th>
-        <th class="num">Bill rate</th><th class="num">Pay rate</th><th class="num">Per diem amount</th><th>Per diem frequency</th><th class="num">Overhead</th><th>Payment terms</th>
-        <th>City</th><th>Gross margin</th><th>Net margin</th><th>Start date</th><th>End date</th><th>Billing status</th><th class="right">Actions</th>
-      </tr></thead><tbody>
-      ${list.map(p=>{ const [status,detail]=plStatus(p), issues=plIssues(p), applicant=consOf(p), type=(p.placementType||'recurring').toLowerCase(), city=p.location||p.workLocation||p.city||'';
-        const gross=p.grossMargin==null?null:p.grossMargin, net=p.netMargin==null?null:p.netMargin;
-        return `<tr class="clickable" data-row="openPlacement" data-id="${p.id}" tabindex="0">
-          <td><span class="medium">${esc(applicant.name)}</span></td>
-          <td><span class="small mono">${esc(p.id)}</span></td>
-          <td><span class="small">${esc(cl(p.client).name)}</span></td>
-          <td><span class="medium">${esc(p.title||'—')}</span></td>
-          <td>${badge(type==='nonrecurring'?'Non-recurring':'Recurring',type==='nonrecurring'?'neutral':'info')}</td>
-          <td class="num tnum nowrap">${fmtRate(p.bill,p.billUnit||p.billRateUnit,p.currency)}</td>
-          <td class="num tnum nowrap">${+p.pay>0?fmtRate(p.pay,p.payUnit||p.payRateUnit,p.currency):'<span class="diff">Missing</span>'}</td>
-          <td class="num tnum nowrap">${fmtCost(p.perDiem!=null?p.perDiem:p.perDiemAmount,p.currency)}</td>
-          <td class="small">${esc(p.perDiemType||'—')}</td>
-          <td class="num tnum nowrap">${fmtCost(p.overhead,p.currency)}</td>
-          <td>${termsCell(p)}</td>
-          <td>${city?esc(city):'<span class="muted">—</span>'}</td>
-          <td>${gross==null?'<span class="muted">Pending</span>':`<span class="tnum medium">${esc(gross)}%</span>`}</td>
-          <td>${net==null?'<span class="muted">Pending</span>':`<span class="tnum medium">${esc(net)}%</span>`}</td>
-          <td class="small nowrap">${fmtD(p.actualStart||p.start||p.scheduledStart)}</td>
-          <td class="small nowrap">${fmtD(p.actualEnd||p.end||p.scheduledEnd)}</td>
-          <td><div class="col gap4">${badge(status,detail)}${issues.length&&status!=='Ended'?`<span class="xs muted">${esc(issues.length)} setup item(s) missing</span>`:''}</div></td>
-          <td><div class="actions">${btn('View / edit',{act:'openPlacement',a:p.id,cls:'btn-xs'})}</div></td>
-        </tr>`;
-      }).join('')}
-      </tbody></table></div>`:emptyState('No placements match','Change the filter or search term.','', 'neutral')}
-      <div class="row wrap" style="padding:12px 16px;border-top:1px solid var(--border);justify-content:space-between;gap:8px"><span class="xs muted">Showing ${list.length} of ${S.data.placements.length} placements · Margin values appear only when approved Finance calculations are available.</span><span class="xs muted">Select a row to view or edit placement details.</span></div>
+      ${useDt?`<div style="padding:0 20px">${DT.toolbar(tid)}</div>`:''}
+      ${list.length?`${useDt?DT.wrapOpen(tid,'', '1600px'):'<div class="tbl-wrap"><table class="tbl" style="min-width:2060px">'}${`<thead><tr>${heads}</tr></thead><tbody>${list.map(p=>`<tr class="clickable" data-row="openPlacement" data-id="${p.id}" tabindex="0">${row(p)}</tr>`).join('')}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}`:emptyState('No placements match','Change the filter or search term.','', 'neutral')}
+      <div class="row wrap" style="padding:12px 16px;border-top:1px solid var(--border);justify-content:space-between;gap:8px"><span class="xs muted">Showing ${list.length} of ${S.data.placements.length} placements · Hide cost columns from Columns if the table is too wide.</span><span class="xs muted">Select a row to view or edit placement details.</span></div>
     </section>
   </div>`;
 }
@@ -3342,13 +3455,30 @@ function vCalendars(){
       <span class="xs muted">${termsText(c)} · Configured for 2026, periods roll forward automatically</span></div>`; }).join('')}</section>
     <section class="card"><div class="card-head" style="padding-bottom:12px"><div class="col"><h2 class="card-title">Billing periods</h2><span class="card-sub">Expected hours = working days (Mon–Fri) × 8 h. Public holidays are not deducted yet.</span></div><span class="grow"></span>${assume(9,'Holiday handling')}</div>
       <div class="toolbar">${seg('Client','ui.cal.client',[{v:'all',l:'All clients'},...S.data.clients.map(c=>({v:c.id,l:c.name}))],f.client)}</div>
-      <div class="tbl-wrap"><table class="tbl" style="min-width:1000px"><thead><tr><th>Client</th><th>Billing period</th><th>Dates</th><th class="num">Working days</th><th class="num">Expected hours ${qmark('Working days in the period × 8 hours. Actual billable hours come from approved timesheets.')}</th><th>Timesheets received</th><th>Timesheets missing</th><th>Invoices</th><th>Status</th><th class="right">Action</th></tr></thead><tbody>
-      ${list.map(p=>{ const s = periodState(p), ended = p.end<TODAY, todo = s.pls.length - s.inv;
-        return `<tr><td class="medium">${esc(cl(p.client).name)}</td><td>${esc(p.label)}</td><td class="small nowrap mono" style="color:var(--text-3)">${p.start} → ${p.end}</td><td class="num tnum">${hrs(p.expected)}<div class="xs muted">${p.workdays} days</div></td>
-        <td class="small">${s.pls.length? `${s.ts} of ${s.pls.length} received`:'—'}${ended&&s.ts<s.pls.length?`<div class="xs" style="color:var(--danger)">${s.pls.length-s.ts} missing</div>`:''}</td>
-        <td class="small">${s.pls.length? `${s.inv} of ${s.pls.length}`:'—'}</td><td>${badge(s.st[0],s.st[1])}</td>
-        <td><div class="actions">${ended && todo>0 ? btn('Start batch',{act:'startBatch',a:p.id,cls:'btn-xs btn-primary'}) : s.inv ? btn('View invoices',{act:'periodInvoices',a:p.id,cls:'btn-xs'}) : '<span class="xs muted">—</span>'}</div></td></tr>`; }).join('')}
-      </tbody></table></div></section></div>`;
+      ${window.DT?`<div style="padding:0 20px">${DT.toolbar('calendars')}</div>`:''}
+      ${(function(){
+        const tid='calendars', useDt=window.DT&&DT.configs[tid];
+        const row=p=>{ const s=periodState(p), ended=p.end<TODAY, todo=s.pls.length-s.inv, missing=Math.max(0,s.pls.length-s.ts);
+          const cells={
+            client:`<span class="medium">${esc(cl(p.client).name)}</span>`,
+            period:esc(p.label),
+            dates:`<span class="small nowrap mono" style="color:var(--text-3)">${p.start} → ${p.end}</span>`,
+            workdays:`<span class="tnum">${p.workdays}</span>`,
+            expected:`<span class="tnum">${hrs(p.expected)}</span>`,
+            tsReceived:`<span class="small">${s.pls.length? `${s.ts} of ${s.pls.length}`:'—'}</span>`,
+            tsMissing:`<span class="small">${s.pls.length?(ended&&missing?`<span style="color:var(--danger)">${missing}</span>`:String(missing)):'—'}</span>`,
+            invoices:`<span class="small">${s.pls.length? `${s.inv} of ${s.pls.length}`:'—'}</span>`,
+            status:badge(s.st[0],s.st[1]),
+            actions:`<div class="actions">${ended && todo>0 ? btn('Start batch',{act:'startBatch',a:p.id,cls:'btn-xs btn-primary'}) : s.inv ? btn('View invoices',{act:'periodInvoices',a:p.id,cls:'btn-xs'}) : '<span class="xs muted">—</span>'}</div>`
+          };
+          const num=new Set(['workdays','expected']);
+          if(!useDt) return ['client','period','dates','workdays','expected','tsReceived','tsMissing','invoices','status','actions'].map(id=>`<td${num.has(id)?' class="num"':''}>${cells[id]}</td>`).join('');
+          return DT.resolve(tid).layout.order.map(id=>DT.resolve(tid).layout.visible[id]===false?'':`<td data-col="${id}"${num.has(id)?' class="num"':''}>${cells[id]||''}</td>`).join('');
+        };
+        const heads=useDt?DT.th(tid,'client','Client')+DT.th(tid,'period','Billing period')+DT.th(tid,'dates','Dates')+DT.th(tid,'workdays','Working days','num')+DT.th(tid,'expected','Expected hours '+qmark('Working days in the period × 8 hours. Actual billable hours come from approved timesheets.'),'num')+DT.th(tid,'tsReceived','Timesheets received')+DT.th(tid,'tsMissing','Timesheets missing')+DT.th(tid,'invoices','Invoices')+DT.th(tid,'status','Status')+DT.th(tid,'actions','Action','right')
+          :'<th>Client</th><th>Billing period</th><th>Dates</th><th class="num">Working days</th><th class="num">Expected hours</th><th>Timesheets received</th><th>Timesheets missing</th><th>Invoices</th><th>Status</th><th class="right">Action</th>';
+        return `${useDt?DT.wrapOpen(tid):'<div class="tbl-wrap"><table class="tbl" style="min-width:1100px">'}${`<thead><tr>${heads}</tr></thead><tbody>${list.map(p=>`<tr>${row(p)}</tr>`).join('')}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}`;
+      })()}</section></div>`;
 }
 
 /* Out-of-scope HRMS modules */
@@ -3723,10 +3853,28 @@ function vVendorDocs(){
     </section>
     <section class="card"><div class="card-head"><h2 class="card-title">Received documents</h2><span class="muted small">${plural(list.length,'document')}</span><span class="grow"></span></div>
       <div class="toolbar">${seg('Review status','ui.vd.filter',[{v:'all',l:'All',c:counts.all},{v:'Uploaded',l:'Uploaded',c:counts.Uploaded},{v:'Under review',l:'Under review',c:counts['Under review']},{v:'Accepted',l:'Accepted',c:counts.Accepted},{v:'Returned',l:'Returned',c:counts.Returned}], vd.filter||'all')}</div>
-      ${list.length?`<div class="tbl-wrap"><table class="tbl" style="min-width:1100px"><thead><tr><th>Consultant</th><th>Vendor</th><th>Placement</th><th>Billing period</th><th>File</th><th>Reference</th><th>Uploaded</th><th>Status</th><th class="right">Action</th></tr></thead><tbody>
-        ${list.map(d=>{ const c = co(d.consultant), p = pl(d.placement), per = pe(d.period), v = ve(d.vendor)||(c?ve(c.vendor):null);
-          return `<tr><td class="medium">${esc(c?c.name:'—')}</td><td class="small">${esc(v&&!v.direct?v.name:'—')}</td><td class="small mono">${p?`<a data-act="openPlacement" data-a="${p.id}">${esc(p.id)}</a>`:'—'}</td><td class="small">${esc(per?per.label:d.period)}</td><td class="small">${esc(d.fileName)}<div class="xs muted">${esc((d.ext||'').toUpperCase())} · ${fmtSize(d.size)}</div></td><td class="small mono">${esc(d.ref||'—')}</td><td class="small nowrap">${fmtD(d.uploaded)}<div class="xs muted">${esc(d.by||'')}</div></td><td>${sel('vd-st-'+d.id,'data.vendorDocs.#'+d.id+'.status',d.status,['Uploaded','Under review','Accepted','Returned'],{style:'width:auto',aria:'Review status for '+(d.ref||d.fileName)})}${d.status==='Returned'?`<div style="margin-top:6px">${inp('vdn-'+d.id,'data.vendorDocs.#'+d.id+'.note',d.note||'',{ph:'Why it was returned',live:'change'})}</div>`:''}</td><td><div class="actions">${btn('View',{act:'vdView',a:d.id,cls:'btn-xs',icon:'eye'})}${btn('Replace',{act:'vdReplace',a:d.id,cls:'btn-xs',icon:'refresh'})}${btn('Remove',{act:'vdRemove',a:d.id,cls:'btn-xs btn-ghost',icon:'trash',aria:'Remove '+d.fileName})}</div></td></tr>`; }).join('')}
-      </tbody></table></div>`:emptyState(vd.filter==='all'?'No vendor invoices yet':'Nothing in this status','Store a vendor invoice above, or switch the status filter.','','neutral')}
+      ${window.DT?`<div style="padding:0 20px">${DT.toolbar('vendor-docs')}</div>`:''}
+      ${list.length?(function(){
+        const tid='vendor-docs', useDt=window.DT&&DT.configs[tid];
+        const row=d=>{ const c=co(d.consultant), p=pl(d.placement), per=pe(d.period), v=ve(d.vendor)||(c?ve(c.vendor):null);
+          const cells={
+            consultant:`<span class="medium">${esc(c?c.name:'—')}</span>`,
+            vendor:`<span class="small">${esc(v&&!v.direct?v.name:'—')}</span>`,
+            placement:`<span class="small mono">${p?`<a data-act="openPlacement" data-a="${p.id}">${esc(p.id)}</a>`:'—'}</span>`,
+            period:`<span class="small">${esc(per?per.label:d.period)}</span>`,
+            file:`<span class="small">${esc(d.fileName)}<div class="xs muted">${esc((d.ext||'').toUpperCase())} · ${fmtSize(d.size)}</div></span>`,
+            ref:`<span class="small mono">${esc(d.ref||'—')}</span>`,
+            uploaded:`<span class="small nowrap">${fmtD(d.uploaded)}<div class="xs muted">${esc(d.by||'')}</div></span>`,
+            status:`${sel('vd-st-'+d.id,'data.vendorDocs.#'+d.id+'.status',d.status,['Uploaded','Under review','Accepted','Returned'],{style:'width:auto',aria:'Review status for '+(d.ref||d.fileName)})}${d.status==='Returned'?`<div style="margin-top:6px">${inp('vdn-'+d.id,'data.vendorDocs.#'+d.id+'.note',d.note||'',{ph:'Why it was returned',live:'change'})}</div>`:''}`,
+            actions:`<div class="actions">${btn('View',{act:'vdView',a:d.id,cls:'btn-xs',icon:'eye'})}${btn('Replace',{act:'vdReplace',a:d.id,cls:'btn-xs',icon:'refresh'})}${btn('Remove',{act:'vdRemove',a:d.id,cls:'btn-xs btn-ghost',icon:'trash',aria:'Remove '+d.fileName})}</div>`
+          };
+          if(!useDt) return Object.values(cells).map(h=>`<td>${h}</td>`).join('');
+          return DT.resolve(tid).layout.order.map(id=>DT.resolve(tid).layout.visible[id]===false?'':`<td data-col="${id}">${cells[id]||''}</td>`).join('');
+        };
+        const heads=useDt?DT.th(tid,'consultant','Consultant')+DT.th(tid,'vendor','Vendor')+DT.th(tid,'placement','Placement')+DT.th(tid,'period','Billing period')+DT.th(tid,'file','File')+DT.th(tid,'ref','Reference')+DT.th(tid,'uploaded','Uploaded')+DT.th(tid,'status','Status')+DT.th(tid,'actions','Action','right')
+          :'<th>Consultant</th><th>Vendor</th><th>Placement</th><th>Billing period</th><th>File</th><th>Reference</th><th>Uploaded</th><th>Status</th><th class="right">Action</th>';
+        return `${useDt?DT.wrapOpen(tid):'<div class="tbl-wrap"><table class="tbl" style="min-width:1100px">'}${`<thead><tr>${heads}</tr></thead><tbody>${list.map(d=>`<tr>${row(d)}</tr>`).join('')}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}`;
+      })():emptyState(vd.filter==='all'?'No vendor invoices yet':'Nothing in this status','Store a vendor invoice above, or switch the status filter.','','neutral')}
     </section>
   </div>`;
 }
@@ -5670,7 +5818,9 @@ function enhanceTables(){
 }
 window.addEventListener('resize', () => { clearTimeout(window.__tblT); window.__tblT = setTimeout(enhanceTables, 120); });
 function kokonutAfter(){
-  enhanceTables(); positionSeg(); renderIsland();
+  enhanceTables();
+  if(window.DT && typeof DT.bindEnhance==='function') DT.bindEnhance();
+  positionSeg(); renderIsland();
   if(UNDO && UNDO.phase==='pending'){ const b = document.getElementById('undo-btn'), path = document.getElementById('undo-path'); if(b && path){ path.setAttribute('d', pillPath(b.offsetWidth, b.offsetHeight)); const L = path.getTotalLength(); path.style.strokeDasharray = `${L*Math.max(0,UNDO.ms-UNDO.elapsed)/UNDO.ms} ${L}`; } }
 }
 document.addEventListener('pointerdown', e => {
@@ -5930,11 +6080,12 @@ document.documentElement.lang = 'en';
     return origTb(action);
   };
 
+  if(window.DT) DT.wireActions(ACT);
   render();
   if(ST) window.addEventListener('load', () => ST.refresh());
 })();
 </script>
 <script src="scripts/payroll-core.js?v=2"></script>
-<script src="scripts/payroll.js?v=12"></script>
+<script src="scripts/payroll.js?v=13"></script>
 </body>
 </html>

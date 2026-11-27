@@ -146,22 +146,32 @@ function vPayroll(){
   const queue = myQueue();
   const filtersOn = !!(f.q || (f.group && f.group!=='all') || (f.status && f.status!=='all'));
   const create = can('prepare') ? `<a class="btn btn-primary" href="#/payroll-new">${ic('plus',16,2)}<span>Create payroll</span></a>` : '';
+  const tid = 'pay-runs';
+  const useDt = window.DT && DT.configs[tid];
   const rows = list.map(r=>{
     const a = nextAction(r), n = runNet(r);
-    return `<tr>
-      ${td('Pay period', `<a class="medium" href="${runHref(r.id)}">${esc(r.label)}</a><div class="xs muted">${esc(groupName(r.group))}</div>`, 'pay-rt-main')}
-      ${td('Run ID', `<span class="mono">${esc(r.id)}</span>`)}
-      ${td('Stage', `<div class="col gap4">${payBadge(r.status)}<span class="xs muted">${runOwnerLine(r)}</span></div>`)}
-      ${td('Version', `<span class="small">${esc(runVersionText(r))}</span>`)}
-      ${td('Employees', `<span class="tnum">${n.t.count||'—'}</span>`, 'num')}
-      ${td('Net payroll', n.t.count?`<span class="tnum medium">${inr(n.t.net)}</span>${n.live?'<div class="xs muted">Draft figure</div>':''}`:'<span class="muted">—</span>', 'num')}
-      ${td('Action', `<a class="btn btn-xs ${a.primary?'btn-primary':''}" href="${runHref(r.id)}" aria-label="${esc(a.label+' '+runTitle(r))}">${esc(a.label)}</a>`, 'right')}
-    </tr>`;
+    const cells = {
+      period: td('Pay period', `<a class="medium" href="${runHref(r.id)}">${esc(r.label)}</a><div class="xs muted">${esc(groupName(r.group))}</div>`, 'pay-rt-main'),
+      runId: td('Run ID', `<span class="mono">${esc(r.id)}</span>`),
+      stage: td('Stage', `<div class="col gap4">${payBadge(r.status)}<span class="xs muted">${runOwnerLine(r)}</span></div>`),
+      version: td('Version', `<span class="small">${esc(runVersionText(r))}</span>`),
+      employees: td('Employees', `<span class="tnum">${n.t.count||'—'}</span>`, 'num'),
+      net: td('Net payroll', n.t.count?`<span class="tnum medium">${inr(n.t.net)}</span>${n.live?'<div class="xs muted">Draft figure</div>':''}`:'<span class="muted">—</span>', 'num'),
+      actions: td('Action', `<a class="btn btn-xs ${a.primary?'btn-primary':''}" href="${runHref(r.id)}" aria-label="${esc(a.label+' '+runTitle(r))}">${esc(a.label)}</a>`, 'right')
+    };
+    if(!useDt) return `<tr>${Object.values(cells).join('')}</tr>`;
+    const order = DT.resolve(tid).layout.order;
+    const vis = DT.resolve(tid).layout.visible;
+    return `<tr>${order.map(id => {
+      if(vis[id]===false) return '';
+      const html = cells[id]||'';
+      return html.replace(/^<td/, `<td data-col="${id}"`);
+    }).join('')}</tr>`;
   }).join('');
-  const table = list.length ? `<div class="tbl-wrap"><table class="tbl pay-rt"><caption class="sr-only">Pay runs</caption><thead><tr>
-      <th scope="col">Pay period</th><th scope="col">Run ID</th><th scope="col">Stage</th><th scope="col">Version</th>
-      <th scope="col" class="num">Employees</th><th scope="col" class="num">Net payroll</th><th scope="col" class="right"><span class="sr-only">Action</span></th>
-    </tr></thead><tbody>${rows}</tbody></table></div>`
+  const heads = useDt
+    ? DT.th(tid,'period','Pay period')+DT.th(tid,'runId','Run ID')+DT.th(tid,'stage','Stage')+DT.th(tid,'version','Version')+DT.th(tid,'employees','Employees','num')+DT.th(tid,'net','Net payroll','num')+DT.th(tid,'actions','<span class="sr-only">Action</span>','right')
+    : `<th scope="col">Pay period</th><th scope="col">Run ID</th><th scope="col">Stage</th><th scope="col">Version</th><th scope="col" class="num">Employees</th><th scope="col" class="num">Net payroll</th><th scope="col" class="right"><span class="sr-only">Action</span></th>`;
+  const table = list.length ? `${useDt?DT.wrapOpen(tid,'pay-rt'):'<div class="tbl-wrap"><table class="tbl pay-rt">'}${`<caption class="sr-only">Pay runs</caption><thead><tr>${heads}</tr></thead><tbody>${rows}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}`
     : emptyState(filtersOn?'No pay runs match':'No pay runs yet', filtersOn?'Try another group or status, or clear the search.':'Create a pay run to start preparing payroll.', filtersOn?btn('Clear filters',{act:'payClear',cls:'btn-sm'}):create, 'neutral');
   return `<div class="page">
     ${pageHead('Payroll', 'Prepare, check, approve and finalize pay runs. Salary transfers happen outside APTCORE.', actingAs()+create)}
@@ -177,6 +187,7 @@ function vPayroll(){
         ${sel('pay-status','ui.pay.status', f.status||'all', [['all','All stages'], ...Object.entries(P.STATUS).map(([k,v])=>[k, v[0]])], { aria:'Stage', style:'width:auto' })}
         ${filtersOn?btn('Clear filters',{act:'payClear',cls:'btn-ghost btn-sm'}):''}
       </div>
+      ${useDt?`<div style="padding:0 20px">${DT.toolbar(tid)}</div>`:''}
       ${table}
     </section>
   </div>`;
@@ -580,21 +591,29 @@ function vPayApprovals(){
   const mine = db.runs.filter(r=>r.status==='pending' && isPreparer(r, u));
   const others = can('review') ? db.runs.filter(r=>r.status==='pending' && r.reviewer!==u.id && !isPreparer(r,u)) : [];
   const decided = db.runs.flatMap(r=>(r.decisions||[]).filter(d=>d.by===u.id).map(d=>({ r, d }))).sort((a,b)=>b.d.at.localeCompare(a.d.at)).slice(0,6);
-  const inboxTable = inbox.length ? `<div class="tbl-wrap"><table class="tbl pay-rt"><caption class="sr-only">Pay runs assigned to you</caption><thead><tr>
-      <th scope="col">Pay run</th><th scope="col">Submitted</th><th scope="col" class="num">Employees</th><th scope="col" class="num">Net pay</th><th scope="col">Warnings</th><th scope="col">Due</th><th scope="col" class="right"><span class="sr-only">Action</span></th>
-    </tr></thead><tbody>${inbox.map(({r,s,due})=>{
-      const late = due && due<PAY_TODAY;
-      return `<tr>${td('Pay run', `<a class="medium" href="${runHref(r.id)}">${esc(runTitle(r))}</a><div class="xs muted"><span class="mono">${esc(r.id)}</span> · version ${s.v}${s.v>1?' · resubmitted':''}</div>`, 'pay-rt-main')}
-        ${td('Submitted', `<span class="small">${esc(who(s.submittedBy))}</span><div class="xs muted">${fmtDT(s.submittedAt)}</div>`)}
-        ${td('Employees', `<span class="tnum">${s.totals.count}</span>`, 'num')}
-        ${td('Net pay', `<span class="tnum medium">${inr(s.totals.net)}</span>`, 'num')}
-        ${td('Warnings', s.warnings.length?badge(plural(s.warnings.length,'warning'),'warning'):'<span class="small muted">None</span>')}
-        ${td('Due', due?`<span class="small ${late?'pay-late':''}">${late?'Overdue · ':''}${fmtD(due)}</span>`:'—')}
-        ${td('Action', `<a class="btn btn-xs btn-primary" href="${runHref(r.id)}" aria-label="Review ${esc(runTitle(r))}">Review</a>`, 'right')}</tr>`;
-    }).join('')}</tbody></table></div>` : emptyState('No pay runs waiting for you', can('review')?'Runs assigned to you appear here when a maker submits them.':'You don’t approve pay runs. Runs you submit are listed below.', '', 'neutral');
+  const tid='pay-approvals', useDt=window.DT&&DT.configs[tid];
+  const inboxTable = inbox.length ? (function(){
+    const heads=useDt?DT.th(tid,'run','Pay run')+DT.th(tid,'submitted','Submitted')+DT.th(tid,'employees','Employees','num')+DT.th(tid,'net','Net pay','num')+DT.th(tid,'warnings','Warnings')+DT.th(tid,'due','Due')+DT.th(tid,'actions','<span class="sr-only">Action</span>','right')
+      :'<th scope="col">Pay run</th><th scope="col">Submitted</th><th scope="col" class="num">Employees</th><th scope="col" class="num">Net pay</th><th scope="col">Warnings</th><th scope="col">Due</th><th scope="col" class="right"><span class="sr-only">Action</span></th>';
+    const rows=inbox.map(({r,s,due})=>{
+      const late=due&&due<PAY_TODAY;
+      const cells={
+        run:td('Pay run', `<a class="medium" href="${runHref(r.id)}">${esc(runTitle(r))}</a><div class="xs muted"><span class="mono">${esc(r.id)}</span> · version ${s.v}${s.v>1?' · resubmitted':''}</div>`, 'pay-rt-main'),
+        submitted:td('Submitted', `<span class="small">${esc(who(s.submittedBy))}</span><div class="xs muted">${fmtDT(s.submittedAt)}</div>`),
+        employees:td('Employees', `<span class="tnum">${s.totals.count}</span>`, 'num'),
+        net:td('Net pay', `<span class="tnum medium">${inr(s.totals.net)}</span>`, 'num'),
+        warnings:td('Warnings', s.warnings.length?badge(plural(s.warnings.length,'warning'),'warning'):'<span class="small muted">None</span>'),
+        due:td('Due', due?`<span class="small ${late?'pay-late':''}">${late?'Overdue · ':''}${fmtD(due)}</span>`:'—'),
+        actions:td('Action', `<a class="btn btn-xs btn-primary" href="${runHref(r.id)}" aria-label="Review ${esc(runTitle(r))}">Review</a>`, 'right')
+      };
+      if(!useDt) return `<tr>${Object.values(cells).join('')}</tr>`;
+      const rsv=DT.resolve(tid); return `<tr>${rsv.layout.order.map(id=>rsv.layout.visible[id]===false?'':(cells[id]||'').replace(/^<td/, `<td data-col="${id}"`)).join('')}</tr>`;
+    }).join('');
+    return `${useDt?DT.wrapOpen(tid,'pay-rt'):'<div class="tbl-wrap"><table class="tbl pay-rt">'}${`<caption class="sr-only">Pay runs assigned to you</caption><thead><tr>${heads}</tr></thead><tbody>${rows}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}`;
+  })() : emptyState('No pay runs waiting for you', can('review')?'Runs assigned to you appear here when a maker submits them.':'You don’t approve pay runs. Runs you submit are listed below.', '', 'neutral');
   return `<div class="page">
     ${pageHead('Approvals', 'Pay runs waiting for a decision. The person who prepares a run can’t approve it.', actingAs())}
-    ${can('review')?`<section class="card" aria-labelledby="pay-in-h"><div class="card-head"><h2 class="card-title" id="pay-in-h">Assigned to you</h2><span class="xs muted">${plural(inbox.length,'run')}</span></div>${inboxTable}</section>`:''}
+    ${can('review')?`<section class="card" aria-labelledby="pay-in-h"><div class="card-head"><h2 class="card-title" id="pay-in-h">Assigned to you</h2><span class="xs muted">${plural(inbox.length,'run')}</span></div>${useDt?`<div style="padding:0 20px">${DT.toolbar(tid)}</div>`:''}${inboxTable}</section>`:''}
     ${mine.length||can('prepare')?`<section class="card" aria-labelledby="pay-mine-h"><div class="card-head"><h2 class="card-title" id="pay-mine-h">Submitted by you</h2><span class="xs muted">${plural(mine.length,'run')} awaiting approval</span></div>
       ${mine.length?`<ul class="pay-next">${mine.map(r=>{ const s = P.latest(r), due = P.dueDate(db,r); return `<li class="pay-next-i is-neutral"><span class="pay-next-ic" aria-hidden="true">${ic('clock',16,2)}</span><div class="grow col gap4"><span class="medium">${esc(runTitle(r))} · version ${s.v}</span><span class="small muted">With ${esc(who(r.reviewer))} · submitted ${fmtDT(s.submittedAt)}${due?' · due '+fmtD(due):''}</span></div><a class="btn btn-sm" href="${runHref(r.id)}">View</a></li>`; }).join('')}</ul>`:'<p class="pay-quiet">Nothing you submitted is waiting.</p>'}</section>`:''}
     ${others.length?`<section class="card"><div class="card-head"><h2 class="card-title">Assigned to other approvers</h2><span class="xs muted">${plural(others.length,'run')}</span></div><ul class="pay-next">${others.map(r=>`<li class="pay-next-i is-neutral"><span class="pay-next-ic" aria-hidden="true">${ic('user',16,2)}</span><div class="grow col gap4"><span class="medium">${esc(runTitle(r))}</span><span class="small muted">With ${esc(who(r.reviewer))}</span></div><a class="btn btn-sm" href="${runHref(r.id)}">View</a></li>`).join('')}</ul></section>`:''}
@@ -639,15 +658,23 @@ function vPayPayslips(){
         <span class="xs muted" aria-live="polite">${plural(rows.length,'payslip')}</span>
       </div>
       ${!finals.length ? emptyState('No payslips yet', 'Payslips are issued when a pay run is finalized.', '<a class="btn btn-sm" href="#/payroll">Open pay runs</a>', 'neutral')
-        : rows.length ? `<div class="tbl-wrap"><table class="tbl pay-rt"><caption class="sr-only">Payslips for ${esc(runTitle(r))}</caption><thead><tr>
-          <th scope="col">Employee</th><th scope="col" class="num">Net pay</th><th scope="col">Issued</th><th scope="col">Employee access</th><th scope="col" class="right"><span class="sr-only">Actions</span></th>
-        </tr></thead><tbody>${rows.map(ps=>`<tr>
-          ${td('Employee', `<span class="medium">${esc(ps.line.name)}</span><div class="xs muted">${esc(ps.empId)} · ${esc(ps.line.dept)}</div>`, 'pay-rt-main')}
-          ${td('Net pay', `<span class="tnum medium">${inr(ps.line.net)}</span>`, 'num')}
-          ${td('Issued', `<span class="small">${fmtDT(ps.issuedAt)}</span><div class="xs muted">by ${esc(who(ps.issuedBy))}</div>`)}
-          ${td('Employee access', payslipActivity(ps))}
-          ${td('Actions', `<div class="actions">${btn('View',{ act:'payslipOpen', a:ps.id, cls:'btn-xs', aria:'View payslip for '+ps.line.name })}${btn('',{ act:'payslipDownload', a:ps.id, cls:'btn-xs btn-ghost', icon:'download', aria:'Download payslip for '+ps.line.name })}</div>`, 'right')}
-        </tr>`).join('')}</tbody></table></div>` : emptyState('No payslips match', 'Try another name or ID.', '', 'neutral')}
+        : rows.length ? (function(){
+          const tid='pay-payslips', useDt=window.DT&&DT.configs[tid];
+          const heads=useDt?DT.th(tid,'employee','Employee')+DT.th(tid,'net','Net pay','num')+DT.th(tid,'issued','Issued')+DT.th(tid,'access','Employee access')+DT.th(tid,'actions','<span class="sr-only">Actions</span>','right')
+            :'<th scope="col">Employee</th><th scope="col" class="num">Net pay</th><th scope="col">Issued</th><th scope="col">Employee access</th><th scope="col" class="right"><span class="sr-only">Actions</span></th>';
+          const body=rows.map(ps=>{
+            const cells={
+              employee:td('Employee', `<span class="medium">${esc(ps.line.name)}</span><div class="xs muted">${esc(ps.empId)} · ${esc(ps.line.dept)}</div>`, 'pay-rt-main'),
+              net:td('Net pay', `<span class="tnum medium">${inr(ps.line.net)}</span>`, 'num'),
+              issued:td('Issued', `<span class="small">${fmtDT(ps.issuedAt)}</span><div class="xs muted">by ${esc(who(ps.issuedBy))}</div>`),
+              access:td('Employee access', payslipActivity(ps)),
+              actions:td('Actions', `<div class="actions">${btn('View',{ act:'payslipOpen', a:ps.id, cls:'btn-xs', aria:'View payslip for '+ps.line.name })}${btn('',{ act:'payslipDownload', a:ps.id, cls:'btn-xs btn-ghost', icon:'download', aria:'Download payslip for '+ps.line.name })}</div>`, 'right')
+            };
+            if(!useDt) return `<tr>${Object.values(cells).join('')}</tr>`;
+            const rsv=DT.resolve(tid); return `<tr>${rsv.layout.order.map(id=>rsv.layout.visible[id]===false?'':(cells[id]||'').replace(/^<td/, `<td data-col="${id}"`)).join('')}</tr>`;
+          }).join('');
+          return `${useDt?`<div style="padding:0 20px">${DT.toolbar(tid)}</div>`:''}${useDt?DT.wrapOpen(tid,'pay-rt'):'<div class="tbl-wrap"><table class="tbl pay-rt">'}${`<caption class="sr-only">Payslips for ${esc(runTitle(r))}</caption><thead><tr>${heads}</tr></thead><tbody>${body}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}`;
+        })() : emptyState('No payslips match', 'Try another name or ID.', '', 'neutral')}
     </section>
   </div>`;
 }
@@ -762,22 +789,34 @@ function payReportBody(r, lines, tab){
   }
   if(tab==='register'){
     if(!lines.length) return emptyState('No lines','This version has no employees.','', 'neutral');
-    return `<div class="tbl-wrap"><table class="tbl"><caption class="sr-only">Salary register for ${esc(runTitle(r))}</caption><thead><tr>
-      <th scope="col">Employee</th><th scope="col">Department</th><th scope="col" class="num">Gross</th><th scope="col" class="num">Basic</th>
-      <th scope="col" class="num">PF</th><th scope="col" class="num">ESI</th><th scope="col" class="num">TDS</th><th scope="col" class="num">Loss of pay</th><th scope="col" class="num">Other deductions</th>
-      <th scope="col" class="num">Deductions</th><th scope="col" class="num">Net pay</th>
-    </tr></thead><tbody>
-    ${lines.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(l=>`<tr>
-      <td><span class="medium">${esc(l.name)}</span>${l.exception?`<div class="xs pay-warn">${esc(l.exception)}</div>`:''}<div class="xs muted">${esc(l.id)}</div></td>
-      <td>${esc(l.dept)}</td>
-      <td class="num tnum">${inr(l.gross)}</td><td class="num tnum">${inr(l.basic)}</td>
-      <td class="num tnum">${inr(l.pf)}</td><td class="num tnum">${inr(l.esi)}</td><td class="num tnum">${inr(l.tds)}</td><td class="num tnum">${inr(l.lop)}</td><td class="num tnum">${inr(l.adjDed||0)}</td>
-      <td class="num tnum">${inr(l.deductions)}</td><td class="num tnum medium">${inr(l.net)}</td>
-    </tr>`).join('')}
-    </tbody><tfoot><tr><td class="medium" colspan="2">Total</td>
-      <td class="num tnum">${inr(t.gross)}</td><td class="num tnum">${inr(t.basic)}</td>
-      <td class="num tnum">${inr(t.pf)}</td><td class="num tnum">${inr(t.esi)}</td><td class="num tnum">${inr(t.tds)}</td><td class="num tnum">${inr(t.lop)}</td><td class="num tnum">${inr(t.adjDed)}</td>
-      <td class="num tnum">${inr(t.deductions)}</td><td class="num tnum">${inr(t.net)}</td></tr></tfoot></table></div>`;
+    const tid='pay-register', useDt=window.DT&&DT.configs[tid];
+    const sorted=lines.slice().sort((a,b)=>a.name.localeCompare(b.name));
+    const heads=useDt?DT.th(tid,'employee','Employee')+DT.th(tid,'dept','Department')+DT.th(tid,'gross','Gross','num')+DT.th(tid,'basic','Basic','num')+DT.th(tid,'pf','PF','num')+DT.th(tid,'esi','ESI','num')+DT.th(tid,'tds','TDS','num')+DT.th(tid,'lop','Loss of pay','num')+DT.th(tid,'other','Other deductions','num')+DT.th(tid,'deductions','Deductions','num')+DT.th(tid,'net','Net pay','num')
+      :'<th scope="col">Employee</th><th scope="col">Department</th><th scope="col" class="num">Gross</th><th scope="col" class="num">Basic</th><th scope="col" class="num">PF</th><th scope="col" class="num">ESI</th><th scope="col" class="num">TDS</th><th scope="col" class="num">Loss of pay</th><th scope="col" class="num">Other deductions</th><th scope="col" class="num">Deductions</th><th scope="col" class="num">Net pay</th>';
+    const body=sorted.map(l=>{
+      const cells={
+        employee:`<td data-col="employee"><span class="medium">${esc(l.name)}</span>${l.exception?`<div class="xs pay-warn">${esc(l.exception)}</div>`:''}<div class="xs muted">${esc(l.id)}</div></td>`,
+        dept:`<td data-col="dept">${esc(l.dept)}</td>`,
+        gross:`<td data-col="gross" class="num tnum">${inr(l.gross)}</td>`,
+        basic:`<td data-col="basic" class="num tnum">${inr(l.basic)}</td>`,
+        pf:`<td data-col="pf" class="num tnum">${inr(l.pf)}</td>`,
+        esi:`<td data-col="esi" class="num tnum">${inr(l.esi)}</td>`,
+        tds:`<td data-col="tds" class="num tnum">${inr(l.tds)}</td>`,
+        lop:`<td data-col="lop" class="num tnum">${inr(l.lop)}</td>`,
+        other:`<td data-col="other" class="num tnum">${inr(l.adjDed||0)}</td>`,
+        deductions:`<td data-col="deductions" class="num tnum">${inr(l.deductions)}</td>`,
+        net:`<td data-col="net" class="num tnum medium">${inr(l.net)}</td>`
+      };
+      if(!useDt) return `<tr>${Object.values(cells).join('')}</tr>`;
+      const rsv=DT.resolve(tid); return `<tr>${rsv.layout.order.map(id=>rsv.layout.visible[id]===false?'':(cells[id]||'')).join('')}</tr>`;
+    }).join('');
+    const footCells={ employee:'', dept:'', gross:inr(t.gross), basic:inr(t.basic), pf:inr(t.pf), esi:inr(t.esi), tds:inr(t.tds), lop:inr(t.lop), other:inr(t.adjDed), deductions:inr(t.deductions), net:inr(t.net) };
+    const foot=useDt?(function(){
+      const rsv=DT.resolve(tid); const vis=rsv.layout.order.filter(id=>rsv.layout.visible[id]!==false);
+      const labelSpan=Math.min(2, vis.filter(id=>id==='employee'||id==='dept').length)||1;
+      return `<tr><td class="medium" colspan="${labelSpan}">Total</td>${vis.filter(id=>id!=='employee'&&id!=='dept').map(id=>`<td class="num tnum" data-col="${id}">${footCells[id]||''}</td>`).join('')}</tr>`;
+    })():`<tr><td class="medium" colspan="2">Total</td><td class="num tnum">${inr(t.gross)}</td><td class="num tnum">${inr(t.basic)}</td><td class="num tnum">${inr(t.pf)}</td><td class="num tnum">${inr(t.esi)}</td><td class="num tnum">${inr(t.tds)}</td><td class="num tnum">${inr(t.lop)}</td><td class="num tnum">${inr(t.adjDed)}</td><td class="num tnum">${inr(t.deductions)}</td><td class="num tnum">${inr(t.net)}</td></tr>`;
+    return `${useDt?`<div style="padding:0 0 8px">${DT.toolbar(tid)}</div>`:''}${useDt?DT.wrapOpen(tid):'<div class="tbl-wrap"><table class="tbl">'}${`<caption class="sr-only">Salary register for ${esc(runTitle(r))}</caption><thead><tr>${heads}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot>`}${useDt?DT.wrapClose():'</table></div>'}`;
   }
   if(tab==='statutory'){
     const rows = [
@@ -840,14 +879,23 @@ function vPayActivity(){
         ${sel('pay-lt','ui.pay.lt', f.lt||'all', PAY_LOG_TYPES, { aria:'Activity type', style:'width:auto' })}
         <span class="xs muted" aria-live="polite">${plural(list.length,'entry','entries')}</span>
       </div>
-      ${list.length?`<div class="tbl-wrap"><table class="tbl pay-rt"><caption class="sr-only">Payroll activity</caption><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Pay run</th><th scope="col">Details</th></tr></thead><tbody>
-        ${list.map(e=>{ const r = e.run && P.run(db, e.run); return `<tr>
-          ${td('When', `<span class="small tnum">${fmtDT(e.at)}</span><div class="xs muted">#${e.seq}</div>`, 'pay-rt-main')}
-          ${td('Who', `<span class="small">${esc(who(e.who))}</span>`)}
-          ${td('Action', `<span class="small medium">${esc(e.action)}${e.v?' · v'+e.v:''}</span>`)}
-          ${td('Pay run', r?`<a class="small" href="${runHref(r.id, e.v>1&&/Resubmitted/.test(e.action)?'compare':'history')}">${esc(runTitle(r))}</a>`:e.run?`<span class="small muted">${esc(e.run)} · deleted</span>`:'<span class="small muted">—</span>')}
-          ${td('Details', `<span class="small pay-detail">${esc(e.note||'')}</span>`)}
-        </tr>`; }).join('')}</tbody></table></div>` : emptyState('No activity matches', 'Try another pay run, person or type.', '', 'neutral')}
+      ${list.length?(function(){
+        const tid='pay-activity', useDt=window.DT&&DT.configs[tid];
+        const heads=useDt?DT.th(tid,'when','When')+DT.th(tid,'who','Who')+DT.th(tid,'action','Action')+DT.th(tid,'run','Pay run')+DT.th(tid,'details','Details')
+          :'<th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Pay run</th><th scope="col">Details</th>';
+        const body=list.map(e=>{ const r=e.run&&P.run(db,e.run);
+          const cells={
+            when:td('When', `<span class="small tnum">${fmtDT(e.at)}</span><div class="xs muted">#${e.seq}</div>`, 'pay-rt-main'),
+            who:td('Who', `<span class="small">${esc(who(e.who))}</span>`),
+            action:td('Action', `<span class="small medium">${esc(e.action)}${e.v?' · v'+e.v:''}</span>`),
+            run:td('Pay run', r?`<a class="small" href="${runHref(r.id, e.v>1&&/Resubmitted/.test(e.action)?'compare':'history')}">${esc(runTitle(r))}</a>`:e.run?`<span class="small muted">${esc(e.run)} · deleted</span>`:'<span class="small muted">—</span>'),
+            details:td('Details', `<span class="small pay-detail">${esc(e.note||'')}</span>`)
+          };
+          if(!useDt) return `<tr>${Object.values(cells).join('')}</tr>`;
+          const rsv=DT.resolve(tid); return `<tr>${rsv.layout.order.map(id=>rsv.layout.visible[id]===false?'':(cells[id]||'').replace(/^<td/, `<td data-col="${id}"`)).join('')}</tr>`;
+        }).join('');
+        return `${useDt?`<div style="padding:0 20px">${DT.toolbar(tid)}</div>`:''}${useDt?DT.wrapOpen(tid,'pay-rt'):'<div class="tbl-wrap"><table class="tbl pay-rt">'}${`<caption class="sr-only">Payroll activity</caption><thead><tr>${heads}</tr></thead><tbody>${body}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}`;
+      })() : emptyState('No activity matches', 'Try another pay run, person or type.', '', 'neutral')}
     </section>
   </div>`;
 }
