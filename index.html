@@ -1750,7 +1750,7 @@ function seed(){
   };
   const pay = (id,amount,date,method,ref,note,reason) => ({ id, amount, date, method, ref, note:note||'', reason:reason||'', recorded:date, by:'Ganesh' });
   const L = (at,text,who='Ganesh') => ({ at, who, text });
-  const inv = (o) => Object.assign({ tax:0, adj:0, adjNote:'', po:'', payments:[], payout:null, emails:[], log:[], edits:0, editNote:'', correction:null, override:null, approval:null, lateTsReason:'' }, o);
+  const inv = (o) => Object.assign({ tax:0, adj:0, adjNote:'', po:'', payments:[], payout:null, emails:[], log:[], edits:0, editNote:'', correction:null, override:null, approval:null, lateTsReason:'', extraLines:[] }, o);
   const invoices = [
     inv({ id:'I1', client:'C1', placement:'PL-101', period:'C1:2026-08-01', seq:1, hours:168, tsHours:168, rate:70, po:'PO-NW-44817', status:'sent', entity:'TS',
       dates:{ ts:'2026-09-01', gen:'2026-09-02', ver:'2026-09-02', sent:'2026-09-03' },
@@ -1772,7 +1772,8 @@ function seed(){
       dates:{ ts:'2026-10-02', gen:'2026-10-05', ver:'2026-10-08' },
       log:[L('2026-10-05','Generated from batch B-1005'),L('2026-10-08','Verified — all checks passed')] }),
     inv({ id:'I5', client:'C1', placement:'PL-102', period:'C1:2026-09-01', seq:2, hours:172, tsHours:172, rate:65, po:'PO-NW-44817', status:'awaiting', entity:'AP',
-      dates:{ ts:'2026-10-05', gen:'2026-10-06' }, log:[L('2026-10-06','Generated from batch B-1006 and submitted for verification')] }),
+      extraLines:[{ id:'L-demo1', description:'Travel reimbursement (client-approved)', qty:1, rate:250 }],
+      dates:{ ts:'2026-10-05', gen:'2026-10-06' }, log:[L('2026-10-06','Generated from batch B-1006 and submitted for verification'),L('2026-10-06','Extra service line added: Travel reimbursement (client-approved)')] }),
     inv({ id:'I6', client:'C1', placement:'PL-107', period:'C1:2026-09-01', seq:3, hours:176, tsHours:176, rate:75, po:'', status:'awaiting', entity:'TS',
       dates:{ ts:'2026-10-06', gen:'2026-10-07' }, log:[L('2026-10-07','Generated from batch B-1007 and submitted for verification')] }),
     inv({ id:'I7', client:'C2', placement:'PL-103', period:'C2:2026-07-22', seq:1, hours:null, tsHours:null, rate:72, status:'sent', entity:'TS',
@@ -1948,7 +1949,7 @@ function load(){
       const dd = s.data; dd.vendorDocs = dd.vendorDocs||[]; dd.summaries = dd.summaries||[];
       dd.vendors.forEach(v=>{ if(!v.direct && !v.contactPref) v.contactPref = 'yes'; });
       dd.placements.forEach(p=>{ if(p.termsOverride===undefined) p.termsOverride = null; });
-      dd.invoices.forEach(i=>{ if(i.approval===undefined) i.approval = null; if(i.lateTsReason===undefined) i.lateTsReason = ''; });
+      dd.invoices.forEach(i=>{ if(i.approval===undefined) i.approval = null; if(i.lateTsReason===undefined) i.lateTsReason = ''; if(!Array.isArray(i.extraLines)) i.extraLines = []; });
       if(s.ui.batch && s.ui.batch.ocr==='running') s.ui.batch.ocr='idle'; return s; } }
   }catch(e){ /* storage unavailable — fall back to memory */ }
   return freshState();
@@ -1982,7 +1983,12 @@ const vendorContactable = v => !!v && !v.direct && v.contactPref!=='no';
 const consOf = p => co(p.consultant);
 const vendorOf = p => { const c = consOf(p); return c ? ve(c.vendor) : null; };
 
-function invTotal(i){ return r2(i.hours*i.rate + (+i.tax||0) + (+i.adj||0)); }
+/* Line 1 = timesheet hours × rate (system). Optional extraLines = additional services (user-added). */
+function invExtraLines(i){ return Array.isArray(i && i.extraLines) ? i.extraLines : []; }
+function invLineAmt(l){ return r2((+l.qty||0)*(+l.rate||0)); }
+function invTimesheetSubtotal(i){ const h = +i.hours, r = +i.rate; return (Number.isFinite(h) && Number.isFinite(r)) ? r2(h*r) : 0; }
+function invExtraSubtotal(i){ return r2(sum(invExtraLines(i), invLineAmt)); }
+function invTotal(i){ return r2(invTimesheetSubtotal(i) + invExtraSubtotal(i) + (+i.tax||0) + (+i.adj||0)); }
 function paidAmt(i){ return r2(sum(i.payments, p=>+p.amount)); }
 function balance(i){ return r2(invTotal(i)-paidAmt(i)); }
 function payStatus(i){ if(i.status!=='sent') return null; const p = paidAmt(i); if(p<=0) return 'Not Paid'; if(p+0.004>=invTotal(i)) return 'Paid'; return 'Partially Paid'; }
@@ -2031,7 +2037,8 @@ function checks(i){
   else add('pass','rate','Rate matches the placement bill rate', `${money(p.bill)}/hr from ${p.id}.`);
   if(!(+p.pay>0)) add('missing','payrate','Placement has no pay rate', PAY_ERR);
   else add('pass','payrate','Pay rate present on the placement', `${money(p.pay)}/hr from ${p.id}.`);
-  add('pass','amount','Amount calculation is correct', `${hrs(i.hours)} × ${money(i.rate)} ${i.tax?'+ tax '+money(i.tax):''} ${i.adj?'+ adjustment '+money(i.adj):''} = ${money(invTotal(i))}`);
+  const extras = invExtraLines(i);
+  add('pass','amount','Amount calculation is correct', `${hrs(i.hours)} × ${money(i.rate)}${extras.length?` + ${plural(extras.length,'extra service line')} (${money(invExtraSubtotal(i))})`:''}${i.tax?' + tax '+money(i.tax):''}${i.adj?' + adjustment '+money(i.adj):''} = ${money(invTotal(i))}`);
   if(c.po==='required' && !i.po) add('missing','po','Purchase order (PO) number is missing', `${c.name} requires a PO number on every invoice.`);
   else if(c.po==='required') add('pass','po','PO number present', i.po);
   else add('pass','po', c.po==='optional' ? 'PO number optional for this client' : 'PO number not required by this client', i.po || 'No PO on invoice.');
@@ -2770,7 +2777,7 @@ function invoiceTable(list, o={}){
       client: `<span class="small">${esc(cl(i.client).name)}</span>`,
       consultant: `<span class="small">${esc(consOf(p).name)}</span>`,
       entity: entBadge(i.entity),
-      amount: `<span class="tnum medium" title="${hrs(i.hours)} × ${money(i.rate)}">${money(invTotal(i))}</span>`,
+      amount: `<span class="tnum medium" title="${hrs(i.hours)} × ${money(i.rate)}${invExtraLines(i).length?` + ${plural(invExtraLines(i).length,'extra line')}`:''}">${money(invTotal(i))}</span>`,
       balance: i.status==='sent' ? (balance(i)>0?`<span class="medium tnum">${money(balance(i))}</span>`:'<span class="muted">$0.00</span>') : '<span class="faint">—</span>',
       dueDate: invDueCell(i),
       status: wfBadge(i),
@@ -3136,14 +3143,16 @@ function invoiceDoc(x){
   const descBits = [];
   if(showPeriod && x.per) descBits.push(`${esc(x.per.label)} (${fmtDs(x.per.start)} – ${fmtD(x.per.end)})`);
   const descSub = descBits.length ? descBits.join(' · ') : 'Professional services';
+  const extras = invExtraLines(x.invoice || { extraLines:x.extraLines });
   return `<div class="doc ${esc(x.entity||'')}" style="--doc-accent:${esc(String(accent).startsWith('var')? '#1677d2' : accent)}"><span class="doc-band branded" style="background:${esc(String(accent).startsWith('var')?'':accent)||undefined}"></span>
     <div class="doc-head"><div class="col gap4"><span class="doc-logo">${logo}${esc(company)}</span><span class="dk" style="text-transform:none;letter-spacing:0">${esc(email)}${c.companyPhone?' · '+esc(c.companyPhone):''}</span>${c.companyAddress?`<span class="dk" style="text-transform:none;letter-spacing:0">${esc(c.companyAddress)}</span>`:''}</div><div class="col" style="align-items:flex-end;gap:2px;position:relative"><h3 style="color:${esc(String(accent).startsWith('var')?'':accent)||'inherit'}">${esc(heading)}</h3><span class="strong">${esc(x.number)}</span></div></div>
     <div class="row" style="justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
       <div class="col gap4"><span class="dk">Bill to</span><span class="strong">${esc(x.client.name)}</span><span>${esc(x.client.address||'')}</span><span>${esc((x.client.recipients.find(r=>r.primary)||{}).email||'')}</span></div>
       <div class="col gap4" style="min-width:180px"><span class="row" style="justify-content:space-between;gap:12px"><span class="dk">Invoice date</span><span>${fmtD(x.invDate)}</span></span><span class="row" style="justify-content:space-between;gap:12px"><span class="dk">Due date</span><span class="strong">${fmtD(x.due)}</span></span><span class="row" style="justify-content:space-between;gap:12px"><span class="dk">Terms</span><span>${esc(terms)}</span></span>${showPO?`<span class="row" style="justify-content:space-between;gap:12px"><span class="dk">PO</span><span>${esc(x.po)}</span></span>`:''}${showConsultant?`<span class="row" style="justify-content:space-between;gap:12px"><span class="dk">Consultant</span><span>${esc(x.consultant)}</span></span>`:''}</div>
     </div>
-    <table><thead><tr><th>Description</th><th style="text-align:right">Hours</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody>
+    <table><thead><tr><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody>
       <tr><td><b>${showConsultant?esc(x.consultant):'Professional services'}</b><br><span style="color:#667085">${showConsultant?'Professional services · ':''}${descSub}</span></td><td style="text-align:right">${(+x.hours||0).toFixed(2)}</td><td style="text-align:right">${money(x.rate)}</td><td style="text-align:right">${money(r2((+x.hours||0)*(+x.rate||0)))}</td></tr>
+      ${extras.map(l=>`<tr><td><b>${esc(l.description||'Additional service')}</b></td><td style="text-align:right">${(+l.qty||0).toFixed(2)}</td><td style="text-align:right">${money(l.rate)}</td><td style="text-align:right">${money(invLineAmt(l))}</td></tr>`).join('')}
       ${showTax?`<tr><td>Tax</td><td></td><td></td><td style="text-align:right">${money(x.tax)}</td></tr>`:''}
       ${+x.adj?`<tr><td>Adjustment${x.adjNote?' — '+esc(x.adjNote):''}</td><td></td><td></td><td style="text-align:right">${money(x.adj)}</td></tr>`:''}
     </tbody></table>
@@ -3922,12 +3931,12 @@ function dInvoice(d){
       return `<section class="k-tr" aria-label="Invoice lifecycle">
         <div class="k-tr-h"><span class="k-av" aria-hidden="true">${esc(initials(c.name))}</span><div class="grow" style="min-width:0;line-height:1.25"><p style="margin:0" class="medium small">${esc(c.name)}</p><p style="margin:0" class="xs muted">${esc(consOf(p).name)} · ${esc(per.label)}</p></div><span class="k-pill ${pill[1]}">${esc(pill[0])}</span></div>
         <p class="k-tr-amt"><span class="sr-only">Invoice total </span>${money(invTotal(i))}</p>
-        <p class="k-tr-cap">${i.status==='sent' ? `${money(paidAmt(i))} received · ${money(Math.max(0,balance(i)))} outstanding` : `${hrs(i.hours)} × ${money(i.rate)} · not sent yet`}</p>
+        <p class="k-tr-cap">${i.status==='sent' ? `${money(paidAmt(i))} received · ${money(Math.max(0,balance(i)))} outstanding` : `${hrs(i.hours)} × ${money(i.rate)}${invExtraLines(i).length?` + ${plural(invExtraLines(i).length,'extra line')}`:''} · not sent yet`}</p>
         <ol class="k-tr-steps">${ms.map(([t,dt,sub,st],k)=>`<li class="k-tr-step ${st||'pend'}"><div class="l"><span class="k-tr-node"><span class="ring"></span>${node(st)}</span>${k<ms.length-1?'<span class="rail" aria-hidden="true"><i></i></span>':''}</div>
           <div class="k-tr-txt"><p class="k-tr-t">${esc(t)}${dt?` <span class="xs muted" style="font-weight:400">· ${fmtD(dt)}</span>`:''}</p><p class="k-tr-d">${esc(sub)}</p></div></li>`).join('')}</ol>
         <div class="k-tr-foot"><button type="button" class="k-copy" data-act="copyRef" data-a="${esc(invNo(i))}" aria-label="Copy invoice number ${esc(invNo(i))}"><span>${esc(invNo(i))}</span><span id="copy-ic" style="display:flex;opacity:.6">${ic('file',12,2)}</span></button><span class="faint">Due ${fmtD(i.due)} · ${esc(invTerms(i).text)}${invTerms(i).source==='placement'?' (placement override)':''}</span></div>
       </section>`; })()}
-    ${kv([['Hours × rate',`${hrs(i.hours)} × ${money(i.rate)}`],['Invoice date',fmtD(i.invDate)],['PO number',i.po?esc(i.po):(c.po==='required'?'<span class="diff">Missing</span>':'—')],['Placement',`<a data-act="openPlacement" data-a="${p.id}">${esc(p.id)}</a>`],['Template',(()=>{ const snap=invTemplateSnap(i); return esc((snap.templateName||ENTITIES[i.entity].template)+(snap.version?(' · v'+snap.version):''))+(i.override?' <span class="tag-assume">Overridden</span>':'')+' <span class="xs muted">(snapshot)</span>'; })()]],'')}
+    ${kv([['Timesheet line',`${hrs(i.hours)} × ${money(i.rate)} = ${money(invTimesheetSubtotal(i))}`],...(invExtraLines(i).length?[['Extra services', invExtraLines(i).map(l=>`${esc(l.description||'Service')}: ${(+l.qty||0)} × ${money(l.rate)} = ${money(invLineAmt(l))}`).join('<br>')]]:[]),['Invoice date',fmtD(i.invDate)],['PO number',i.po?esc(i.po):(c.po==='required'?'<span class="diff">Missing</span>':'—')],['Placement',`<a data-act="openPlacement" data-a="${p.id}">${esc(p.id)}</a>`],['Template',(()=>{ const snap=invTemplateSnap(i); return esc((snap.templateName||ENTITIES[i.entity].template)+(snap.version?(' · v'+snap.version):''))+(i.override?' <span class="tag-assume">Overridden</span>':'')+' <span class="xs muted">(snapshot)</span>'; })()]],'')}
     <div class="col gap12"><div class="row"><h3 class="section-t grow">${ic('inn',16)}Incoming — client payments</h3>${i.status==='sent'&&balance(i)>0?btn('Record payment',{act:'openPayment',a:i.id,cls:'btn-xs'}):''}</div>
       ${i.payments.length?`<div class="tbl-wrap" style="border:1px solid var(--border);border-radius:10px"><table class="tbl compact"><thead><tr><th>Received date</th><th class="num">Amount</th><th>Payment method</th><th>Reference number</th><th>Note</th></tr></thead><tbody>${i.payments.map(x=>`<tr class="compact"><td class="small">${fmtD(x.date)}</td><td class="num tnum medium">${money(x.amount)}</td><td class="small">${esc(x.method)}</td><td class="small mono">${esc(x.ref||'—')}</td><td class="xs">${x.reason?`<b>Partial:</b> ${esc(x.reason)}`:esc(x.note||'—')}</td></tr>`).join('')}</tbody></table></div>`:`<p class="small muted" style="margin:0">${i.status==='sent'?'No payments recorded yet.':'Payment tracking starts when the invoice is sent.'}</p>`}
     </div>
@@ -4640,24 +4649,46 @@ function mVdView(m){
 function mEditInv(m){
   const i = iv(m.id); if(!i) return '';
   const f = m.f, c = cl(i.client), p = pl(i.placement), t = f.tried;
+  const lines = Array.isArray(f.extraLines) ? f.extraLines : [];
   const poReq = c.po==='required', poErr = t && poReq && !(f.po||'').trim();
   const adjErr = t && +f.adj && !(f.adjNote||'').trim();
   const hoursErr = t && !(+f.hours>=0);
   const rateErr = t && !(+f.rate>=0);
-  const total = r2((+f.hours||0)*(+f.rate||0) + (+f.tax||0) + (+f.adj||0));
+  const lineErr = id => { const l = lines.find(x=>x.id===id); if(!l || !t) return ''; if(!(String(l.description||'').trim())) return 'Enter a description.'; if(!(+l.qty>=0)) return 'Enter quantity.'; if(!Number.isFinite(+l.rate)) return 'Enter a rate.'; return ''; };
+  const draftLike = { hours:f.hours, rate:f.rate, tax:f.tax, adj:f.adj, extraLines:lines };
+  const total = invTotal(draftLike);
+  const tsSub = invTimesheetSubtotal(draftLike), exSub = invExtraSubtotal(draftLike);
   return `${head('Edit invoice', esc(invNo(i))+' · '+esc(c.name)+' · '+WF[i.status][0])}
   <div class="modal-body">
     ${formLegend()}
-    ${alertBox('info','edit','<span>Editable while <b>Draft</b>, <b>Awaiting verification</b>, or <b>Returned</b>. Template branding stays on the invoice snapshot; use Template Builder to change future invoices.</span>')}
+    ${alertBox('info','edit','<span>Editable while <b>Draft</b>, <b>Awaiting verification</b>, or <b>Returned</b>. Line 1 stays the timesheet hours × rate. Add extra service rows below for travel, expenses, or other fees.</span>')}
+    <fieldset class="fieldset"><legend>Line 1 — timesheet</legend>
+      <div class="form-grid">
+        ${field('Billable hours', inp('ei-h','ui.modal.f.hours',f.hours,{type:'number',step:'0.25',min:0,live:'change',err:hoursErr}), { for:'ei-h', req:true, err:hoursErr?'Enter hours.':'', help:'Timesheet hours on file: '+hrs(i.tsHours) })}
+        ${field('Bill rate ($/hr)', inp('ei-r','ui.modal.f.rate',f.rate,{type:'number',step:'0.01',min:0,live:'change',err:rateErr}), { for:'ei-r', req:true, err:rateErr?'Enter a rate.':'', help:'Placement bill rate: '+(p.bill!=null?money(p.bill)+'/hr':'missing') })}
+      </div>
+      <div class="xs muted" style="margin-top:6px">Subtotal ${money(tsSub)}</div>
+    </fieldset>
+    <fieldset class="fieldset"><legend>Additional service lines</legend>
+      <span class="help" style="margin-top:-6px">Optional. These do not change timesheet hours. Removed on save if you delete a row.</span>
+      ${lines.length?`<div class="tbl-wrap" style="border:1px solid var(--border);border-radius:10px;margin-top:8px"><table class="tbl compact"><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Rate ($)</th><th class="num">Amount</th><th class="right"></th></tr></thead><tbody>
+        ${lines.map(l=>{ const err = lineErr(l.id); return `<tr>
+          <td>${inp('ei-ld-'+l.id,'ui.modal.f.extraLines.#'+l.id+'.description',l.description||'',{ph:'e.g. Travel reimbursement',err:!!err,live:'change'})}${err?`<div class="err" style="margin-top:4px">${ic('alertCircle',13,2)}${esc(err)}</div>`:''}</td>
+          <td class="num">${inp('ei-lq-'+l.id,'ui.modal.f.extraLines.#'+l.id+'.qty',l.qty,{type:'number',step:'0.25',min:0,live:'change',attrs:'data-num style="width:88px"'})}</td>
+          <td class="num">${inp('ei-lr-'+l.id,'ui.modal.f.extraLines.#'+l.id+'.rate',l.rate,{type:'number',step:'0.01',live:'change',attrs:'data-num style="width:96px"'})}</td>
+          <td class="num tnum medium">${money(invLineAmt(l))}</td>
+          <td class="right"><button type="button" class="kebab" data-act="invRemoveExtraLine" data-a="${esc(l.id)}" aria-label="Remove line">${ic('trash',16)}</button></td>
+        </tr>`; }).join('')}
+      </tbody></table></div>`:`<p class="small muted" style="margin:8px 0 0">No extra lines yet.</p>`}
+      <div class="row wrap" style="margin-top:10px">${btn('Add service line',{act:'invAddExtraLine',cls:'btn-xs',icon:'plus'})}${lines.length?`<span class="xs muted">Extra subtotal ${money(exSub)}</span>`:''}</div>
+    </fieldset>
     <div class="form-grid">
-      ${field('Billable hours', inp('ei-h','ui.modal.f.hours',f.hours,{type:'number',step:'0.25',min:0,live:'change',err:hoursErr}), { for:'ei-h', req:true, err:hoursErr?'Enter hours.':'', help:'Timesheet hours on file: '+hrs(i.tsHours) })}
-      ${field('Bill rate ($/hr)', inp('ei-r','ui.modal.f.rate',f.rate,{type:'number',step:'0.01',min:0,live:'change',err:rateErr}), { for:'ei-r', req:true, err:rateErr?'Enter a rate.':'', help:'Placement bill rate: '+(p.bill!=null?money(p.bill)+'/hr':'missing') })}
       ${field('PO number', inp('ei-po','ui.modal.f.po',f.po,{err:poErr,live:'change'}), { for:'ei-po', req:poReq, err:poErr?'This client requires a PO number.':'' })}
       ${field('Tax ($)', inp('ei-tax','ui.modal.f.tax',f.tax,{type:'number',step:'0.01',live:'change',attrs:'data-num'}), { for:'ei-tax' })}
       ${field('Adjustment ($)', inp('ei-adj','ui.modal.f.adj',f.adj,{type:'number',step:'0.01',live:'change',attrs:'data-num'}), { for:'ei-adj', help:'Negative for credits' })}
       ${+f.adj?field('Adjustment reason', inp('ei-adjn','ui.modal.f.adjNote',f.adjNote,{err:adjErr,live:'change'}), { for:'ei-adjn', req:true, err:adjErr?'Explain the adjustment.':'' }):''}
     </div>
-    <div class="box soft"><div class="sumline total"><span>Calculated total</span><span class="tnum">${money(total)}</span></div></div>
+    <div class="box soft"><div class="sumline"><span class="muted">Timesheet</span><span class="tnum">${money(tsSub)}</span></div>${lines.length?`<div class="sumline"><span class="muted">Extra services</span><span class="tnum">${money(exSub)}</span></div>`:''}<div class="sumline total"><span>Calculated total</span><span class="tnum">${money(total)}</span></div></div>
   </div>
   <div class="modal-foot"><span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn('Save changes',{act:'saveEditInvoice',cls:'btn-primary',icon:'check'})}</div>`;
 }
@@ -4992,7 +5023,7 @@ ACT.generate = mode => {
   prepared.forEach(({p,d,st}) => {
     const snap = tbSnapForEntity(d.entity);
     const i = { id:uid('I'), client:d.client.id, placement:p.id, period:b.period, seq:d.seq, hours:d.hours, tsHours:d.hours, rate:p.bill, tax:+d.tax||0, adj:+d.adj||0, adjNote:d.adjNote||'', po:d.po||'',
-      status: mode==='draft' ? 'draft' : 'awaiting', entity:d.entity, invDate:d.invDate, due:d.due, terms:d.terms.text, termsDays:d.terms.days, termsSource:d.terms.source, approval:null, lateTsReason:'',
+      status: mode==='draft' ? 'draft' : 'awaiting', entity:d.entity, invDate:d.invDate, due:d.due, terms:d.terms.text, termsDays:d.terms.days, termsSource:d.terms.source, approval:null, lateTsReason:'', extraLines:[],
       dates:{ ts:(S.data.timesheets[p.id+'|'+b.period]||{}).received || TODAY, gen:TODAY }, payments:[], payout:null, emails:[], edits:st.edits, editNote:(b.editNote||{})[p.id]||'', correction:null,
       templateSnap:snap, templateId:snap.templateId, templateVersion:snap.version,
       override: d.entity!==p.entity ? { from:p.entity, to:d.entity, reason:'Template changed at batch creation', date:TODAY } : null, log:[] };
@@ -5319,7 +5350,19 @@ ACT.tbLogoPick = () => { if(TB.role==='HR'&&!TB.perms.customize){ toast('Templat
 ACT.openEditInvoice = id => {
   const i = iv(id); if(!i) return;
   if(!invEditable(i)){ toast('This invoice is locked. Edit financial fields only while Draft, Awaiting verification, or Returned.','info'); return; }
-  openModal({ type:'editinv', id, f:{ hours:i.hours, rate:i.rate, po:i.po||'', tax:i.tax||0, adj:i.adj||0, adjNote:i.adjNote||'', tried:false } });
+  const extraLines = JSON.parse(JSON.stringify(invExtraLines(i)));
+  openModal({ type:'editinv', id, f:{ hours:i.hours, rate:i.rate, po:i.po||'', tax:i.tax||0, adj:i.adj||0, adjNote:i.adjNote||'', extraLines, tried:false } });
+};
+ACT.invAddExtraLine = () => {
+  const m = S.ui.modal; if(!m || m.type!=='editinv' || !m.f) return;
+  if(!Array.isArray(m.f.extraLines)) m.f.extraLines = [];
+  m.f.extraLines.push({ id:uid('L'), description:'', qty:1, rate:0 });
+  render();
+};
+ACT.invRemoveExtraLine = id => {
+  const m = S.ui.modal; if(!m || m.type!=='editinv' || !m.f) return;
+  m.f.extraLines = (m.f.extraLines||[]).filter(l=>l.id!==id);
+  render();
 };
 ACT.saveEditInvoice = () => {
   const m = S.ui.modal, f = m.f, i = iv(m.id); if(!i || !invEditable(i)){ toast('Invoice is no longer editable.','danger'); return; }
@@ -5328,13 +5371,18 @@ ACT.saveEditInvoice = () => {
   const c = cl(i.client);
   const poBad = c.po==='required' && !(f.po||'').trim();
   const adjBad = !!adj && !(f.adjNote||'').trim();
-  if(!(hours>=0) || !(rate>=0) || poBad || adjBad){ render(); toast('Check the highlighted fields.','danger'); return; }
+  const lines = (Array.isArray(f.extraLines)?f.extraLines:[]).map(l=>({ id:l.id||uid('L'), description:String(l.description||'').trim(), qty:+l.qty||0, rate:+l.rate||0 }));
+  const linesBad = lines.some(l=>!l.description || !(l.qty>=0) || !Number.isFinite(l.rate));
+  if(!(hours>=0) || !(rate>=0) || poBad || adjBad || linesBad){ render(); toast('Check the highlighted fields.','danger'); return; }
   const changes = [];
   if(+i.hours !== hours){ changes.push(`hours ${i.hours}→${hours}`); i.hours = hours; }
   if(+i.rate !== rate){ changes.push(`rate ${money(i.rate)}→${money(rate)}`); i.rate = rate; }
   if((i.po||'') !== (f.po||'').trim()){ changes.push('PO updated'); i.po = (f.po||'').trim(); }
   if(+i.tax !== tax){ changes.push('tax updated'); i.tax = tax; }
   if(+i.adj !== adj || (i.adjNote||'') !== (f.adjNote||'').trim()){ changes.push('adjustment updated'); i.adj = adj; i.adjNote = (f.adjNote||'').trim(); }
+  const prevLines = JSON.stringify(invExtraLines(i).map(l=>({ id:l.id, description:String(l.description||'').trim(), qty:+l.qty||0, rate:+l.rate||0 })));
+  const nextLines = JSON.stringify(lines);
+  if(prevLines !== nextLines){ changes.push(lines.length ? plural(lines.length,'extra service line')+' updated' : 'extra service lines cleared'); i.extraLines = lines; }
   if(changes.length) log(i, 'Invoice edited — '+changes.join(', '));
   S.ui.modal = null; toast(changes.length ? invNo(i)+' updated' : 'No changes'); render();
 };

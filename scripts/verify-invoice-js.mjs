@@ -19,7 +19,8 @@ const checks = [
   'tbSnapForEntity', 'invTemplateSnap', 'invEditable', 'canPerm', 'mEditInv',
   'ACT.saveEditInvoice', 'ACT.tbLogoPick', 'sanitizeSvg', 'loadTB', 'saveTB',
   'templateSnap:snap', 'Payment reminder (manual)', 'editinv:mEditInv',
-  'tbDesignerBody', 'remove-logo', 'paymentInstructions', 'EMAIL_ATTACH_MAX'
+  'tbDesignerBody', 'remove-logo', 'paymentInstructions', 'EMAIL_ATTACH_MAX',
+  'invExtraLines', 'invExtraSubtotal', 'ACT.invAddExtraLine', 'Add service line'
 ];
 let fail = 0;
 for (const c of checks) {
