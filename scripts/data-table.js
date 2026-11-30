@@ -214,7 +214,7 @@
     let sortMark = '';
     if (sortable && sort && sort.id === colId)
       sortMark = `<span class="xs muted" aria-hidden="true">${sort.dir === 'desc' ? '↓' : '↑'}</span>`;
-    const style = w ? ` style="width:${+w}px;min-width:${+w}px"` : '';
+    const style = w ? ` style="width:${+w}px;min-width:${+w}px;max-width:${+w}px"` : '';
     const pinCls = pin === 'start' ? ' dt-pin-start' : pin === 'end' ? ' dt-pin-end' : '';
     const sortAttrs = sortable
       ? ` data-act="dtSort" data-a="${esc(tableId)}" data-b="${esc(colId)}" class="dt-th dt-sortable ${extraCls || ''}${pinCls}"`
@@ -546,6 +546,7 @@
           if (w && el.tagName === 'TH') {
             el.style.width = w + 'px';
             el.style.minWidth = w + 'px';
+            el.style.maxWidth = w + 'px';
           }
         });
       });
@@ -725,45 +726,45 @@
       ],
       columns: [
         { id: 'select', label: 'Select', visible: true, locked: true, pin: 'start', width: 36 },
-        { id: 'invoiceNumber', label: 'Invoice number', visible: true, locked: true, pin: 'start' },
-        { id: 'period', label: 'Billing period', visible: true },
-        { id: 'client', label: 'Client', visible: true },
-        { id: 'consultant', label: 'Consultant', visible: true },
-        { id: 'entity', label: 'Entity', visible: true },
-        { id: 'amount', label: 'Invoice amount', visible: true },
-        { id: 'balance', label: 'Outstanding balance', visible: true },
-        { id: 'dueDate', label: 'Due date', visible: true },
-        { id: 'status', label: 'Invoice status', visible: true },
-        { id: 'payStatus', label: 'Payment status', visible: true },
-        { id: 'approval', label: 'Client approval', visible: true },
-        { id: 'actions', label: 'Next action', visible: true, locked: true, pin: 'end' }
+        { id: 'invoiceNumber', label: 'Invoice number', visible: true, locked: true, pin: 'start', width: 140 },
+        { id: 'period', label: 'Billing period', visible: true, width: 150 },
+        { id: 'client', label: 'Client', visible: true, width: 160 },
+        { id: 'consultant', label: 'Consultant', visible: true, width: 140 },
+        { id: 'entity', label: 'Entity', visible: true, width: 120 },
+        { id: 'amount', label: 'Invoice amount', visible: true, width: 120 },
+        { id: 'balance', label: 'Outstanding balance', visible: true, width: 130 },
+        { id: 'dueDate', label: 'Due date', visible: true, width: 110 },
+        { id: 'status', label: 'Invoice status', visible: true, width: 130 },
+        { id: 'payStatus', label: 'Payment status', visible: true, width: 130 },
+        { id: 'approval', label: 'Client approval', visible: true, width: 120 },
+        { id: 'actions', label: 'Next action', visible: true, locked: true, pin: 'end', width: 160 }
       ]
     });
 
     register({
       id: 'clients',
-      minWidth: '1320px',
+      minWidth: '1480px',
       features: { columnVisibility: true, columnReorder: true, columnResize: true, columnPin: true, savedViews: true, headerSort: true },
       systemViews: [
         { id: 'all', label: 'All Clients' }
       ],
       columns: [
-        { id: 'client', label: 'Client', visible: true, locked: true, pin: 'start', sortable: true },
-        { id: 'contact', label: 'Primary contact', visible: true, sortable: true },
-        { id: 'cycle', label: 'Billing cycle', visible: true },
-        { id: 'terms', label: 'Payment terms', visible: true },
-        { id: 'prefix', label: 'Invoice prefix', visible: true },
-        { id: 'recipient', label: 'Invoice recipient', visible: true },
-        { id: 'po', label: 'PO', visible: true },
-        { id: 'placements', label: 'Active placements', visible: true },
-        { id: 'readiness', label: 'Billing readiness', visible: true },
-        { id: 'actions', label: 'Actions', visible: true, locked: true, pin: 'end' }
+        { id: 'client', label: 'Client', visible: true, locked: true, pin: 'start', sortable: true, width: 180 },
+        { id: 'contact', label: 'Primary contact', visible: true, sortable: true, width: 130 },
+        { id: 'cycle', label: 'Billing cycle', visible: true, width: 220 },
+        { id: 'terms', label: 'Payment terms', visible: true, width: 100 },
+        { id: 'prefix', label: 'Invoice prefix', visible: true, width: 100 },
+        { id: 'recipient', label: 'Invoice recipient', visible: true, width: 190 },
+        { id: 'po', label: 'PO', visible: true, width: 110 },
+        { id: 'placements', label: 'Active placements', visible: true, width: 110 },
+        { id: 'readiness', label: 'Billing readiness', visible: true, width: 140 },
+        { id: 'actions', label: 'Actions', visible: true, locked: true, pin: 'end', width: 120 }
       ]
     });
 
     register({
       id: 'consultants',
-      minWidth: '1180px',
+      minWidth: '1240px',
       features: { columnVisibility: true, columnReorder: true, columnResize: true, columnPin: true, savedViews: true, headerSort: true },
       systemViews: [
         { id: 'all', label: 'All Consultants', filters: { status: 'all' } },
@@ -771,20 +772,20 @@
         { id: 'inactive', label: 'Inactive', filters: { status: 'inactive' } }
       ],
       columns: [
-        { id: 'name', label: 'Consultant name', visible: true, locked: true, pin: 'start', sortable: true },
-        { id: 'email', label: 'Email', visible: true },
-        { id: 'phone', label: 'Phone', visible: true },
-        { id: 'employer', label: 'Employer', visible: true, sortable: true },
-        { id: 'placements', label: 'Placements', visible: true },
-        { id: 'readiness', label: 'Billing readiness', visible: true },
-        { id: 'status', label: 'Status', visible: true },
-        { id: 'actions', label: 'Actions', visible: true, locked: true, pin: 'end' }
+        { id: 'name', label: 'Consultant name', visible: true, locked: true, pin: 'start', sortable: true, width: 180 },
+        { id: 'email', label: 'Email', visible: true, width: 200 },
+        { id: 'phone', label: 'Phone', visible: true, width: 130 },
+        { id: 'employer', label: 'Employer', visible: true, sortable: true, width: 150 },
+        { id: 'placements', label: 'Placements', visible: true, width: 180 },
+        { id: 'readiness', label: 'Billing readiness', visible: true, width: 140 },
+        { id: 'status', label: 'Status', visible: true, width: 100 },
+        { id: 'actions', label: 'Actions', visible: true, locked: true, pin: 'end', width: 120 }
       ]
     });
 
     register({
       id: 'placements',
-      minWidth: '1600px',
+      minWidth: '1680px',
       features: { columnVisibility: true, columnReorder: true, columnResize: true, columnPin: true, savedViews: true, headerSort: true },
       systemViews: [
         { id: 'all', label: 'All Placements', filters: { filter: 'all' } },
@@ -793,30 +794,30 @@
         { id: 'ended', label: 'Ended', filters: { filter: 'ended' } }
       ],
       columns: [
-        { id: 'applicant', label: 'Applicant name', visible: true, locked: true, pin: 'start', sortable: true },
-        { id: 'placementId', label: 'Placement ID', visible: true },
-        { id: 'client', label: 'Client', visible: true, sortable: true },
-        { id: 'title', label: 'Job title', visible: true },
-        { id: 'type', label: 'Placement type', visible: true },
-        { id: 'billRate', label: 'Bill rate', visible: true },
-        { id: 'payRate', label: 'Pay rate', visible: true },
-        { id: 'perDiem', label: 'Per diem amount', visible: false },
-        { id: 'perDiemFreq', label: 'Per diem frequency', visible: false },
-        { id: 'overhead', label: 'Overhead', visible: false },
-        { id: 'terms', label: 'Payment terms', visible: true },
-        { id: 'city', label: 'City', visible: true },
-        { id: 'grossMargin', label: 'Gross margin', visible: false },
-        { id: 'netMargin', label: 'Net margin', visible: false },
-        { id: 'start', label: 'Start date', visible: true },
-        { id: 'end', label: 'End date', visible: true },
-        { id: 'billingStatus', label: 'Billing status', visible: true },
-        { id: 'actions', label: 'Actions', visible: true, locked: true, pin: 'end' }
+        { id: 'applicant', label: 'Applicant name', visible: true, locked: true, pin: 'start', sortable: true, width: 150 },
+        { id: 'placementId', label: 'Placement ID', visible: true, width: 110 },
+        { id: 'client', label: 'Client', visible: true, sortable: true, width: 150 },
+        { id: 'title', label: 'Job title', visible: true, width: 160 },
+        { id: 'type', label: 'Placement type', visible: true, width: 120 },
+        { id: 'billRate', label: 'Bill rate', visible: true, width: 130 },
+        { id: 'payRate', label: 'Pay rate', visible: true, width: 130 },
+        { id: 'perDiem', label: 'Per diem amount', visible: false, width: 110 },
+        { id: 'perDiemFreq', label: 'Per diem frequency', visible: false, width: 120 },
+        { id: 'overhead', label: 'Overhead', visible: false, width: 100 },
+        { id: 'terms', label: 'Payment terms', visible: true, width: 130 },
+        { id: 'city', label: 'City', visible: true, width: 110 },
+        { id: 'grossMargin', label: 'Gross margin', visible: false, width: 100 },
+        { id: 'netMargin', label: 'Net margin', visible: false, width: 100 },
+        { id: 'start', label: 'Start date', visible: true, width: 110 },
+        { id: 'end', label: 'End date', visible: true, width: 110 },
+        { id: 'billingStatus', label: 'Billing status', visible: true, width: 150 },
+        { id: 'actions', label: 'Actions', visible: true, locked: true, pin: 'end', width: 120 }
       ]
     });
 
     register({
       id: 'vendor-payouts',
-      minWidth: '1500px',
+      minWidth: '1560px',
       features: { columnVisibility: true, columnReorder: true, columnResize: true, columnPin: true, savedViews: true },
       systemViews: [
         { id: 'open', label: 'Open', filters: { tab: 'open' } },
@@ -824,25 +825,25 @@
         { id: 'all', label: 'All Payouts', filters: { tab: 'all' } }
       ],
       columns: [
-        { id: 'vendor', label: 'Sub-vendor', visible: true, locked: true, pin: 'start' },
-        { id: 'consultant', label: 'Consultant', visible: true },
-        { id: 'period', label: 'Billing period', visible: true },
-        { id: 'invoice', label: 'Invoice number', visible: true },
-        { id: 'invStatus', label: 'Invoice status', visible: true },
-        { id: 'due', label: 'Payout due date', visible: true },
-        { id: 'payable', label: 'Payable', visible: true },
-        { id: 'clientPay', label: 'Client payment status', visible: true },
-        { id: 'vendorPay', label: 'Vendor payment status', visible: true },
-        { id: 'payDate', label: 'Payment date', visible: false },
-        { id: 'confirmStatus', label: 'Confirmation status', visible: true },
-        { id: 'confirmDate', label: 'Confirmation date', visible: false },
-        { id: 'actions', label: 'Action', visible: true, locked: true, pin: 'end' }
+        { id: 'vendor', label: 'Sub-vendor', visible: true, locked: true, pin: 'start', width: 150 },
+        { id: 'consultant', label: 'Consultant', visible: true, width: 140 },
+        { id: 'period', label: 'Billing period', visible: true, width: 150 },
+        { id: 'invoice', label: 'Invoice number', visible: true, width: 130 },
+        { id: 'invStatus', label: 'Invoice status', visible: true, width: 120 },
+        { id: 'due', label: 'Payout due date', visible: true, width: 120 },
+        { id: 'payable', label: 'Payable', visible: true, width: 110 },
+        { id: 'clientPay', label: 'Client payment status', visible: true, width: 140 },
+        { id: 'vendorPay', label: 'Vendor payment status', visible: true, width: 140 },
+        { id: 'payDate', label: 'Payment date', visible: false, width: 110 },
+        { id: 'confirmStatus', label: 'Confirmation status', visible: true, width: 140 },
+        { id: 'confirmDate', label: 'Confirmation date', visible: false, width: 120 },
+        { id: 'actions', label: 'Action', visible: true, locked: true, pin: 'end', width: 120 }
       ]
     });
 
     register({
       id: 'vendor-docs',
-      minWidth: '1100px',
+      minWidth: '1180px',
       features: { columnVisibility: true, columnReorder: true, columnResize: true, columnPin: true, savedViews: true },
       systemViews: [
         { id: 'all', label: 'All Documents', filters: { filter: 'all' } },
@@ -852,51 +853,51 @@
         { id: 'returned', label: 'Returned', filters: { filter: 'Returned' } }
       ],
       columns: [
-        { id: 'consultant', label: 'Consultant', visible: true, locked: true, pin: 'start' },
-        { id: 'vendor', label: 'Vendor', visible: true },
-        { id: 'placement', label: 'Placement', visible: true },
-        { id: 'period', label: 'Billing period', visible: true },
-        { id: 'file', label: 'File', visible: true },
-        { id: 'ref', label: 'Reference', visible: true },
-        { id: 'uploaded', label: 'Uploaded', visible: true },
-        { id: 'status', label: 'Status', visible: true },
-        { id: 'actions', label: 'Action', visible: true, locked: true, pin: 'end' }
+        { id: 'consultant', label: 'Consultant', visible: true, locked: true, pin: 'start', width: 150 },
+        { id: 'vendor', label: 'Vendor', visible: true, width: 140 },
+        { id: 'placement', label: 'Placement', visible: true, width: 120 },
+        { id: 'period', label: 'Billing period', visible: true, width: 140 },
+        { id: 'file', label: 'File', visible: true, width: 160 },
+        { id: 'ref', label: 'Reference', visible: true, width: 110 },
+        { id: 'uploaded', label: 'Uploaded', visible: true, width: 110 },
+        { id: 'status', label: 'Status', visible: true, width: 120 },
+        { id: 'actions', label: 'Action', visible: true, locked: true, pin: 'end', width: 120 }
       ]
     });
 
     register({
       id: 'verify',
-      minWidth: '1000px',
+      minWidth: '1080px',
       features: { columnVisibility: true, columnReorder: true, columnResize: true, columnPin: true, savedViews: false },
       columns: [
-        { id: 'invoice', label: 'Invoice', visible: true, locked: true, pin: 'start' },
-        { id: 'who', label: 'Consultant · client', visible: true },
-        { id: 'period', label: 'Period', visible: true },
-        { id: 'tsHours', label: 'Timesheet hrs', visible: true },
-        { id: 'billHours', label: 'Billable hrs', visible: true },
-        { id: 'rate', label: 'Rate', visible: true },
-        { id: 'amount', label: 'Amount', visible: true },
-        { id: 'result', label: 'Result', visible: true },
-        { id: 'actions', label: 'Action', visible: true, locked: true, pin: 'end' }
+        { id: 'invoice', label: 'Invoice', visible: true, locked: true, pin: 'start', width: 130 },
+        { id: 'who', label: 'Consultant · client', visible: true, width: 180 },
+        { id: 'period', label: 'Period', visible: true, width: 140 },
+        { id: 'tsHours', label: 'Timesheet hrs', visible: true, width: 100 },
+        { id: 'billHours', label: 'Billable hrs', visible: true, width: 100 },
+        { id: 'rate', label: 'Rate', visible: true, width: 100 },
+        { id: 'amount', label: 'Amount', visible: true, width: 110 },
+        { id: 'result', label: 'Result', visible: true, width: 120 },
+        { id: 'actions', label: 'Action', visible: true, locked: true, pin: 'end', width: 120 }
       ]
     });
 
     register({
       id: 'calendars',
-      minWidth: '1100px',
+      minWidth: '1180px',
       features: { columnVisibility: true, columnReorder: true, columnResize: true, columnPin: true, savedViews: true },
       systemViews: [{ id: 'all', label: 'All Periods', filters: { client: 'all' } }],
       columns: [
-        { id: 'client', label: 'Client', visible: true, locked: true, pin: 'start' },
-        { id: 'period', label: 'Billing period', visible: true },
-        { id: 'dates', label: 'Dates', visible: true },
-        { id: 'workdays', label: 'Working days', visible: true },
-        { id: 'expected', label: 'Expected hours', visible: true },
-        { id: 'tsReceived', label: 'Timesheets received', visible: true },
-        { id: 'tsMissing', label: 'Timesheets missing', visible: true },
-        { id: 'invoices', label: 'Invoices', visible: true },
-        { id: 'status', label: 'Status', visible: true },
-        { id: 'actions', label: 'Action', visible: true, locked: true, pin: 'end' }
+        { id: 'client', label: 'Client', visible: true, locked: true, pin: 'start', width: 160 },
+        { id: 'period', label: 'Billing period', visible: true, width: 140 },
+        { id: 'dates', label: 'Dates', visible: true, width: 170 },
+        { id: 'workdays', label: 'Working days', visible: true, width: 100 },
+        { id: 'expected', label: 'Expected hours', visible: true, width: 110 },
+        { id: 'tsReceived', label: 'Timesheets received', visible: true, width: 130 },
+        { id: 'tsMissing', label: 'Timesheets missing', visible: true, width: 130 },
+        { id: 'invoices', label: 'Invoices', visible: true, width: 100 },
+        { id: 'status', label: 'Status', visible: true, width: 120 },
+        { id: 'actions', label: 'Action', visible: true, locked: true, pin: 'end', width: 120 }
       ]
     });
 

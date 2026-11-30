@@ -516,8 +516,12 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .tb-empty{padding:28px;text-align:center;border:1px dashed var(--border-2);border-radius:12px;background:var(--surface-2)}
 .tb-empty h3{margin:0 0 6px;font-size:15px}
 .tb-empty p{margin:0;color:var(--muted);font-size:13px}
-.doc table{width:100%;border-collapse:collapse;margin:12px 0}
-.doc th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#667085;text-align:left;border-bottom:1.5px solid #1d2433;padding:6px 4px}
+.doc table{width:100%;border-collapse:collapse;margin:12px 0;table-layout:fixed}
+.doc th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#667085;text-align:left;border-bottom:1.5px solid #1d2433;padding:6px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-lines th:nth-child(1),.doc table th:nth-child(1){width:46%}
+.doc-lines th:nth-child(2),.doc table th:nth-child(2){width:18%}
+.doc-lines th:nth-child(3),.doc table th:nth-child(3){width:18%}
+.doc-lines th:nth-child(4),.doc table th:nth-child(4){width:18%}
 .doc td{padding:7px 4px;border-bottom:1px solid #EEF0F3}
 .doc .dk{color:#667085;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
 .watermark{position:absolute;right:24px;bottom:18px;font-size:11px;color:var(--violet);background:var(--violet-bg);padding:2px 8px;border-radius:5px;font-weight:600}
@@ -773,7 +777,7 @@ body[data-side="hidden"] #island,body[data-side="drawer"] #island{left:50%}
 </style>
 
 <style id="invoicesimple-style-editor">
-.is-editor-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}.is-workspace{display:grid;grid-template-columns:minmax(330px,0.9fr) minmax(440px,1.1fr);gap:16px;align-items:start}.is-form-panel,.is-preview-panel{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden}.is-form-panel{padding:18px}.is-section-title{display:flex;align-items:center;gap:10px;padding:14px 0 10px;border-bottom:1px solid var(--divider);margin-bottom:10px}.is-section-title:first-child{padding-top:0}.is-section-title>span{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:var(--primary-soft);color:var(--primary-d);font-size:11px;font-weight:800}.is-section-title strong,.is-preview-top strong{display:block;font-size:13px}.is-section-title small,.is-preview-top small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.is-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.is-span-2{grid-column:1/-1}.is-color-row{display:flex;align-items:center;gap:9px}.is-color-row input{width:42px;height:35px;padding:3px}.is-color-row span{font-size:11px;color:var(--muted)}.is-toggle-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 18px}.is-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:12px}.is-toggle input{accent-color:var(--primary);width:16px;height:16px}.is-preview-panel{position:sticky;top:70px}.is-preview-top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border)}.is-preview-scroll{background:#f1f3f6;padding:18px;overflow:auto;max-height:calc(100vh - 260px)}.is-doc{background:#fff;color:#263244;width:100%;max-width:620px;min-height:740px;margin:0 auto;padding:28px;box-shadow:0 3px 16px #17203312;box-sizing:border-box;font-size:10px}.is-doc-head{display:flex;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:2px solid var(--is-accent)}.is-company{display:flex;align-items:flex-start;gap:9px;min-width:0}.is-logo{display:grid;place-items:center;width:35px;height:35px;flex:0 0 auto;color:#fff;border-radius:8px;font-size:18px;font-weight:800}.is-company strong{display:block;font-size:12px}.is-company small,.is-invno small,.is-billgrid small,.is-lines small,.is-bottom small{display:block;color:#7a8493;font-size:8px;line-height:1.6;margin-top:4px}.is-invno{text-align:right}.is-invno strong{display:block;font-size:18px;letter-spacing:.5px;color:var(--is-accent)}.is-billgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:20px 0}.is-billgrid label{display:block;color:#8b95a4;font-size:7px;letter-spacing:.8px;margin-bottom:7px}.is-billgrid strong{font-size:10px}.is-lines{width:100%;border-collapse:collapse;font-size:8px}.is-lines th{background:var(--is-accent);color:#fff;text-align:left;padding:8px 6px;font-weight:600}.is-lines td{padding:9px 6px;border-bottom:1px solid #edf0f3;vertical-align:top}.is-lines .right{text-align:right}.is-lines small{font-size:7px}.is-total{display:flex;justify-content:flex-end;padding:16px 0}.is-total>div{display:grid;grid-template-columns:minmax(90px,1fr) auto;gap:8px 18px;min-width:190px;align-items:center}.is-total span{color:#788394}.is-total b{text-align:right}.is-total strong{border-top:1px solid #dfe4eb;padding-top:8px}.is-total .is-grand{font-size:15px;color:var(--is-accent)}.is-bottom{display:flex;justify-content:space-between;gap:20px;border-top:1px solid #edf0f3;padding-top:14px;margin-top:8px}.is-bottom>div:first-child{display:grid;gap:4px;align-content:start}.is-bottom strong{font-size:8px}.is-sign{display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:flex-end;min-width:120px}.is-sign span{color:#8b95a4;font-size:7px}.is-sign b{font-size:11px;font-weight:400}.is-doc-foot{margin-top:22px;padding-top:8px;border-top:1px solid #edf0f3;color:#a0a8b4;font-size:7px;text-align:center}.is-preview-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid var(--border)}
+.is-editor-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}.is-workspace{display:grid;grid-template-columns:minmax(330px,0.9fr) minmax(440px,1.1fr);gap:16px;align-items:start}.is-form-panel,.is-preview-panel{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden}.is-form-panel{padding:18px}.is-section-title{display:flex;align-items:center;gap:10px;padding:14px 0 10px;border-bottom:1px solid var(--divider);margin-bottom:10px}.is-section-title:first-child{padding-top:0}.is-section-title>span{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:var(--primary-soft);color:var(--primary-d);font-size:11px;font-weight:800}.is-section-title strong,.is-preview-top strong{display:block;font-size:13px}.is-section-title small,.is-preview-top small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.is-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.is-span-2{grid-column:1/-1}.is-color-row{display:flex;align-items:center;gap:9px}.is-color-row input{width:42px;height:35px;padding:3px}.is-color-row span{font-size:11px;color:var(--muted)}.is-toggle-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 18px}.is-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:12px}.is-toggle input{accent-color:var(--primary);width:16px;height:16px}.is-preview-panel{position:sticky;top:70px}.is-preview-top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border)}.is-preview-scroll{background:#f1f3f6;padding:18px;overflow:auto;max-height:calc(100vh - 260px)}.is-doc{background:#fff;color:#263244;width:100%;max-width:620px;min-height:740px;margin:0 auto;padding:28px;box-shadow:0 3px 16px #17203312;box-sizing:border-box;font-size:10px}.is-doc-head{display:flex;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:2px solid var(--is-accent)}.is-company{display:flex;align-items:flex-start;gap:9px;min-width:0}.is-logo{display:grid;place-items:center;width:35px;height:35px;flex:0 0 auto;color:#fff;border-radius:8px;font-size:18px;font-weight:800}.is-company strong{display:block;font-size:12px}.is-company small,.is-invno small,.is-billgrid small,.is-lines small,.is-bottom small{display:block;color:#7a8493;font-size:8px;line-height:1.6;margin-top:4px}.is-invno{text-align:right}.is-invno strong{display:block;font-size:18px;letter-spacing:.5px;color:var(--is-accent)}.is-billgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:20px 0}.is-billgrid label{display:block;color:#8b95a4;font-size:7px;letter-spacing:.8px;margin-bottom:7px}.is-billgrid strong{font-size:10px}.is-lines{width:100%;border-collapse:collapse;font-size:8px;table-layout:fixed}.is-lines th{background:var(--is-accent);color:#fff;text-align:left;padding:8px 6px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.is-lines th:nth-child(1){width:46%}.is-lines th:nth-child(2){width:18%}.is-lines th:nth-child(3){width:18%}.is-lines th:nth-child(4){width:18%}.is-lines td{padding:9px 6px;border-bottom:1px solid #edf0f3;vertical-align:top;overflow:hidden;text-overflow:ellipsis}.is-lines .right{text-align:right}.is-lines small{font-size:7px}.is-total{display:flex;justify-content:flex-end;padding:16px 0}.is-total>div{display:grid;grid-template-columns:minmax(90px,1fr) auto;gap:8px 18px;min-width:190px;align-items:center}.is-total span{color:#788394}.is-total b{text-align:right}.is-total strong{border-top:1px solid #dfe4eb;padding-top:8px}.is-total .is-grand{font-size:15px;color:var(--is-accent)}.is-bottom{display:flex;justify-content:space-between;gap:20px;border-top:1px solid #edf0f3;padding-top:14px;margin-top:8px}.is-bottom>div:first-child{display:grid;gap:4px;align-content:start}.is-bottom strong{font-size:8px}.is-sign{display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:flex-end;min-width:120px}.is-sign span{color:#8b95a4;font-size:7px}.is-sign b{font-size:11px;font-weight:400}.is-doc-foot{margin-top:22px;padding-top:8px;border-top:1px solid #edf0f3;color:#a0a8b4;font-size:7px;text-align:center}.is-preview-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid var(--border)}
 @media(max-width:1100px){.is-workspace{grid-template-columns:1fr}.is-preview-panel{position:static}.is-preview-scroll{max-height:none}}@media(max-width:600px){.is-form-grid,.is-toggle-list{grid-template-columns:1fr}.is-span-2{grid-column:auto}.is-doc{padding:18px;min-width:400px}.is-preview-scroll{padding:10px}}
 </style>
 
@@ -808,12 +812,35 @@ html{scroll-padding-block-start:76px}
 .tbl-wrap::-webkit-scrollbar{height:10px}
 .tbl-wrap::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:10px;border:3px solid #fff}
 .tbl-wrap.is-wide:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;border-radius:0}
+.tbl-wrap.is-wide .tbl{table-layout:fixed}
+.tbl-wrap.is-wide .tbl td,
+.tbl-wrap.is-wide .tbl th{overflow:hidden;text-overflow:ellipsis}
 .tbl-wrap.is-wide .tbl td{white-space:nowrap}
-.tbl-wrap.is-wide .tbl td .s{white-space:nowrap}
-.tbl .stick{position:sticky;z-index:1;background:var(--surface)}
+.tbl-wrap.is-wide .tbl td .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl-wrap.is-wide .tbl .cell-trunc,
+.tbl-wrap.is-wide .tbl td > .medium,
+.tbl-wrap.is-wide .tbl td > .small,
+.tbl-wrap.is-wide .tbl td > .strong,
+.tbl-wrap.is-wide .tbl td > .mono,
+.tbl-wrap.is-wide .tbl td > .nowrap{
+  display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.tbl-wrap.is-wide .tbl .cell-2{min-width:0;max-width:100%;overflow:hidden}
+.tbl-wrap.is-wide .tbl .cell-2 > span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl-wrap.is-wide .tbl td .badge{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.tbl-wrap.is-wide .tbl td .actions,
+.tbl-wrap.is-wide .tbl td:has(.actions){overflow:visible}
+.tbl-wrap.is-wide .tbl td.cell-stack,
+.tbl-wrap.is-wide .tbl td:has(.col.gap4){white-space:normal;overflow:hidden}
+.tbl .stick{position:sticky;z-index:1;background:var(--surface);overflow:hidden}
+.tbl .stick.stick-end:has(.actions),.tbl td.stick:has(.actions){overflow:visible}
 .tbl thead .stick{z-index:2;background:var(--surface-2)}
 .tbl tbody tr:hover .stick{background:#FAFBFC}
 .tbl tr.selected .stick{background:#F4FAFF}
+.tbl-wrap.is-wide .tbl td .row,
+.tbl-wrap[data-dt] .tbl td .row{min-width:0;max-width:100%}
+.tbl-wrap.is-wide .tbl td .row > .medium,
+.tbl-wrap[data-dt] .tbl td .row > .medium{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tbl .stick-end{right:0}
 .tbl .stick-start-last,.tbl .stick-end{transition:box-shadow .15s ease-out}
 .tbl-wrap.sc-l .tbl .stick-start-last{box-shadow:inset -1px 0 0 var(--divider),10px 0 12px -10px rgba(16,24,40,.20)}
@@ -2772,10 +2799,10 @@ function invoiceTable(list, o={}){
     const p = pl(i.placement), n = nextAction(i);
     const cells = {
       select: (o.noSel||o.compact) ? null : `<input type="checkbox" aria-label="Select ${esc(invNo(i))}" data-act="selRow" data-a="${i.id}" ${sel[i.id]?'checked':''}>`,
-      invoiceNumber: `<span class="strong nowrap">${esc(invNo(i))}</span>`,
-      period: `<span class="small nowrap">${esc(pe(i.period).label)}</span>`,
-      client: `<span class="small">${esc(cl(i.client).name)}</span>`,
-      consultant: `<span class="small">${esc(consOf(p).name)}</span>`,
+      invoiceNumber: `<span class="strong nowrap cell-trunc" title="${esc(invNo(i))}">${esc(invNo(i))}</span>`,
+      period: `<span class="small nowrap cell-trunc" title="${esc(pe(i.period).label)}">${esc(pe(i.period).label)}</span>`,
+      client: `<span class="small cell-trunc" title="${esc(cl(i.client).name)}">${esc(cl(i.client).name)}</span>`,
+      consultant: `<span class="small cell-trunc" title="${esc(consOf(p).name)}">${esc(consOf(p).name)}</span>`,
       entity: entBadge(i.entity),
       amount: `<span class="tnum medium" title="${hrs(i.hours)} × ${money(i.rate)}${invExtraLines(i).length?` + ${plural(invExtraLines(i).length,'extra line')}`:''}">${money(invTotal(i))}</span>`,
       balance: i.status==='sent' ? (balance(i)>0?`<span class="medium tnum">${money(balance(i))}</span>`:'<span class="muted">$0.00</span>') : '<span class="faint">—</span>',
@@ -3144,13 +3171,14 @@ function invoiceDoc(x){
   if(showPeriod && x.per) descBits.push(`${esc(x.per.label)} (${fmtDs(x.per.start)} – ${fmtD(x.per.end)})`);
   const descSub = descBits.length ? descBits.join(' · ') : 'Professional services';
   const extras = invExtraLines(x.invoice || { extraLines:x.extraLines });
+  const cols = tbColHeaders(c);
   return `<div class="doc ${esc(x.entity||'')}" style="--doc-accent:${esc(String(accent).startsWith('var')? '#1677d2' : accent)}"><span class="doc-band branded" style="background:${esc(String(accent).startsWith('var')?'':accent)||undefined}"></span>
     <div class="doc-head"><div class="col gap4"><span class="doc-logo">${logo}${esc(company)}</span><span class="dk" style="text-transform:none;letter-spacing:0">${esc(email)}${c.companyPhone?' · '+esc(c.companyPhone):''}</span>${c.companyAddress?`<span class="dk" style="text-transform:none;letter-spacing:0">${esc(c.companyAddress)}</span>`:''}</div><div class="col" style="align-items:flex-end;gap:2px;position:relative"><h3 style="color:${esc(String(accent).startsWith('var')?'':accent)||'inherit'}">${esc(heading)}</h3><span class="strong">${esc(x.number)}</span></div></div>
     <div class="row" style="justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
       <div class="col gap4"><span class="dk">Bill to</span><span class="strong">${esc(x.client.name)}</span><span>${esc(x.client.address||'')}</span><span>${esc((x.client.recipients.find(r=>r.primary)||{}).email||'')}</span></div>
       <div class="col gap4" style="min-width:180px"><span class="row" style="justify-content:space-between;gap:12px"><span class="dk">Invoice date</span><span>${fmtD(x.invDate)}</span></span><span class="row" style="justify-content:space-between;gap:12px"><span class="dk">Due date</span><span class="strong">${fmtD(x.due)}</span></span><span class="row" style="justify-content:space-between;gap:12px"><span class="dk">Terms</span><span>${esc(terms)}</span></span>${showPO?`<span class="row" style="justify-content:space-between;gap:12px"><span class="dk">PO</span><span>${esc(x.po)}</span></span>`:''}${showConsultant?`<span class="row" style="justify-content:space-between;gap:12px"><span class="dk">Consultant</span><span>${esc(x.consultant)}</span></span>`:''}</div>
     </div>
-    <table><thead><tr><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody>
+    <table class="doc-lines"><thead><tr><th title="${esc(cols.desc)}">${esc(cols.desc)}</th><th class="right" title="${esc(cols.qty)}">${esc(cols.qty)}</th><th class="right" title="${esc(cols.rate)}">${esc(cols.rate)}</th><th class="right" title="${esc(cols.amount)}">${esc(cols.amount)}</th></tr></thead><tbody>
       <tr><td><b>${showConsultant?esc(x.consultant):'Professional services'}</b><br><span style="color:#667085">${showConsultant?'Professional services · ':''}${descSub}</span></td><td style="text-align:right">${(+x.hours||0).toFixed(2)}</td><td style="text-align:right">${money(x.rate)}</td><td style="text-align:right">${money(r2((+x.hours||0)*(+x.rate||0)))}</td></tr>
       ${extras.map(l=>`<tr><td><b>${esc(l.description||'Additional service')}</b></td><td style="text-align:right">${(+l.qty||0).toFixed(2)}</td><td style="text-align:right">${money(l.rate)}</td><td style="text-align:right">${money(invLineAmt(l))}</td></tr>`).join('')}
       ${showTax?`<tr><td>Tax</td><td></td><td></td><td style="text-align:right">${money(x.tax)}</td></tr>`:''}
@@ -3314,16 +3342,17 @@ function vClients(){
   const useDt = window.DT && DT.configs[tid];
   const row = c => {
     const r = ready(c), n = S.data.placements.filter(p=>p.client===c.id && plStatus(p)[0]!=='Ended').length; const prim = c.recipients.find(x=>x.primary)||c.recipients[0];
+    const cycleTxt = ruleText(c.rule), emailTxt = prim?prim.email:'—', missTxt = r.join(', ');
     const cells = {
-      client:`<span class="medium nowrap">${esc(c.name)}</span>`,
-      contact:`<span class="small">${esc(c.contact.name||'—')}</span>`,
-      cycle:`<span class="small" style="min-width:190px;display:inline-block">${esc(ruleText(c.rule))}</span>`,
-      terms:`<span class="nowrap">${esc(termsText(c))}</span>`,
-      prefix:`<span class="mono" style="color:var(--danger)">${esc(c.prefix)}</span>`,
-      recipient:`<div class="cell-2"><span class="small" style="overflow-wrap:anywhere">${esc(prim?prim.email:'—')}</span>${c.recipients.length>1?`<span class="s">+${c.recipients.length-1} more</span>`:''}</div>`,
+      client:`<span class="medium cell-trunc" title="${esc(c.name)}">${esc(c.name)}</span>`,
+      contact:`<span class="small cell-trunc" title="${esc(c.contact.name||'—')}">${esc(c.contact.name||'—')}</span>`,
+      cycle:`<span class="small cell-trunc" title="${esc(cycleTxt)}">${esc(cycleTxt)}</span>`,
+      terms:`<span class="nowrap cell-trunc" title="${esc(termsText(c))}">${esc(termsText(c))}</span>`,
+      prefix:`<span class="mono cell-trunc" style="color:var(--danger)" title="${esc(c.prefix)}">${esc(c.prefix)}</span>`,
+      recipient:`<div class="cell-2"><span class="small" title="${esc(emailTxt)}">${esc(emailTxt)}</span>${c.recipients.length>1?`<span class="s">+${c.recipients.length-1} more</span>`:''}</div>`,
       po: c.po==='required'?badge('Required','warning','nodot'):c.po==='optional'?badge('Optional','neutral','nodot'):badge('Not required','neutral','nodot'),
       placements:`<a data-act="go" data-a="#/placements" class="small">${n}</a>`,
-      readiness: r.length?badge('Missing '+r.join(', '),'danger'):badge('Ready','success'),
+      readiness: r.length?`<span title="Missing ${esc(missTxt)}">${badge('Incomplete','danger')}</span>`:badge('Ready','success'),
       actions:`<div class="actions">${btn('Edit',{act:'openClient',a:c.id,cls:'btn-xs'})}${rowMenu('cl-'+c.id,[{label:'Edit client',icon:'edit',act:'openClient',a:c.id},{label:'View billing calendar',icon:'calendar',act:'go',a:'#/calendars?client='+c.id},{label:'Edit billing rule',icon:'settings',act:'openRule',a:c.id}])}</div>`
     };
     if(!useDt) return Object.values(cells).map(h=>`<td>${h}</td>`).join('');
@@ -3337,7 +3366,7 @@ function vClients(){
     ${flowStrip('setup')}
     <section class="card"><div class="toolbar" style="padding-top:16px"><label class="search">${ic('search',16)}<input type="search" id="cli-q" data-model="ui.cli.q" data-live="input" value="${esc(S.ui.cli.q)}" placeholder="Search clients" aria-label="Search clients"></label><span class="grow"></span><span class="xs muted">${plural(list.length,'client')}</span></div>
       ${useDt?`<div style="padding:0 20px">${DT.toolbar(tid)}</div>`:''}
-      ${list.length?`${useDt?DT.wrapOpen(tid,'tbl-inv'):'<div class="tbl-wrap"><table class="tbl tbl-inv" style="min-width:1320px">'}${`<thead>${head}</thead><tbody>${list.map(c=>`<tr class="clickable" data-row="openClient" data-id="${c.id}" tabindex="0">${row(c)}</tr>`).join('')}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}` : emptyState('No clients found','Try another search term.','', 'neutral')}</section></div>`;
+      ${list.length?`${useDt?DT.wrapOpen(tid,'tbl-inv'):'<div class="tbl-wrap"><table class="tbl tbl-inv" style="min-width:1480px">'}${`<thead>${head}</thead><tbody>${list.map(c=>`<tr class="clickable" data-row="openClient" data-id="${c.id}" tabindex="0">${row(c)}</tr>`).join('')}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}` : emptyState('No clients found','Try another search term.','', 'neutral')}</section></div>`;
 }
 
 /* 9.8 Consultants (Screen 05) — person-level only */
@@ -3360,11 +3389,11 @@ function vConsultants(){
   const row = c => {
     const P = S.data.placements.filter(p=>p.consultant===c.id), active = P.filter(p=>plStatus(p)[0]!=='Ended'), bad = active.filter(p=>plIssues(p).length), v = ve(c.vendor);
     const cells = {
-      name:`<div class="row" style="gap:10px"><span class="avatar" style="background:#EEF1F6">${esc(c.name.split(' ').map(s=>s[0]).join('').slice(0,2))}</span><span class="medium">${esc(c.name)}</span></div>`,
-      email:`<span class="small">${esc(c.email||'—')}</span>`,
-      phone:`<span class="small">${esc(c.phone||'—')}</span>`,
-      employer:`<span class="small">${v.direct?'<span class="muted">Direct</span>':esc(v.name)}</span>`,
-      placements: P.length?P.map(p=>`<a class="small" data-act="openPlacement" data-a="${p.id}" style="display:block">${esc(cl(p.client).name)} <span class="muted">(${esc(p.id)})</span></a>`).join(''):'<span class="faint">None</span>',
+      name:`<div class="row" style="gap:10px;min-width:0"><span class="avatar" style="background:#EEF1F6;flex-shrink:0">${esc(c.name.split(' ').map(s=>s[0]).join('').slice(0,2))}</span><span class="medium" title="${esc(c.name)}">${esc(c.name)}</span></div>`,
+      email:`<span class="small cell-trunc" title="${esc(c.email||'—')}">${esc(c.email||'—')}</span>`,
+      phone:`<span class="small cell-trunc" title="${esc(c.phone||'—')}">${esc(c.phone||'—')}</span>`,
+      employer:`<span class="small cell-trunc" title="${esc(v.direct?'Direct':(v.name||''))}">${v.direct?'<span class="muted">Direct</span>':esc(v.name)}</span>`,
+      placements: P.length?`<div class="col gap4">${P.map(p=>`<a class="small cell-trunc" data-act="openPlacement" data-a="${p.id}" title="${esc(cl(p.client).name)} (${esc(p.id)})">${esc(cl(p.client).name)} <span class="muted">(${esc(p.id)})</span></a>`).join('')}</div>`:'<span class="faint">None</span>',
       readiness: !active.length?'<span class="xs muted">No active placement</span>':bad.length?badge(plural(bad.length,'placement')+' incomplete','danger'):badge('Ready','success'),
       status: c.status==='active'?badge('Active','success'):badge('Inactive','neutral'),
       actions:`<div class="actions">${btn('View',{act:'openConsultant',a:c.id,cls:'btn-xs'})}${rowMenu('c-'+c.id,[{label:'Edit contact details',icon:'edit',act:'openConsultant',a:c.id},{label:'Open placement',icon:'link',act:'openPlacement',a:(P[0]||{}).id,disabled:!P.length},'-',{label:c.status==='active'?'Deactivate…':'Reactivate',icon:c.status==='active'?'ban':'undo',act:'toggleConsultant',a:c.id,danger:c.status==='active'}])}</div>`
@@ -3411,18 +3440,18 @@ function vPlacements(){
     const [status,detail]=plStatus(p), issues=plIssues(p), applicant=consOf(p), type=(p.placementType||'recurring').toLowerCase(), city=p.location||p.workLocation||p.city||'';
     const gross=p.grossMargin==null?null:p.grossMargin, net=p.netMargin==null?null:p.netMargin;
     const cells = {
-      applicant:`<span class="medium">${esc(applicant.name)}</span>`,
-      placementId:`<span class="small mono">${esc(p.id)}</span>`,
-      client:`<span class="small">${esc(cl(p.client).name)}</span>`,
-      title:`<span class="medium">${esc(p.title||'—')}</span>`,
+      applicant:`<span class="medium cell-trunc" title="${esc(applicant.name)}">${esc(applicant.name)}</span>`,
+      placementId:`<span class="small mono cell-trunc" title="${esc(p.id)}">${esc(p.id)}</span>`,
+      client:`<span class="small cell-trunc" title="${esc(cl(p.client).name)}">${esc(cl(p.client).name)}</span>`,
+      title:`<span class="medium cell-trunc" title="${esc(p.title||'—')}">${esc(p.title||'—')}</span>`,
       type: badge(type==='nonrecurring'?'Non-recurring':'Recurring',type==='nonrecurring'?'neutral':'info'),
       billRate: fmtRate(p.bill,p.billUnit||p.billRateUnit,p.currency),
       payRate: +p.pay>0?fmtRate(p.pay,p.payUnit||p.payRateUnit,p.currency):'<span class="diff">Missing</span>',
       perDiem: fmtCost(p.perDiem!=null?p.perDiem:p.perDiemAmount,p.currency),
-      perDiemFreq: `<span class="small">${esc(p.perDiemType||'—')}</span>`,
+      perDiemFreq: `<span class="small cell-trunc">${esc(p.perDiemType||'—')}</span>`,
       overhead: fmtCost(p.overhead,p.currency),
       terms: termsCell(p),
-      city: city?esc(city):'<span class="muted">—</span>',
+      city: city?`<span class="cell-trunc" title="${esc(city)}">${esc(city)}</span>`:'<span class="muted">—</span>',
       grossMargin: gross==null?'<span class="muted">Pending</span>':`<span class="tnum medium">${esc(gross)}%</span>`,
       netMargin: net==null?'<span class="muted">Pending</span>':`<span class="tnum medium">${esc(net)}%</span>`,
       start: `<span class="small nowrap">${fmtD(p.actualStart||p.start||p.scheduledStart)}</span>`,
@@ -3469,9 +3498,9 @@ function vCalendars(){
         const tid='calendars', useDt=window.DT&&DT.configs[tid];
         const row=p=>{ const s=periodState(p), ended=p.end<TODAY, todo=s.pls.length-s.inv, missing=Math.max(0,s.pls.length-s.ts);
           const cells={
-            client:`<span class="medium">${esc(cl(p.client).name)}</span>`,
-            period:esc(p.label),
-            dates:`<span class="small nowrap mono" style="color:var(--text-3)">${p.start} → ${p.end}</span>`,
+            client:`<span class="medium cell-trunc" title="${esc(cl(p.client).name)}">${esc(cl(p.client).name)}</span>`,
+            period:`<span class="cell-trunc" title="${esc(p.label)}">${esc(p.label)}</span>`,
+            dates:`<span class="small nowrap mono cell-trunc" style="color:var(--text-3)" title="${p.start} → ${p.end}">${p.start} → ${p.end}</span>`,
             workdays:`<span class="tnum">${p.workdays}</span>`,
             expected:`<span class="tnum">${hrs(p.expected)}</span>`,
             tsReceived:`<span class="small">${s.pls.length? `${s.ts} of ${s.pls.length}`:'—'}</span>`,
@@ -3543,7 +3572,21 @@ function tbDefaultConfig(t){
     showConsultant:true, showPO:true, showServicePeriod:true, showTax:true, showSignature:true,
     footer:'Thank you for your business.', paymentTerms:'Net 30', currency:'USD',
     notes:'Please quote the invoice number with your remittance.',
-    paymentInstructions:'ACH / wire details are provided on the remittance advice.'
+    paymentInstructions:'ACH / wire details are provided on the remittance advice.',
+    /* Line-item table headers — users customize these per template */
+    colDesc: apt ? 'Service / Description' : 'Description',
+    colQty: apt ? 'Qty' : 'Qty / Hours',
+    colRate: 'Rate',
+    colAmount: 'Amount'
+  };
+}
+function tbColHeaders(c){
+  const d = { colDesc:'Description', colQty:'Qty / Hours', colRate:'Rate', colAmount:'Amount' };
+  return {
+    desc: String((c && c.colDesc) || d.colDesc).trim() || d.colDesc,
+    qty: String((c && c.colQty) || d.colQty).trim() || d.colQty,
+    rate: String((c && c.colRate) || d.colRate).trim() || d.colRate,
+    amount: String((c && c.colAmount) || d.colAmount).trim() || d.colAmount
   };
 }
 function tbConfig(t){
@@ -3613,10 +3656,12 @@ function tbSnapForEntity(entityId){
       accent: entityId==='TS'?'#C2570C':'#1677d2', logoText:E.mark||entityId, logoUrl:'', companyName:E.name||'', companyAddress:'',
       companyEmail:E.from||'', companyPhone:'', invoiceLabel:'INVOICE', invoicePrefix:entityId||'INV',
       showConsultant:true, showPO:true, showServicePeriod:true, showTax:true, showSignature:false,
-      footer:'Please quote the invoice number with your remittance.', paymentTerms:'', currency:'USD', notes:'', paymentInstructions:''
+      footer:'Please quote the invoice number with your remittance.', paymentTerms:'', currency:'USD', notes:'', paymentInstructions:'',
+      colDesc:'Description', colQty:'Qty / Hours', colRate:'Rate', colAmount:'Amount'
     }};
   }
   const c = tbConfig(t);
+  const cols = tbColHeaders(c);
   return {
     templateId:t.id, templateName:t.name, version:t.version||1, status:t.status, entityKey:t.entityKey||entityId,
     config: JSON.parse(JSON.stringify({
@@ -3624,7 +3669,8 @@ function tbSnapForEntity(entityId){
       companyName:c.companyName, companyAddress:c.companyAddress||'', companyEmail:c.companyEmail, companyPhone:c.companyPhone,
       invoiceLabel:c.invoiceLabel, invoicePrefix:c.invoicePrefix,
       showConsultant:!!c.showConsultant, showPO:!!c.showPO, showServicePeriod:!!c.showServicePeriod, showTax:!!c.showTax, showSignature:!!c.showSignature,
-      footer:c.footer||'', paymentTerms:c.paymentTerms||'', currency:c.currency||'USD', notes:c.notes||'', paymentInstructions:c.paymentInstructions||''
+      footer:c.footer||'', paymentTerms:c.paymentTerms||'', currency:c.currency||'USD', notes:c.notes||'', paymentInstructions:c.paymentInstructions||'',
+      colDesc:cols.desc, colQty:cols.qty, colRate:cols.rate, colAmount:cols.amount
     }))
   };
 }
@@ -3633,8 +3679,8 @@ function invTemplateSnap(i){
   return tbSnapForEntity(i ? i.entity : 'TS');
 }
 function tbPreview(t){
-  const c=tbConfig(t); const accent=tbEsc(c.accent);
-  return `<div class="is-doc" style="--is-accent:${accent}"><div class="is-doc-head"><div class="is-company">${tbLogoMarkup(c)}<div><strong>${tbEsc(c.companyName||c.logoText||'Your Company')}</strong><small>${tbEsc(c.companyAddress||'')}<br>${tbEsc(c.companyEmail||'')}<br>${tbEsc(c.companyPhone||'')}</small></div></div><div class="is-invno"><strong>${tbEsc(c.invoiceLabel||'INVOICE')}</strong><small># ${tbEsc(c.invoicePrefix||'INV')}-202610-0082</small><small>Issue date · Oct 29, 2026</small><small>Due date · Nov 28, 2026</small></div></div><div class="is-billgrid"><div><label>BILLED TO</label><strong>Northstar Medical Group</strong><small>Accounts Payable<br>Hyderabad, India</small></div><div><label>INVOICE DETAILS</label><strong>Consultant placement services</strong><small>${c.showServicePeriod?'Service period · Oct 1–31, 2026<br>':''}${c.showPO?'PO reference · PO-APT-2048':''}</small>${c.showConsultant?'<small>Consultant · Priya Sharma</small>':''}</div></div><table class="is-lines"><thead><tr><th>Description</th><th>Qty / Hours</th><th>Rate</th><th class="right">Amount</th></tr></thead><tbody><tr><td><strong>Placement services</strong><small>Approved consulting hours</small></td><td>160</td><td>$85.00</td><td class="right">$13,600.00</td></tr><tr><td><strong>Approved expenses</strong><small>Reimbursable expenses</small></td><td>1</td><td>$240.00</td><td class="right">$240.00</td></tr></tbody></table><div class="is-total"><div><span>Subtotal</span><b>$13,840.00</b>${c.showTax?'<span>Tax (10%)</span><b>$1,384.00</b>':''}<span>Adjustments</span><b>$0.00</b><strong>Total due</strong><strong class="is-grand">${c.showTax?'15,224.00':'13,840.00'}</strong></div></div><div class="is-bottom"><div><strong>Payment terms</strong><small>${tbEsc(c.paymentTerms||'Net 30')}</small>${c.paymentInstructions?'<strong>Payment instructions</strong><small>'+tbEsc(c.paymentInstructions)+'</small>':''}<strong>Notes</strong><small>${tbEsc(c.notes||'')}</small><small>${tbEsc(c.footer||'')}</small></div>${c.showSignature?'<div class="is-sign"><span>Authorized signature</span><b>__________________</b></div>':''}</div><div class="is-doc-foot">Preview sample · Live invoices use a snapshot of this template at generation</div></div>`;
+  const c=tbConfig(t); const accent=tbEsc(c.accent); const cols=tbColHeaders(c);
+  return `<div class="is-doc" style="--is-accent:${accent}"><div class="is-doc-head"><div class="is-company">${tbLogoMarkup(c)}<div><strong>${tbEsc(c.companyName||c.logoText||'Your Company')}</strong><small>${tbEsc(c.companyAddress||'')}<br>${tbEsc(c.companyEmail||'')}<br>${tbEsc(c.companyPhone||'')}</small></div></div><div class="is-invno"><strong>${tbEsc(c.invoiceLabel||'INVOICE')}</strong><small># ${tbEsc(c.invoicePrefix||'INV')}-202610-0082</small><small>Issue date · Oct 29, 2026</small><small>Due date · Nov 28, 2026</small></div></div><div class="is-billgrid"><div><label>BILLED TO</label><strong>Northstar Medical Group</strong><small>Accounts Payable<br>Hyderabad, India</small></div><div><label>INVOICE DETAILS</label><strong>Consultant placement services</strong><small>${c.showServicePeriod?'Service period · Oct 1–31, 2026<br>':''}${c.showPO?'PO reference · PO-APT-2048':''}</small>${c.showConsultant?'<small>Consultant · Priya Sharma</small>':''}</div></div><table class="is-lines"><thead><tr><th title="${tbEsc(cols.desc)}">${tbEsc(cols.desc)}</th><th title="${tbEsc(cols.qty)}">${tbEsc(cols.qty)}</th><th title="${tbEsc(cols.rate)}">${tbEsc(cols.rate)}</th><th class="right" title="${tbEsc(cols.amount)}">${tbEsc(cols.amount)}</th></tr></thead><tbody><tr><td><strong>Placement services</strong><small>Approved consulting hours</small></td><td>160</td><td>$85.00</td><td class="right">$13,600.00</td></tr><tr><td><strong>Approved expenses</strong><small>Reimbursable expenses</small></td><td>1</td><td>$240.00</td><td class="right">$240.00</td></tr></tbody></table><div class="is-total"><div><span>Subtotal</span><b>$13,840.00</b>${c.showTax?'<span>Tax (10%)</span><b>$1,384.00</b>':''}<span>Adjustments</span><b>$0.00</b><strong>Total due</strong><strong class="is-grand">${c.showTax?'15,224.00':'13,840.00'}</strong></div></div><div class="is-bottom"><div><strong>Payment terms</strong><small>${tbEsc(c.paymentTerms||'Net 30')}</small>${c.paymentInstructions?'<strong>Payment instructions</strong><small>'+tbEsc(c.paymentInstructions)+'</small>':''}<strong>Notes</strong><small>${tbEsc(c.notes||'')}</small><small>${tbEsc(c.footer||'')}</small></div>${c.showSignature?'<div class="is-sign"><span>Authorized signature</span><b>__________________</b></div>':''}</div><div class="is-doc-foot">Preview sample · Live invoices use a snapshot of this template at generation</div></div>`;
 }
 function saveTB(){
   try{
@@ -3713,7 +3759,14 @@ function tbDesignerBody(t, locked){
     '</div>'+
     '<div class="is-section-title"><span>02</span><div><strong>Invoice content</strong><small>Choose the business details shown</small></div></div>'+
     '<div class="is-toggle-list">'+toggles+'</div>'+
-    '<div class="is-section-title"><span>03</span><div><strong>Payment &amp; footer</strong><small>Terms and notes displayed at the bottom</small></div></div>'+
+    '<div class="is-section-title"><span>03</span><div><strong>Line item column titles</strong><small>Customize table headers — labels often differ by customer or region</small></div></div>'+
+    '<div class="is-form-grid">'+
+      '<div class="tb-field"><label for="tb-cfg-coldesc">Description column</label><input id="tb-cfg-coldesc" data-tbconfig="colDesc" value="'+tbEsc(c.colDesc||'Description')+'" maxlength="40" placeholder="Description"></div>'+
+      '<div class="tb-field"><label for="tb-cfg-colqty">Qty / Hours column</label><input id="tb-cfg-colqty" data-tbconfig="colQty" value="'+tbEsc(c.colQty||'Qty / Hours')+'" maxlength="24" placeholder="Qty / Hours"></div>'+
+      '<div class="tb-field"><label for="tb-cfg-colrate">Rate column</label><input id="tb-cfg-colrate" data-tbconfig="colRate" value="'+tbEsc(c.colRate||'Rate')+'" maxlength="20" placeholder="Rate"></div>'+
+      '<div class="tb-field"><label for="tb-cfg-colamount">Amount column</label><input id="tb-cfg-colamount" data-tbconfig="colAmount" value="'+tbEsc(c.colAmount||'Amount')+'" maxlength="20" placeholder="Amount"></div>'+
+    '</div>'+
+    '<div class="is-section-title"><span>04</span><div><strong>Payment &amp; footer</strong><small>Terms and notes displayed at the bottom</small></div></div>'+
     '<div class="is-form-grid">'+
       tbField('Payment terms','cfg-terms',c.paymentTerms)+
       tbField('Currency','cfg-currency',c.currency,'select',tbSelectOptions(['USD','INR','GBP','EUR','CAD','AUD'],c.currency))+
@@ -5407,7 +5460,7 @@ ACT.tbAction=(action)=>{
  else if(cmd==='zoom-out')TB.zoom=Math.max(.45,TB.zoom-.08);
  else if(cmd==='preview'){TB.preview=!TB.preview;toast(TB.preview?'Preview mode enabled':'Returned to editor','info');}
  else if(cmd==='refresh-preview'){const box=document.getElementById('is-preview-document');if(box)box.innerHTML=tbPreview(t);toast('Invoice preview refreshed','info');}
- else if(cmd==='save-config'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template customization access is disabled for HR','warning');return;}const c=tbConfig(t);const get=id=>document.getElementById('tb-'+id);const val=(id,old)=>get(id)?.value??old;t.name=String(val('cfg-name',t.name)).trim()||t.name;c.invoiceLabel=val('cfg-label',c.invoiceLabel);c.companyName=val('cfg-company',c.companyName);c.companyAddress=val('cfg-address',c.companyAddress||'');c.logoText=val('cfg-logo',c.logoText);c.companyEmail=val('cfg-email',c.companyEmail);c.companyPhone=val('cfg-phone',c.companyPhone);c.invoicePrefix=val('cfg-prefix',c.invoicePrefix);c.paymentTerms=val('cfg-terms',c.paymentTerms);c.currency=val('cfg-currency',c.currency);c.accent=get('cfg-accent')?.value||c.accent;c.notes=get('cfg-notes')?.value??c.notes;c.footer=get('cfg-footer')?.value??c.footer;c.paymentInstructions=get('cfg-payinst')?.value??c.paymentInstructions;const ek=val('cfg-entity',t.entityKey||'');if(ek && TB.templates.some(x=>x.id!==t.id && x.entityKey===ek && x.status==='Published')){toast('Another published template is already linked to that entity. Archive or unlink it first.','warning');}t.entityKey=ek||null;t.entity=ek?(ENTITIES[ek]?.short+' entity'):(t.entity||'Unassigned');for(const k of ['showConsultant','showPO','showServicePeriod','showTax','showSignature']){const el=document.querySelector(`[data-tbconfig="${k}"]`);if(el)c[k]=el.checked;}saveTB();toast('Template settings saved — live invoices keep prior snapshots','success');}
+ else if(cmd==='save-config'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template customization access is disabled for HR','warning');return;}const c=tbConfig(t);const get=id=>document.getElementById('tb-'+id);const val=(id,old)=>get(id)?.value??old;t.name=String(val('cfg-name',t.name)).trim()||t.name;c.invoiceLabel=val('cfg-label',c.invoiceLabel);c.companyName=val('cfg-company',c.companyName);c.companyAddress=val('cfg-address',c.companyAddress||'');c.logoText=val('cfg-logo',c.logoText);c.companyEmail=val('cfg-email',c.companyEmail);c.companyPhone=val('cfg-phone',c.companyPhone);c.invoicePrefix=val('cfg-prefix',c.invoicePrefix);c.paymentTerms=val('cfg-terms',c.paymentTerms);c.currency=val('cfg-currency',c.currency);c.accent=get('cfg-accent')?.value||c.accent;c.notes=get('cfg-notes')?.value??c.notes;c.footer=get('cfg-footer')?.value??c.footer;c.paymentInstructions=get('cfg-payinst')?.value??c.paymentInstructions;c.colDesc=get('cfg-coldesc')?.value??c.colDesc;c.colQty=get('cfg-colqty')?.value??c.colQty;c.colRate=get('cfg-colrate')?.value??c.colRate;c.colAmount=get('cfg-colamount')?.value??c.colAmount;const ek=val('cfg-entity',t.entityKey||'');if(ek && TB.templates.some(x=>x.id!==t.id && x.entityKey===ek && x.status==='Published')){toast('Another published template is already linked to that entity. Archive or unlink it first.','warning');}t.entityKey=ek||null;t.entity=ek?(ENTITIES[ek]?.short+' entity'):(t.entity||'Unassigned');for(const k of ['showConsultant','showPO','showServicePeriod','showTax','showSignature']){const el=document.querySelector(`[data-tbconfig="${k}"]`);if(el)c[k]=el.checked;}saveTB();toast('Template settings saved — live invoices keep prior snapshots','success');}
  else if(cmd==='save-assignment'){TB.assignment.entity=document.getElementById('tb-as-entity')?.value||TB.assignment.entity;TB.assignment.client=document.getElementById('tb-as-client')?.value||'';TB.assignment.placement=document.getElementById('tb-as-placement')?.value||'';TB.assignment.template=t.name;toast('Assignment saved in this prototype','success');}
  else if(cmd==='publish'){if(TB.role==='HR'&&!TB.perms.customize){toast('Only authorized users can publish templates','warning');return;}const nm=document.getElementById('tb-pub-name')?.value;if(nm)t.name=nm.trim()||t.name;t.version=(t.version||1)+1;t.status='Published';const cfg=JSON.parse(JSON.stringify(tbConfig(t)));TB.history.unshift({templateId:t.id,version:t.version,name:t.name,status:'Published',date:new Date().toLocaleString(),notes:'Published snapshot',elements:JSON.parse(JSON.stringify(t.elements)),config:cfg});saveTB();toast('Template version published. New invoices will use this branding.','success');}
  else if(cmd==='restore'){if(TB.role==='HR'&&!TB.perms.customize){toast('Template customization access is disabled for HR','warning');return;}const h=TB.history.find(x=>x.templateId===t.id&&String(x.version)===arg);if(h){if(h.elements)t.elements=JSON.parse(JSON.stringify(h.elements));t.version++;t.status='Draft';TB.history.unshift({templateId:t.id,version:t.version,name:t.name,status:'Draft',date:new Date().toLocaleString(),notes:'Restored from v'+arg+' as a new version',elements:JSON.parse(JSON.stringify(t.elements))});toast('Restored as a new version; earlier versions preserved','success');}}

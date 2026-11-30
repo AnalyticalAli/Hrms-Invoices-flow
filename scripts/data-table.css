@@ -58,11 +58,59 @@
 }
 .dt-resize:hover,.dt-resize.is-active{background:var(--primary-soft)}
 .tbl th.dt-th{position:relative}
-.tbl th.dt-th .dt-th-inner{display:inline-flex;align-items:center;gap:4px;max-width:100%}
+.tbl th.dt-th .dt-th-inner{display:inline-flex;align-items:center;gap:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .tbl th.dt-sortable{cursor:pointer}
 .tbl th.dt-sortable:hover{color:var(--text)}
 .tbl [data-col][hidden],.tbl th[data-col][hidden],.tbl td[data-col][hidden]{display:none!important}
-.tbl-wrap[data-dt] .tbl{table-layout:fixed}
+.tbl-wrap[data-dt] .tbl{table-layout:fixed;width:100%}
+/* Clip overflowing cell text so it never paints over neighbors */
+.tbl-wrap[data-dt] .tbl td,
+.tbl-wrap[data-dt] .tbl th{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  vertical-align:middle;
+}
+.tbl-wrap[data-dt] .tbl td{
+  white-space:nowrap;
+}
+.tbl-wrap[data-dt] .tbl .cell-trunc,
+.tbl-wrap[data-dt] .tbl td > .medium,
+.tbl-wrap[data-dt] .tbl td > .small,
+.tbl-wrap[data-dt] .tbl td > .strong,
+.tbl-wrap[data-dt] .tbl td > .mono,
+.tbl-wrap[data-dt] .tbl td > .nowrap{
+  display:block;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.tbl-wrap[data-dt] .tbl .cell-2{
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+}
+.tbl-wrap[data-dt] .tbl .cell-2 > span{
+  display:block;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.tbl-wrap[data-dt] .tbl td .badge{
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  vertical-align:middle;
+}
+.tbl-wrap[data-dt] .tbl td .actions,
+.tbl-wrap[data-dt] .tbl td:has(.actions){
+  overflow:visible;
+}
+.tbl-wrap[data-dt] .tbl td.cell-stack,
+.tbl-wrap[data-dt] .tbl td:has(.col.gap4){
+  white-space:normal;
+  overflow:hidden;
+}
 .dt-bulk{
   display:flex;flex-wrap:wrap;align-items:center;gap:8px;
   margin:0 20px 12px;padding:8px 12px;border-radius:10px;
