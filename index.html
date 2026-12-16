@@ -1744,7 +1744,11 @@ function seed(){
     { id:'C3', name:'AMEX', prefix:'AMX', rule:{type:'custom', day:22}, terms:45, termsOther:'', po:'none', poNumber:'',
       address:'', status:'active',
       recipients:[{ email:'billing@amex.example', label:'Client billing (not in the spreadsheet)', primary:true }],
-      contact:{ name:'', email:'', phone:'', phoneOk:false } }
+      contact:{ name:'', email:'', phone:'', phoneOk:false } },
+    { id:'C4', name:'Demo Client', prefix:'DEMO', rule:{type:'custom', day:22}, terms:30, termsOther:'', po:'none', poNumber:'',
+      address:'100 Practice Street', status:'active',
+      recipients:[{ email:'billing@demo.example', label:'Sample inbox for walking the invoice flow', primary:true }],
+      contact:{ name:'Demo AP', email:'ap@demo.example', phone:'', phoneOk:false } }
   ];
   const vendor = (id, name, email, contactEmail) => ({ id, name, email, invoiceEmail:email, phone:'', contact:'', contactEmail:contactEmail||email, terms:30, contactPref:'yes' });
   const vendors = [
@@ -1776,7 +1780,18 @@ function seed(){
     { id:'E11', name:'Venkata Lakshmi B Timididhapati', email:'venkatatimididhapati@gmail.com', vendor:'V4', client:'C3', entity:'AP', pay:55, bill:70, start:'2026-06-22', end:'2026-10-21', months:{} },
     { id:'E12', name:'Zhinan Lu (Kate)', email:'katelu.sde3@gmail.com', vendor:'V8', client:'C3', entity:'AP', pay:53, bill:61, start:'2026-06-22', end:'2027-06-30', months:{ '2026-06-22':'C','2026-07-22':'C','2026-08-22':'C','2026-09-22':'C','2026-10-22':'C' } },
     { id:'E13', name:'Dinesh Kumar Naidu Gadu', email:'dk.codepath2@gmail.com', vendor:'V9', client:'C3', entity:'AP', pay:56, bill:70, start:'2026-06-22', end:'2027-06-30', months:{ '2026-07-22':'C','2026-08-22':'C','2026-09-22':'C','2026-10-22':'C' } },
-    { id:'E14', name:'Ramya Sri Jasthi', email:'ramyajasthi08@gmail.com', vendor:'V10', client:'C3', entity:'AP', pay:53, bill:68, start:'2026-09-08', end:'2026-09-21', months:{ '2026-08-22':'C' } }
+    { id:'E14', name:'Ramya Sri Jasthi', email:'ramyajasthi08@gmail.com', vendor:'V10', client:'C3', entity:'AP', pay:53, bill:68, start:'2026-09-08', end:'2026-09-21', months:{ '2026-08-22':'C' } },
+    /* Practice rows for Demo Client. They stay at each step so a fresh session can walk the whole flow.
+       ready = timesheet in, no invoice. ask = timesheet still missing. The rest are invoices already in that status. */
+    { id:'E15', name:'Demo · Ava Chen', email:'ava.chen@example.com', vendor:'V1', client:'C4', entity:'TS', pay:60, bill:80, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'ready' },
+    { id:'E16', name:'Demo · Noah Patel', email:'noah.patel@example.com', vendor:'V1', client:'C4', entity:'AP', pay:55, bill:75, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'ready' },
+    { id:'E17', name:'Demo · Riley Nguyen', email:'riley.nguyen@example.com', vendor:'V2', client:'C4', entity:'TS', pay:50, bill:70, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'ask' },
+    { id:'E18', name:'Demo · Maya Ortiz', email:'maya.ortiz@example.com', vendor:'V1', client:'C4', entity:'TS', pay:58, bill:78, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'check' },
+    { id:'E19', name:'Demo · Leo Kim', email:'leo.kim@example.com', vendor:'V2', client:'C4', entity:'AP', pay:52, bill:72, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'fix' },
+    { id:'E20', name:'Demo · Priya Shah', email:'priya.shah@example.com', vendor:'V1', client:'C4', entity:'TS', pay:54, bill:74, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'send' },
+    { id:'E21', name:'Demo · Jonah Brooks', email:'jonah.brooks@example.com', vendor:'V2', client:'C4', entity:'AP', pay:57, bill:77, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'open' },
+    { id:'E22', name:'Demo · Elena Rossi', email:'elena.rossi@example.com', vendor:'V1', client:'C4', entity:'TS', pay:56, bill:76, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'partial' },
+    { id:'E23', name:'Demo · Sam Okonkwo', email:'sam.okonkwo@example.com', vendor:'V0', client:'C4', entity:'AP', pay:59, bill:79, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'paid' }
   ];
   const consultants = people.map(p => ({ id:p.id, name:p.name, email:p.email, phone:'', vendor:p.vendor, status:'active', added:p.start }));
   const placements = people.map((p, n) => ({ id:'PL-'+(101+n), consultant:p.id, client:p.client, start:p.start, end:p.end, bill:p.bill, ot:0, pay:p.pay, entity:p.entity, tsFormat:TS_FORMATS[0], title:'Consultant', termsOverride:null }));
@@ -1815,6 +1830,40 @@ function seed(){
       invoices.push(row);
     });
   });
+  const practicePeriod = data.periods.find(p => p.client==='C4' && p.start==='2026-09-22');
+  const practiceTo = 'billing@demo.example';
+  const practiceNote = {
+    check:'Submitted for verification — practice row so Check always has an invoice',
+    fix:'Returned for correction — practice row so a fix can be resubmitted',
+    send:'Verified — practice row so Send always has an invoice',
+    open:'Sent — practice row so a payment and reminders can be recorded',
+    partial:'Sent — practice row with part of the payment already recorded',
+    paid:'Sent — practice row already paid in full'
+  };
+  people.filter(p => p.stage).forEach(person => {
+    const plc = placements.find(p => p.consultant===person.id);
+    const tsKey = plc.id+'|'+practicePeriod.id;
+    if(person.stage==='ready'){
+      data.timesheets[tsKey] = { received:'2026-10-23', via:'Sample timesheet, ready to invoice' };
+      return;
+    }
+    if(person.stage==='ask') return;
+    const sk = 'C4|2026-09-22';
+    seq[sk] = (seq[sk]||0)+1;
+    const status = person.stage==='check' ? 'awaiting' : person.stage==='fix' ? 'correction' : person.stage==='send' ? 'verified' : 'sent';
+    const row = inv({ id:'I'+(invoices.length+1), client:'C4', placement:plc.id, period:practicePeriod.id, seq:seq[sk], hours:null, tsHours:null, rate:person.bill, status, entity:person.entity });
+    row.dates = { ts:'2026-10-23', gen:'2026-10-24' };
+    if(status==='verified' || status==='sent') row.dates.ver = '2026-10-24';
+    if(status==='sent'){
+      row.dates.sent = '2026-10-25';
+      row.emails = [{ date:'2026-10-25', type:'Invoice', to:practiceTo, status:'Sent' }];
+      row.approval = { status: person.stage==='paid' ? 'Approved' : 'Awaiting Approval', submittedDate:'2026-10-25', clientContact:'Demo AP', responseDate: person.stage==='paid' ? '2026-10-25' : '', notes:'', rejectionReason:'' };
+    }
+    row.log = [L('2026-10-24', practiceNote[person.stage])];
+    if(person.stage==='fix') row.correction = { date:'2026-10-25', by:'Ganesh', reason:'Hours need a second look before this practice invoice can be verified.' };
+    person._inv = row.id;
+    invoices.push(row);
+  });
   invoices.forEach(i => {
     const per = data.periods.find(p => p.id===i.period);
     const exp = per.expected;
@@ -1824,6 +1873,15 @@ function seed(){
     i.invDate = per.end;
     i.due = addDays(per.end, plc.termsOverride || clients.find(c => c.id===i.client).terms);
   });
+  const practicePay = (stage, fraction) => {
+    const person = people.find(p => p.stage===stage);
+    const i = invoices.find(x => x.id===person._inv);
+    const amount = fraction>=1 ? invTotal(i) : r2(invTotal(i)*fraction);
+    i.payments.push({ id:fraction>=1?'PAY-DEMO-2':'PAY-DEMO-1', amount, date:'2026-10-25', method:'ACH', ref:fraction>=1?'DEMO-ACH-1002':'DEMO-ACH-1001', note:'', reason:fraction>=1?'':'Client paid part of this practice invoice. The rest is still open.', recorded:'2026-10-25', by:'Ganesh' });
+    i.log.push(L('2026-10-25', fraction>=1 ? 'Payment recorded — paid in full' : 'Partial payment recorded'));
+  };
+  practicePay('partial', 0.5);
+  practicePay('paid', 1);
   const firstOpen = invoices.find(i => i.status==='sent' && i.due<TODAY && !(i.payments||[]).length);
   if(firstOpen){
     const rawDates = [addDays(firstOpen.due,-5), firstOpen.due, addDays(firstOpen.due,3)];
@@ -1834,7 +1892,7 @@ function seed(){
     firstOpen.log.push(L(TODAY, 'Payment reminders set'));
   }
   data.notifications = [
-    { id:'N1', date:TODAY, text:'Sample invoices loaded from Invoice details-2026. Completed rows are sent. Blank rows are still waiting on a timesheet.', tone:'info', unread:true, go:'#/overview' }
+    { id:'N1', date:TODAY, text:'Demo Client is set up so you can walk the whole invoice flow: ask for a timesheet, create invoices, check, send, and record a payment.', tone:'info', unread:true, go:'#/batch' }
   ];
   return data;
 }
@@ -1884,7 +1942,7 @@ function buildPeriods(clients){
 }
 
 /* ---------- 5. State & persistence (in-session only) ---------- */
-const STORE_KEY = 'aptcore-invoice-prototype-v6';
+const STORE_KEY = 'aptcore-invoice-prototype-v7';
 /* Reminder settings defaults (Overview → Reminder settings). Emails are simulated. */
 const REM_DEFAULT = { enabled:true, beforeDays:5, afterDays:3, onDue:true, toPrimary:true, ccContact:true, extraTo:'', extraCc:'', channels:{ email:true, inApp:true }, maxAttempts:3, stopWhenPaid:true };
 let S;
