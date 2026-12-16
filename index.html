@@ -4006,12 +4006,13 @@ const MODAL_SIZE = { audit:'xl', email:'xl', onboard:'lg', notes:'xl', preview:'
 const head = (title, ctx, extra='') => `<div class="modal-head"><div class="grow"><h2 id="md-title">${title}</h2>${ctx?`<div class="ctx">${ctx}</div>`:''}</div>${extra}<button type="button" class="kebab" data-act="closeModal" aria-label="Close dialog">${ic('x',18,2)}</button></div>`;
 const dhead = (title, ctx, extra='') => `<div class="drawer-head"><div class="grow col gap4"><h2 id="dr-title" style="font-size:18px;font-weight:600">${title}</h2>${ctx?`<div class="small muted">${ctx}</div>`:''}${extra}</div><button type="button" class="kebab" data-act="closeDrawer" aria-label="Close panel">${ic('x',18,2)}</button></div>`;
 
-/* 10.1 Invoice detail drawer — amount, status, one next action. The rest is tucked away. */
+/* 10.1 Invoice detail drawer — one clear action, then every detail grouped on the same page. */
 function dInvoice(d){
   const i = iv(d.id); if(!i) return '';
   const p = pl(i.placement), c = cl(i.client), per = pe(i.period), po = payoutInfo(i), ps = payStatus(i), od = overdueDays(i), k = checks(i);
   const person = consOf(p), open = i.status==='sent' && balance(i)>0, lastPay = i.payments.length ? i.payments[i.payments.length-1].date : null;
   const remind = i.status==='sent' && !(i.payments||[]).length && !scheduleOf(i);
+  const sch = scheduleOf(i);
   let act = null;
   if(i.status==='draft') act = { label:'Submit for check', act:'submitVer', icon:'shield' };
   else if(i.status==='awaiting') act = { label: k.blocking ? 'Fix issues' : 'Check invoice', act:'openAudit', icon:'shield' };
@@ -4028,8 +4029,10 @@ function dInvoice(d){
     ['Sent', i.dates.sent, i.dates.sent?'done':''],
     [ps==='Paid'?'Paid':ps==='Partially Paid'?'Part paid':'Still open', ps==='Paid'?lastPay:null, ps==='Paid'?'done':od?'late':'']
   ];
-  const a = apprInfo(i), L = lateInfo(i);
-  const snap = invTemplateSnap(i);
+  const a = apprInfo(i), L = lateInfo(i), snap = invTemplateSnap(i), extras = invExtraLines(i);
+  const group = (title, aside, body) => `<section class="box"><div class="row wrap" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px"><h3 class="section-t" style="margin:0">${title}</h3><div class="row wrap" style="gap:6px">${aside||''}</div></div>${body}</section>`;
+  const remindNote = sch && sch.reason==='payment' ? 'Stopped when a payment was recorded.' : sch && sch.reason==='manual' ? 'Stopped by you.' : (i.payments||[]).length && !sch ? 'Off, because a payment was recorded.' : '';
+  const remindDates = sch && sch.dates.length ? `<ul class="col" style="list-style:none;margin:10px 0 0;padding:0;gap:6px">${sch.dates.map(dt=>{ const sent=(sch.sent||[]).find(s=>s.date===dt); return `<li class="small">${fmtD(dt)} · ${sent?`Sent to ${esc(sent.to)}`:'Scheduled'}</li>`; }).join('')}</ul>` : '';
   return `${dhead(esc(invNo(i)), `${esc(c.name)} · ${esc(person.name)} · ${esc(per.label)}`)}
   <div class="drawer-body" id="drawer-body" data-keep-scroll>
     <section class="k-tr" aria-label="Invoice summary">
@@ -4039,32 +4042,47 @@ function dInvoice(d){
       ${act?`<div class="row wrap" style="margin-top:14px">${btn(act.label,{act:act.act,a:i.id,cls:'btn-sm btn-primary',icon:act.icon})}${remind?btn('Set reminders',{act:'openSchedule',a:i.id,cls:'btn-sm',icon:'clock'}):''}</div>`:''}
       <ol class="k-tr-steps" aria-label="Progress">${steps.map(([t,dt,st],idx)=>`<li class="k-tr-step ${st||'pend'}"><div class="l"><span class="k-tr-node"><span class="ring"></span>${node(st)}</span>${idx<steps.length-1?'<span class="rail" aria-hidden="true"><i></i></span>':''}</div><div class="k-tr-txt"><p class="k-tr-t">${esc(t)}${dt?` <span class="xs muted" style="font-weight:400">· ${fmtD(dt)}</span>`:''}</p></div></li>`).join('')}</ol>
     </section>
-    ${i.payments.length?`<div class="col gap4">${i.payments.map(x=>`<p class="small" style="margin:0">${fmtD(x.date)} · ${money(x.amount)} · ${esc(x.method)}${x.reason?` · ${esc(x.reason)}`:''}</p>`).join('')}</div>`:''}
-    ${i.status==='sent'&&!remind?`<div class="row wrap" style="justify-content:space-between;align-items:center"><span class="small">Reminders · ${esc((i.payments||[]).length&&!scheduleOf(i)?'Off':scheduleLabel(i))}</span>${scheduleOf(i)?btn('Edit',{act:'openSchedule',a:i.id,cls:'btn-xs'}):''}</div>`:''}
-    ${po?`<details class="box"><summary class="section-t" style="cursor:pointer">Vendor payout · ${esc(po.vps)}</summary>
-      <p class="small" style="margin:10px 0">${esc(po.vendor.name)} · ${po.expected!=null?money(po.expected):'Pay rate missing'}${po.rec?` · ${money(po.paid)} paid`:''}${po.partial?` · ${money(po.remaining)} left`:''}</p>
-      ${po.payMissing&&!po.rec?`<p class="small" style="margin:0 0 8px">${esc(PAY_ERR)}</p>`:''}
-      <div class="row wrap">${po.partial?btn('Record remaining',{act:'openPayout',a:i.id,cls:'btn-xs'}):!po.rec?btn('Record payout',{act:'openPayout',a:i.id,cls:'btn-xs'}):!po.confirm?undoBtn({ key:'conf-'+i.id, label:'Send confirmation', doneLabel:'Confirmation sent', icon:'mail', undoneMsg:'no confirmation was sent', run:()=>ACT.sendConfirm(i.id) }):`<span class="xs muted">Confirmation sent ${fmtD(po.confirm)}</span>`}</div>
-    </details>`:''}
-    ${a?`<details class="box"><summary class="section-t" style="cursor:pointer">Client response · ${esc(a.status)}</summary>
-      <p class="small" style="margin:10px 0">${a.responseDate?`Reply ${fmtD(a.responseDate)}`:`Sent ${fmtD(a.submittedDate)}`}${a.clientContact?` · ${esc(a.clientContact)}`:''}</p>
-      ${a.status==='Rejected'&&a.rejectionReason?`<p class="small" style="margin:0 0 8px">${esc(a.rejectionReason)}</p>`:''}
-      ${btn(a.status==='Awaiting Approval'?'Record response':'Update response',{act:'openApproval',a:i.id,cls:'btn-xs'})}
-    </details>`:''}
-    ${L&&L.delayedDays?`<details class="box"><summary class="section-t" style="cursor:pointer">Timesheet was ${plural(L.delayedDays,'day')} late</summary>
-      <p class="small" style="margin:10px 0">Expected ${fmtD(L.expected)} · received ${fmtD(L.actual)}</p>
-      ${field('Reason', ta('lt-r','ui.drawer.lateReason',d.lateReason!=null?d.lateReason:L.reason,{rows:2,ph:'Why it arrived late'}), { for:'lt-r' })}
-      <div>${btn('Save reason',{act:'saveLateReason',a:i.id,cls:'btn-xs'})}</div>
-    </details>`:''}
-    <details class="box"><summary class="section-t" style="cursor:pointer">Invoice details</summary>
-      ${kv([['Hours',`${hrs(i.hours)} × ${money(i.rate)}`],['PO',i.po?esc(i.po):(c.po==='required'?'<span class="diff">Missing</span>':'—')],['Placement',`<a data-act="openPlacement" data-a="${p.id}">${esc(p.id)}</a>`],['Template',esc(snap.templateName||ENTITIES[i.entity].short)],['Terms',esc(invTerms(i).text)]])}
-    </details>
-    ${(i.emails||[]).length?`<details class="box"><summary class="section-t" style="cursor:pointer">${plural(i.emails.length,'email')}</summary>
-      <ul class="col" style="list-style:none;margin:10px 0 0;padding:0;gap:6px">${i.emails.slice().reverse().map(e=>`<li class="small">${esc(e.type)} → ${esc(e.to)}<div class="xs muted">${fmtD(e.date)} · ${esc(e.status)}</div></li>`).join('')}</ul>
-    </details>`:''}
-    <details class="box"><summary class="section-t" style="cursor:pointer">History (${i.log.length})</summary>
-      <ul style="margin:10px 0 0;padding-left:18px" class="small">${i.log.slice().reverse().map(l=>`<li style="margin-bottom:6px">${esc(l.text)} <span class="muted xs">· ${fmtD(l.at)}</span></li>`).join('')||'<li class="muted">No entries</li>'}</ul>
-    </details>
+    ${group('Invoice', entBadge(i.entity), kv([
+      ['Timesheet', `${hrs(i.hours)} × ${money(i.rate)} = ${money(invTimesheetSubtotal(i))}`],
+      ...(extras.length?[['Extra services', extras.map(l=>`${esc(l.description||'Service')}: ${(+l.qty||0)} × ${money(l.rate)} = ${money(invLineAmt(l))}`).join('<br>')]]:[]),
+      ['Invoice date', fmtD(i.invDate)],
+      ['Due', fmtD(i.due)],
+      ['Terms', esc(invTerms(i).text)],
+      ['PO', i.po?esc(i.po):(c.po==='required'?'<span class="diff">Missing</span>':'—')],
+      ['Placement', `<a data-act="openPlacement" data-a="${p.id}">${esc(p.id)}</a>`],
+      ['Template', esc((snap.templateName||ENTITIES[i.entity].template)+(snap.version?(' · v'+snap.version):''))]
+    ]))}
+    ${group('Client payment', ps?badge(ps, PS_TONE[ps]):badge('Not sent','neutral'), i.payments.length
+      ? `<div class="col" style="gap:10px">${i.payments.map(x=>`<div class="col" style="gap:2px"><span class="medium small">${money(x.amount)} · ${esc(x.method)}</span><span class="xs muted">${fmtD(x.date)}${x.ref?` · ${esc(x.ref)}`:''}</span>${x.reason||x.note?`<span class="small">${esc(x.reason||x.note)}</span>`:''}</div>`).join('')}</div>`
+      : `<p class="small muted" style="margin:0">${i.status==='sent'?'No payment recorded yet.':'Payments show here after the invoice is sent.'}</p>`)}
+    ${group('Payment reminders', i.status==='sent'?btn(sch?'Edit':'Set reminders',{act:'openSchedule',a:i.id,cls:'btn-xs',icon:'clock'}):'', i.status!=='sent'
+      ? `<p class="small muted" style="margin:0">Available after the invoice is sent.</p>`
+      : `<p class="small" style="margin:0">${esc((i.payments||[]).length&&!sch?'Off':scheduleLabel(i))}</p>${remindNote?`<p class="xs muted" style="margin:4px 0 0">${esc(remindNote)}</p>`:''}${remindDates}`)}
+    ${po?group('Vendor payout', badge(po.vps, PO_TONE[po.vps])+(po.status!=='Paid'?badge(po.status, PO_TONE[po.status]):''), `${po.payMissing&&!po.rec?`<p class="small" style="margin:0 0 10px">${esc(PAY_ERR)}</p>`:''}${kv([
+      ['Vendor', esc(po.vendor.name)],
+      ['Payable', po.expected!=null?`${money(po.expected)} <span class="muted small">(${hrs(i.hours)} × ${money(p.pay)})</span>`:'<span class="diff">Pay rate missing</span>'],
+      ['Paid', po.rec?`${money(po.paid)}${po.partial?` · ${money(po.remaining)} left`:''}`:'—'],
+      ['Due', fmtD(po.due)],
+      ['Last payout', po.rec?`${fmtD(po.rec.paid)}${po.rec.ref?` · ${esc(po.rec.ref)}`:''}`:'—']
+    ])}<div class="row wrap" style="margin-top:12px">${po.partial?btn('Record remaining',{act:'openPayout',a:i.id,cls:'btn-xs',icon:'out'}):!po.rec?btn('Record payout',{act:'openPayout',a:i.id,cls:'btn-xs',icon:'out'}):!po.confirm?undoBtn({ key:'conf-'+i.id, label:'Send confirmation', doneLabel:'Confirmation sent', icon:'mail', undoneMsg:'no confirmation was sent', run:()=>ACT.sendConfirm(i.id) }):`<span class="xs muted">Confirmation sent ${fmtD(po.confirm)}</span>`}</div>`):''}
+    ${a?group('Client response', badge(a.status, APPR_TONE[a.status]), `${kv([
+      ['Submitted', fmtD(a.submittedDate)],
+      ['Contact', esc(a.clientContact||'—')],
+      ['Reply', a.responseDate?fmtD(a.responseDate):'—'],
+      ['Notes', esc(a.notes||'—')],
+      ...(a.status==='Rejected'?[['Reason', esc(a.rejectionReason||'—')]]:[])
+    ])}<div style="margin-top:12px">${btn(a.status==='Awaiting Approval'?'Record response':'Update response',{act:'openApproval',a:i.id,cls:'btn-xs',icon:'edit'})}</div>`):''}
+    ${L&&L.delayedDays?group('Late timesheet', badge(plural(L.delayedDays,'day')+' late','warning'), `${kv([
+      ['Expected', fmtD(L.expected)],
+      ['Received', fmtD(L.actual)],
+      ...(L.vendorTerms!=null?[['Payout was', fmtD(L.originalPayoutDate)],['Payout now', fmtD(L.revisedPayoutDate)]]:[['Vendor payout','Direct consultant']])
+    ])}${field('Reason', ta('lt-r','ui.drawer.lateReason',d.lateReason!=null?d.lateReason:L.reason,{rows:2,ph:'Why it arrived late'}), { for:'lt-r' })}<div>${btn('Save reason',{act:'saveLateReason',a:i.id,cls:'btn-xs',icon:'check'})}</div>`):''}
+    ${group('Emails', badge(String((i.emails||[]).length),'neutral','nodot'), (i.emails||[]).length
+      ? `<ul class="col" style="list-style:none;margin:0;padding:0;gap:8px">${i.emails.slice().reverse().map(e=>`<li class="small">${esc(e.type)} → ${esc(e.to)}<div class="xs muted">${fmtD(e.date)} · ${esc(e.status)}</div></li>`).join('')}</ul>`
+      : `<p class="small muted" style="margin:0">No emails yet.</p>`)}
+    ${group('History', badge(String(i.log.length),'neutral','nodot'), i.log.length
+      ? `<ul class="col" style="list-style:none;margin:0;padding:0;gap:8px">${i.log.slice().reverse().map(l=>`<li class="small">${esc(l.text)}<div class="xs muted">${esc(l.who)} · ${fmtD(l.at)}</div></li>`).join('')}</ul>`
+      : `<p class="small muted" style="margin:0">No entries yet.</p>`)}
   </div>
   <div class="drawer-foot">${btn('Preview',{act:'openPreview',a:i.id,icon:'file',cls:'btn-sm'})}<span class="grow"></span>${rowMenu('dm-'+i.id, invMenu(i).filter(it=>it==='-'||it.head||it.act!=='openInv'))}</div>`;
 }
