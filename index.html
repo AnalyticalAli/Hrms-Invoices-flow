@@ -1733,174 +1733,109 @@ const CYCLE_LABEL = { weekly:'Weekly', biweekly:'Biweekly', monthly:'Monthly', y
 
 function seed(){
   const clients = [
-    { id:'C1', name:'Northwind Systems Inc', prefix:'NWS', rule:{type:'monthly'}, terms:60, termsOther:'', po:'required', poNumber:'PO-NW-44817',
-      address:'2100 Ross Ave, Suite 900, Dallas, TX 75201', status:'active',
-      recipients:[{ email:'ap.invoices@northwind.example', label:'Accounts Payable (invoices)', primary:true }],
-      contact:{ name:'Laura Chen', email:'laura.chen@northwind.example', phone:'+1 469 555 0142', phoneOk:true } },
-    { id:'C2', name:'Halcyon Financial Corp', prefix:'HFC', rule:{type:'custom', day:22}, terms:45, termsOther:'', po:'none', poNumber:'',
-      address:'88 Harbor Point Blvd, Jersey City, NJ 07302', status:'active',
-      recipients:[{ email:'billing@halcyonfin.example', label:'Vendor billing desk', primary:true }],
-      contact:{ name:'Marco Diaz', email:'m.diaz@halcyonfin.example', phone:'', phoneOk:false } },
-    { id:'C3', name:'Meridian Retail Group', prefix:'MRG', rule:{type:'biweekly', anchor:'2026-09-28'}, terms:45, termsOther:'', po:'optional', poNumber:'',
-      address:'410 Lake Shore Dr, Chicago, IL 60611', status:'active',
-      recipients:[{ email:'payables@meridianretail.example', label:'Payables team', primary:true },{ email:'finance.ops@meridianretail.example', label:'Finance operations', role:'cc' }],
-      contact:{ name:'Aisha Bello', email:'aisha.bello@meridianretail.example', phone:'+1 312 555 0177', phoneOk:true } }
+    { id:'C1', name:'BOA', prefix:'BOA', rule:{type:'custom', day:22}, terms:45, termsOther:'', po:'none', poNumber:'',
+      address:'', status:'active',
+      recipients:[{ email:'billing@boa.example', label:'Client billing (not in the spreadsheet)', primary:true }],
+      contact:{ name:'', email:'', phone:'', phoneOk:false } },
+    { id:'C2', name:'Delux', prefix:'DLX', rule:{type:'custom', day:22}, terms:45, termsOther:'', po:'none', poNumber:'',
+      address:'', status:'active',
+      recipients:[{ email:'billing@delux.example', label:'Client billing (not in the spreadsheet)', primary:true }],
+      contact:{ name:'', email:'', phone:'', phoneOk:false } },
+    { id:'C3', name:'AMEX', prefix:'AMX', rule:{type:'custom', day:22}, terms:45, termsOther:'', po:'none', poNumber:'',
+      address:'', status:'active',
+      recipients:[{ email:'billing@amex.example', label:'Client billing (not in the spreadsheet)', primary:true }],
+      contact:{ name:'', email:'', phone:'', phoneOk:false } }
   ];
+  const vendor = (id, name, email, contactEmail) => ({ id, name, email, invoiceEmail:email, phone:'', contact:'', contactEmail:contactEmail||email, terms:30, contactPref:'yes' });
   const vendors = [
     { id:'V0', name:'Direct (no sub-vendor)', direct:true },
-          { id:'V1', name:'Keystone Tech Partners LLC', email:'accounts@keystonetech.example', invoiceEmail:'invoices@keystonetech.example', phone:'+1 732 555 0190', contact:'Ravi Shankar', contactEmail:'ravi.s@keystonetech.example', terms:30, contactPref:'yes' },
-    { id:'V2', name:'Orbit Staffing Inc', email:'hello@orbitstaffing.example', invoiceEmail:'ap@orbitstaffing.example', phone:'+1 646 555 0123', contact:'Jenna Morales', contactEmail:'jenna.m@orbitstaffing.example', terms:15, contactPref:'yes' }
+    vendor('V1','Horizon','vijaya@horizonsoftech.net'),
+    vendor('V2','Xpand IT','accounts@expndit.com'),
+    vendor('V3','OtB Tech','invoice@talentsyncsol.com'),
+    vendor('V4','EPIC','accounts@epicitsol.com'),
+    vendor('V5','Bened Software','hr@benedsoft.com'),
+    vendor('V6','Canus Tech','accounts@canustech.com'),
+    vendor('V7','Miacle Soft','veera@talentsrus.org'),
+    vendor('V8','Pilot Technologies','max@pilottechnologies.net','joy@pilottechnologies.net'),
+    vendor('V9','ABDEV Solutions Inc','Contracts@abdevsol.com'),
+    vendor('V10','Cloud IT Tech','shiva@cloudittec.com')
   ];
-  const consultants = [
-    { id:'E1', name:'Arjun Mehta', email:'arjun.mehta@mail.example', phone:'+1 214 555 0111', vendor:'V1', status:'active', added:'2026-02-20' },
-    { id:'E2', name:'Priya Raman', email:'priya.raman@mail.example', phone:'+1 469 555 0132', vendor:'V0', status:'active', added:'2026-04-28' },
-    { id:'E3', name:'Marcus Bell', email:'marcus.bell@mail.example', phone:'+1 201 555 0164', vendor:'V2', status:'active', added:'2026-01-12' },
-    { id:'E4', name:'Elena Novak', email:'elena.novak@mail.example', phone:'', vendor:'V0', status:'active', added:'2026-03-03' },
-    { id:'E5', name:'Rahul Varma', email:'rahul.varma@mail.example', phone:'+1 312 555 0105', vendor:'V1', status:'active', added:'2026-09-14' },
-    { id:'E6', name:'Sofia Alvarez', email:'sofia.alvarez@mail.example', phone:'+1 312 555 0188', vendor:'V0', status:'active', added:'2026-10-05' },
-    { id:'E7', name:'Nadia Hassan', email:'nadia.hassan@mail.example', phone:'+1 972 555 0149', vendor:'V2', status:'active', added:'2026-06-22' },
-    { id:'E8', name:'Thomas Reid', email:'thomas.reid@mail.example', phone:'', vendor:'V1', status:'inactive', added:'2025-11-03' }
+  /* months: C = Completed (sent invoice), H = Hold (draft), omitted = no invoice.
+     A trailing :rate overrides the roster bill rate for that period. Source: Invoice details-2026.xlsx. */
+  const people = [
+    { id:'E1', name:'Hithesh Chinthagumpala', email:'hitheshc9@gmail.com', vendor:'V1', client:'C1', entity:'TS', pay:53, bill:65, start:'2026-06-22', end:'2027-06-30', months:{ '2026-06-22':'C','2026-07-22':'C','2026-08-22':'C','2026-09-22':'C','2026-10-22':'C' } },
+    { id:'E2', name:'Siddhartha Kodimela', email:'siddharthak583@gmail.com', vendor:'V2', client:'C2', entity:'TS', pay:50, bill:73, start:'2026-06-22', end:'2027-06-30', months:{ '2026-06-22':'C','2026-07-22':'C','2026-08-22':'C','2026-09-22':'C','2026-10-22':'C' } },
+    { id:'E3', name:'Madhusudhan Tileti', email:'tmadhu2048@gmail.com', vendor:'V3', client:'C2', entity:'TS', pay:58, bill:70, start:'2026-06-22', end:'2026-09-21', months:{ '2026-06-22':'C:68','2026-07-22':'C','2026-08-22':'C' } },
+    { id:'E4', name:'Rahul Kandra', email:'rahul4hst@gmail.com', vendor:'V1', client:'C3', entity:'TS', pay:50, bill:61, start:'2026-06-22', end:'2027-06-30', months:{ '2026-06-22':'C','2026-07-22':'C','2026-08-22':'C','2026-09-22':'C','2026-10-22':'C','2026-11-22':'C' } },
+    { id:'E5', name:'Sasi Ratna Priya', email:'parimipriya6@gmail.com', vendor:'V4', client:'C3', entity:'TS', pay:51, bill:64, start:'2026-06-22', end:'2027-06-30', months:{ '2026-06-22':'C','2026-07-22':'C','2026-08-22':'C','2026-09-22':'C','2026-10-22':'C' } },
+    { id:'E6', name:'Venkat Sai Vivk Kakumanu', email:'Venkat.kv2505@gmail.com', vendor:'V5', client:'C3', entity:'TS', pay:55, bill:70, start:'2026-07-06', end:'2027-06-30', months:{ '2026-06-22':'C','2026-07-22':'C','2026-08-22':'C','2026-09-22':'C' } },
+    { id:'E7', name:'Sadhwin Sai Sree Vardhan Arram', email:'sadhwin1754@gmail.com', vendor:'V6', client:'C3', entity:'TS', pay:55, bill:64, start:'2026-09-14', end:'2027-06-30', months:{ '2026-08-22':'C','2026-09-22':'C' } },
+    { id:'E8', name:'Sai Sravya Sundaraneeedi', email:'saisundaraneedi@gmail.com', vendor:'V4', client:'C3', entity:'AP', pay:55, bill:65, start:'2026-06-22', end:'2026-09-21', months:{} },
+    { id:'E9', name:'Bindu Madhav Burugu', email:'bindumadhav91@gmail.com', vendor:'V7', client:'C3', entity:'AP', pay:58, bill:68, start:'2026-06-22', end:'2027-06-30', months:{ '2026-07-22':'C','2026-08-22':'C','2026-09-22':'C','2026-10-22':'C' } },
+    { id:'E10', name:'Haotong Jin(Alan)', email:'alanwangzy888@gmail.com', vendor:'V8', client:'C3', entity:'AP', pay:55, bill:65, start:'2026-06-22', end:'2027-06-30', months:{ '2026-06-22':'C','2026-07-22':'C','2026-09-22':'C','2026-10-22':'H','2026-11-22':'H' } },
+    { id:'E11', name:'Venkata Lakshmi B Timididhapati', email:'venkatatimididhapati@gmail.com', vendor:'V4', client:'C3', entity:'AP', pay:55, bill:70, start:'2026-06-22', end:'2026-10-21', months:{} },
+    { id:'E12', name:'Zhinan Lu (Kate)', email:'katelu.sde3@gmail.com', vendor:'V8', client:'C3', entity:'AP', pay:53, bill:61, start:'2026-06-22', end:'2027-06-30', months:{ '2026-06-22':'C','2026-07-22':'C','2026-08-22':'C','2026-09-22':'C','2026-10-22':'C' } },
+    { id:'E13', name:'Dinesh Kumar Naidu Gadu', email:'dk.codepath2@gmail.com', vendor:'V9', client:'C3', entity:'AP', pay:56, bill:70, start:'2026-06-22', end:'2027-06-30', months:{ '2026-07-22':'C','2026-08-22':'C','2026-09-22':'C','2026-10-22':'C' } },
+    { id:'E14', name:'Ramya Sri Jasthi', email:'ramyajasthi08@gmail.com', vendor:'V10', client:'C3', entity:'AP', pay:53, bill:68, start:'2026-09-08', end:'2026-09-21', months:{ '2026-08-22':'C' } }
   ];
-  const placements = [
-    { id:'PL-101', consultant:'E1', client:'C1', start:'2026-03-02', end:'2027-03-01', bill:70, ot:85, pay:56, entity:'TS', tsFormat:TS_FORMATS[0], title:'Senior Data Engineer' },
-    { id:'PL-102', consultant:'E2', client:'C1', start:'2026-05-04', end:'2026-12-31', bill:65, ot:0, pay:48, entity:'AP', tsFormat:TS_FORMATS[1], title:'QA Automation Lead' },
-    { id:'PL-107', consultant:'E7', client:'C1', start:'2026-07-06', end:'2027-01-08', bill:75, ot:90, pay:60, entity:'TS', tsFormat:TS_FORMATS[0], title:'Cloud Architect' },
-    { id:'PL-103', consultant:'E3', client:'C2', start:'2026-01-19', end:'2027-01-18', bill:72, ot:0, pay:58, entity:'TS', tsFormat:TS_FORMATS[2], title:'Java Developer' },
-    { id:'PL-104', consultant:'E4', client:'C2', start:'2026-03-09', end:'2026-12-18', bill:68, ot:0, pay:52, entity:'AP', tsFormat:TS_FORMATS[2], title:'Business Analyst' },
-    { id:'PL-098', consultant:'E8', client:'C2', start:'2025-11-10', end:'2026-08-21', bill:66, ot:0, pay:52, entity:'TS', tsFormat:TS_FORMATS[2], title:'Mainframe Analyst' },
-    { id:'PL-105', consultant:'E5', client:'C3', start:'2026-09-28', end:'2027-03-26', bill:60, ot:72, pay:47, entity:'TS', tsFormat:TS_FORMATS[3], title:'Salesforce Developer' },
-    { id:'PL-106', consultant:'E6', client:'C3', start:'2026-10-12', end:'2027-04-09', bill:null, ot:0, pay:null, entity:'AP', tsFormat:'', title:'UX Researcher', termsOverride:30 }
-  ];
-  placements.forEach(p => { if(p.termsOverride===undefined) p.termsOverride = null; });
-  const timesheets = {
-    'PL-103|C2:2026-09-22':{ received:'2026-10-22', via:'Email from Orbit Staffing (2 screenshots)' },
-    'PL-105|C3:2026-10-12':{ received:'2026-10-26', via:'Email from Keystone Tech Partners (1 PDF scan)' }
-  };
-  const pay = (id,amount,date,method,ref,note,reason) => ({ id, amount, date, method, ref, note:note||'', reason:reason||'', recorded:date, by:'Ganesh' });
+  const consultants = people.map(p => ({ id:p.id, name:p.name, email:p.email, phone:'', vendor:p.vendor, status:'active', added:p.start }));
+  const placements = people.map((p, n) => ({ id:'PL-'+(101+n), consultant:p.id, client:p.client, start:p.start, end:p.end, bill:p.bill, ot:0, pay:p.pay, entity:p.entity, tsFormat:TS_FORMATS[0], title:'Consultant', termsOverride:null }));
+  const timesheets = {};
   const L = (at,text,who='Ganesh') => ({ at, who, text });
-  const inv = (o) => Object.assign({ tax:0, adj:0, adjNote:'', po:'', payments:[], payout:null, emails:[], log:[], edits:0, editNote:'', correction:null, override:null, approval:null, lateTsReason:'', extraLines:[] }, o);
-  const invoices = [
-    inv({ id:'I1', client:'C1', placement:'PL-101', period:'C1:2026-08-01', seq:1, hours:168, tsHours:168, rate:70, po:'PO-NW-44817', status:'sent', entity:'TS',
-      dates:{ ts:'2026-09-01', gen:'2026-09-02', ver:'2026-09-02', sent:'2026-09-03' },
-      emails:[{ date:'2026-09-03', type:'Invoice', to:'ap.invoices@northwind.example', status:'Sent' },{ date:'2026-10-25', type:'Payment reminder (manual)', to:'ap.invoices@northwind.example', status:'Sent' }],
-      payout:{ paid:'2026-10-01', amount:9408, method:'ACH transfer', ref:'OUT-ACH-30112', confirm:'2026-10-01' },
-      log:[L('2026-09-02','Generated from batch B-0902 (OCR timesheet, 2 files)'),L('2026-09-02','Verified — all checks passed'),L('2026-09-03','Sent to ap.invoices@northwind.example')] }),
-    inv({ id:'I2', client:'C1', placement:'PL-102', period:'C1:2026-08-01', seq:2, hours:160, tsHours:160, rate:65, po:'PO-NW-44817', status:'sent', entity:'AP',
-      dates:{ ts:'2026-09-01', gen:'2026-09-02', ver:'2026-09-02', sent:'2026-09-03' },
-      emails:[{ date:'2026-09-03', type:'Invoice', to:'ap.invoices@northwind.example', status:'Sent' }],
-      payments:[ pay('PM1',10400,'2026-10-20','ACH transfer','ACH-55120931','Paid in full') ],
-      log:[L('2026-09-02','Verified with remark: 1 day approved leave (21 Aug)'),L('2026-09-03','Sent'),L('2026-10-20','Payment recorded — Paid in full')] }),
-    inv({ id:'I3', client:'C1', placement:'PL-107', period:'C1:2026-08-01', seq:3, hours:168, tsHours:168, rate:75, po:'PO-NW-44817', status:'sent', entity:'TS',
-      dates:{ ts:'2026-09-02', gen:'2026-09-02', ver:'2026-09-03', sent:'2026-09-03' },
-      emails:[{ date:'2026-09-03', type:'Invoice', to:'ap.invoices@northwind.example', status:'Sent' }],
-      payments:[ pay('PM2',8400,'2026-10-22','Wire transfer','WIRE-88213','', 'Client approved 112 of 168 hours; remaining 56 hours under client manager review') ],
-      payout:{ paid:'2026-09-18', amount:10080, method:'ACH transfer', ref:'OUT-ACH-29871', confirm:'' },
-      log:[L('2026-09-03','Verified — all checks passed'),L('2026-09-03','Sent'),L('2026-10-22','Partial payment recorded ($8,400.00) — admin notified')] }),
-    inv({ id:'I4', client:'C1', placement:'PL-101', period:'C1:2026-09-01', seq:1, hours:176, tsHours:176, rate:70, po:'PO-NW-44817', status:'verified', entity:'TS',
-      dates:{ ts:'2026-10-02', gen:'2026-10-05', ver:'2026-10-08' },
-      log:[L('2026-10-05','Generated from batch B-1005'),L('2026-10-08','Verified — all checks passed')] }),
-    inv({ id:'I5', client:'C1', placement:'PL-102', period:'C1:2026-09-01', seq:2, hours:172, tsHours:172, rate:65, po:'PO-NW-44817', status:'awaiting', entity:'AP',
-      extraLines:[{ id:'L-demo1', description:'Travel reimbursement (client-approved)', qty:1, rate:250 }],
-      dates:{ ts:'2026-10-05', gen:'2026-10-06' }, log:[L('2026-10-06','Generated from batch B-1006 and submitted for verification'),L('2026-10-06','Extra service line added: Travel reimbursement (client-approved)')] }),
-    inv({ id:'I6', client:'C1', placement:'PL-107', period:'C1:2026-09-01', seq:3, hours:176, tsHours:176, rate:75, po:'', status:'awaiting', entity:'TS',
-      dates:{ ts:'2026-10-06', gen:'2026-10-07' }, log:[L('2026-10-07','Generated from batch B-1007 and submitted for verification')] }),
-    inv({ id:'I7', client:'C2', placement:'PL-103', period:'C2:2026-07-22', seq:1, hours:null, tsHours:null, rate:72, status:'sent', entity:'TS',
-      dates:{ ts:'2026-08-24', gen:'2026-08-24', ver:'2026-08-25', sent:'2026-08-25' },
-      emails:[{ date:'2026-08-25', type:'Invoice', to:'billing@halcyonfin.example', status:'Sent' },{ date:'2026-09-30', type:'Payment reminder (manual)', to:'billing@halcyonfin.example', status:'Sent' },{ date:'2026-10-05', type:'Payment reminder (manual)', to:'billing@halcyonfin.example', status:'Sent' }],
-      payout:{ paid:'2026-09-09', amount:null, method:'ACH transfer', ref:'OUT-ACH-29340', confirm:'2026-09-09' },
-      log:[L('2026-08-25','Verified — all checks passed'),L('2026-08-25','Sent')] }),
-    inv({ id:'I8', client:'C2', placement:'PL-104', period:'C2:2026-07-22', seq:2, hours:null, tsHours:null, rate:68, status:'sent', entity:'AP',
-      dates:{ ts:'2026-08-24', gen:'2026-08-24', ver:'2026-08-25', sent:'2026-08-25' },
-      emails:[{ date:'2026-08-25', type:'Invoice', to:'billing@halcyonfin.example', status:'Sent' }],
-      payments:[ pay('PM3','FULL','2026-09-30','Wire transfer','HFC-WIRE-1127','') ], log:[L('2026-09-30','Payment recorded — Paid in full')] }),
-    inv({ id:'I9', client:'C2', placement:'PL-098', period:'C2:2026-07-22', seq:3, hours:null, tsHours:null, rate:66, status:'sent', entity:'TS',
-      dates:{ ts:'2026-08-24', gen:'2026-08-24', ver:'2026-08-25', sent:'2026-08-25' },
-      emails:[{ date:'2026-08-25', type:'Invoice', to:'billing@halcyonfin.example', status:'Sent' }],
-      payments:[ pay('PM4','FULL','2026-09-28','Check','CHK-004471','') ],
-      payout:{ paid:'2026-09-23', amount:null, method:'ACH transfer', ref:'OUT-ACH-29502', confirm:'2026-09-23' }, log:[] }),
-    inv({ id:'I10', client:'C2', placement:'PL-103', period:'C2:2026-08-22', seq:1, hours:null, tsHours:null, rate:72, status:'sent', entity:'TS',
-      dates:{ ts:'2026-09-22', gen:'2026-09-23', ver:'2026-09-23', sent:'2026-09-24' },
-      emails:[{ date:'2026-09-24', type:'Invoice', to:'billing@halcyonfin.example', status:'Sent' }],
-      payout:{ paid:'2026-10-08', amount:null, method:'ACH transfer', ref:'OUT-ACH-30477', confirm:'2026-10-08' }, log:[] }),
-    inv({ id:'I11', client:'C2', placement:'PL-104', period:'C2:2026-08-22', seq:2, hours:'EXP', tsHours:'EXP-8', rate:68, status:'correction', entity:'AP',
-      dates:{ ts:'2026-09-23', gen:'2026-09-24' },
-      correction:{ date:'2026-10-02', by:'Ganesh', reason:'Billed 8 h more than the client-approved timesheet. 15 Sep is not approved on the Fieldglass export — confirm with client or bill approved hours only.' },
-      log:[L('2026-09-24','Generated and submitted for verification'),L('2026-10-02','Returned for correction — hours mismatch')] }),
-    inv({ id:'I12', client:'C3', placement:'PL-105', period:'C3:2026-09-28', seq:1, hours:80, tsHours:80, rate:60, status:'sent', entity:'TS',
-      dates:{ ts:'2026-10-12', gen:'2026-10-12', ver:'2026-10-13', sent:'2026-10-13' },
-      emails:[{ date:'2026-10-13', type:'Invoice', to:'payables@meridianretail.example', status:'Sent' }], log:[] }),
-    /* Extra sample attention work — keeps the overview list dense */
-    inv({ id:'I13', client:'C1', placement:'PL-102', period:'C1:2026-07-01', seq:1, hours:168, tsHours:168, rate:65, po:'PO-NW-44102', status:'sent', entity:'AP',
-      dates:{ ts:'2026-08-02', gen:'2026-08-03', ver:'2026-08-04', sent:'2026-08-04' },
-      emails:[{ date:'2026-08-04', type:'Invoice', to:'ap.invoices@northwind.example', status:'Sent' }],
-      log:[L('2026-08-04','Verified and sent')] }),
-    inv({ id:'I14', client:'C2', placement:'PL-103', period:'C2:2026-06-22', seq:1, hours:null, tsHours:null, rate:72, status:'sent', entity:'TS',
-      dates:{ ts:'2026-07-24', gen:'2026-07-24', ver:'2026-07-25', sent:'2026-07-25' },
-      emails:[{ date:'2026-07-25', type:'Invoice', to:'billing@halcyonfin.example', status:'Sent' }],
-      log:[L('2026-07-25','Sent — awaiting client payment')] }),
-    inv({ id:'I15', client:'C2', placement:'PL-103', period:'C2:2026-09-22', seq:1, hours:null, tsHours:'EXP-8', rate:72, status:'awaiting', entity:'TS',
-      dates:{ ts:'2026-10-22', gen:'2026-10-23' },
-      log:[L('2026-10-23','Submitted for verification — hours mismatch flagged')] }),
-    inv({ id:'I16', client:'C2', placement:'PL-104', period:'C2:2026-09-22', seq:2, hours:'EXP', tsHours:'EXP-8', rate:68, status:'correction', entity:'AP',
-      dates:{ ts:'2026-10-22', gen:'2026-10-23' },
-      correction:{ date:'2026-10-24', by:'Ganesh', reason:'Client rejected OT on 9 Oct. Reduce billed hours to the approved Fieldglass total before resubmitting.' },
-      log:[L('2026-10-23','Generated and submitted'),L('2026-10-24','Returned for correction — overtime not approved')] }),
-    inv({ id:'I17', client:'C1', placement:'PL-101', period:'C1:2026-07-01', seq:1, hours:160, tsHours:160, rate:70, po:'PO-NW-44102', status:'verified', entity:'TS',
-      dates:{ ts:'2026-08-01', gen:'2026-08-02', ver:'2026-08-05' },
-      log:[L('2026-08-02','Generated from batch B-0802'),L('2026-08-05','Verified — ready to email')] }),
-    inv({ id:'I18', client:'C2', placement:'PL-098', period:'C2:2026-06-22', seq:2, hours:null, tsHours:null, rate:66, status:'sent', entity:'TS',
-      dates:{ ts:'2026-07-24', gen:'2026-07-24', ver:'2026-07-25', sent:'2026-07-25' },
-      emails:[{ date:'2026-07-25', type:'Invoice', to:'billing@halcyonfin.example', status:'Sent' }],
-      payments:[ pay('PM5',2160,'2026-09-12','ACH transfer','HFC-ACH-2201','','Client short-paid; remaining balance pending AP approval') ],
-      log:[L('2026-07-25','Sent'),L('2026-09-12','Partial payment recorded')] }),
-    inv({ id:'I19', client:'C1', placement:'PL-107', period:'C1:2026-07-01', seq:2, hours:168, tsHours:168, rate:75, po:'', status:'awaiting', entity:'TS',
-      dates:{ ts:'2026-08-03', gen:'2026-08-04' },
-      log:[L('2026-08-04','Submitted — PO number missing')] }),
-    inv({ id:'I20', client:'C3', placement:'PL-105', period:'C3:2026-10-12', seq:1, hours:80, tsHours:80, rate:60, status:'awaiting', entity:'TS',
-      dates:{ ts:'2026-10-26', gen:'2026-10-26' },
-      log:[L('2026-10-26','Generated from received timesheet — ready for review')] })
-  ];
-  const notifications = [
-    { id:'N1', date:'2026-10-26', text:'Invoice progress: 4 billing gaps and 2 invoices awaiting verification across all entities.', tone:'info', unread:true, go:'#/overview' },
-    { id:'N2', date:'2026-10-25', text:'Automatic payment reminder sent for NWS-0826-001 (due 30 Oct). Simulated.', tone:'info', unread:true, go:'#/invoices?inv=I1' },
-    { id:'N3', date:'2026-10-22', text:'Partial payment recorded on NWS-0826-003 — balance $4,200.00. Admin notified.', tone:'warning', unread:false, go:'#/invoices?inv=I3' },
-    { id:'N4', date:'2026-10-22', text:'Timesheet overdue: Elena Novak (Halcyon, period ended 21 Oct). Reminder pending.', tone:'danger', unread:false, go:'#/calendars' }
-  ];
-  const vendorDocs = [
-    { id:'VD1', consultant:'E1', placement:'PL-101', period:'C1:2026-09-01', ref:'KTP-INV-2291', fileName:'KTP-INV-2291.pdf', ext:'pdf', size:182400, uploaded:'2026-10-09', by:'Ganesh', status:'Accepted', note:'' },
-    { id:'VD2', consultant:'E3', placement:'PL-103', period:'C2:2026-09-22', ref:'OSI-0457', fileName:'OSI-0457-Sept.png', ext:'png', size:864200, uploaded:'2026-10-23', by:'Ganesh', status:'Under review', note:'' },
-    { id:'VD3', consultant:'E5', placement:'PL-105', period:'C3:2026-09-28', ref:'KTP-INV-2305', fileName:'KTP-INV-2305.pdf', ext:'pdf', size:204800, uploaded:'2026-10-20', by:'Ganesh', status:'Returned', note:'Vendor invoice total does not match the approved timesheet hours (80 h).' }
-  ];
-  const summaries = [
-    { id:'PS1', team:'TS', to:'ts-billing@talentsync.example', cc:'', period:'2026-09', note:'', status:'Sent', at:'2026-10-01 09:10', sentAt:'2026-10-01 09:10', snap:{ generated:12, awaiting:3, ready:1, unpaid:5, outstanding:48200, overdue:2, missing:3, approvalPending:4 } },
-    { id:'PS2', team:'both', to:'ts-billing@talentsync.example, apt-billing@aptit.example', cc:'', period:'2026-10', note:'Draft for month-end review.', status:'Draft', at:'2026-10-25 16:40', sentAt:'', snap:null }
-  ];
-  const data = { clients, vendors, consultants, placements, timesheets, invoices, notifications, batches:[], reminders:[], vendorDocs, summaries };
-  /* Resolve seed placeholders that depend on the generated billing periods. */
+  const inv = (o) => Object.assign({ tax:0, adj:0, adjNote:'', po:'', payments:[], payout:null, emails:[], log:[], edits:0, editNote:'', correction:null, override:null, approval:null, lateTsReason:'', extraLines:[], dates:{} }, o);
+  const invoices = [];
+  const data = { clients, vendors, consultants, placements, timesheets, invoices, notifications:[], batches:[], reminders:[], vendorDocs:[], summaries:[] };
   data.periods = buildPeriods(clients);
-  invoices.forEach(i => {
-    const per = data.periods.find(p => p.id===i.period); const exp = per.expected;
-    if(i.hours==='EXP') i.hours = exp; if(i.tsHours==='EXP-8') i.tsHours = exp-8;
-    if(i.hours==null) i.hours = exp; if(i.tsHours==null) i.tsHours = i.hours;
-    const plc = placements.find(p=>p.id===i.placement);
-    i.invDate = per.end; i.due = addDays(per.end, plc.termsOverride || clients.find(c=>c.id===i.client).terms);
-    if(i.id==='I1'){ const early = addDays(i.due,-5); i.schedule = { status:'active', reason:'', dates:[early, i.due, addDays(i.due,3)], sent:[{ date:early, to:'ap.invoices@northwind.example', at:early }] }; }
-    i.payments.forEach(p => { if(p.amount==='FULL') p.amount = i.hours*i.rate; });
-    if(i.payout && i.payout.amount==null){ const pl = placements.find(p=>p.id===i.placement); i.payout.amount = i.hours*pl.pay; }
+  const seq = {};
+  people.forEach(person => {
+    const plc = placements.find(p => p.consultant===person.id);
+    Object.keys(person.months).sort().forEach(start => {
+      const raw = String(person.months[start]||'');
+      if(!raw) return;
+      const bits = raw.split(':'), flag = bits[0], rate = bits[1] ? +bits[1] : person.bill;
+      if(flag!=='C' && flag!=='H') return;
+      const per = data.periods.find(p => p.client===person.client && p.start===start);
+      if(!per || plc.start>per.end || plc.end<per.start) return;
+      const sk = person.client+'|'+start;
+      seq[sk] = (seq[sk]||0)+1;
+      const status = flag==='C' ? 'sent' : 'draft';
+      const cap = d => d>TODAY ? TODAY : d;
+      const ts = cap(addDays(per.end, 2)), gen = cap(addDays(per.end, 3)), sent = cap(addDays(per.end, 4));
+      const to = clients.find(c => c.id===person.client).recipients[0].email;
+      const row = inv({ id:'I'+(invoices.length+1), client:person.client, placement:plc.id, period:per.id, seq:seq[sk], hours:null, tsHours:null, rate, status, entity:person.entity });
+      if(status==='sent'){
+        row.dates = { ts, gen, ver:gen, sent };
+        row.emails = [{ date:sent, type:'Invoice', to, status:'Sent' }];
+        row.approval = { status:'Awaiting Approval', submittedDate:sent, clientContact:'', responseDate:'', notes:'', rejectionReason:'' };
+        row.log = [L(sent, 'Sent — status Completed on the 2026 invoice sheet')];
+      } else {
+        row.dates = { ts, gen };
+        row.log = [L(gen, 'On hold — status Hold on the 2026 invoice sheet')];
+      }
+      invoices.push(row);
+    });
   });
-  /* Demo: one partial vendor payout (60% of the expected amount, balance still open). */
-  const i10 = invoices.find(x=>x.id==='I10'); i10.payout.amount = Math.round(i10.payout.amount*0.6*100)/100;
-  /* Demo: client approval is tracked independently of verification and payment. */
-  const APPR = {
-    I1:['Approved','2026-09-03','Laura Chen','2026-09-08','',''], I2:['Approved','2026-09-03','Laura Chen','2026-09-09','',''],
-    I3:['Awaiting Approval','2026-09-03','Laura Chen','','Client manager is still reviewing 56 hours.',''],
-    I7:['Approved','2026-08-25','Marco Diaz','2026-08-29','',''], I8:['Approved','2026-08-25','Marco Diaz','2026-08-28','',''], I9:['Approved','2026-08-25','Marco Diaz','2026-08-27','',''],
-    I10:['Awaiting Approval','2026-09-24','Marco Diaz','','',''], I12:['Awaiting Approval','2026-10-13','Aisha Bello','','',''],
-    I13:['Rejected','2026-08-04','Laura Chen','2026-08-12','','Client rejected: the PO number on the invoice does not match the 2026 renewal PO. Corrected invoice requested.'],
-    I14:['Awaiting Approval','2026-07-25','Marco Diaz','','',''], I18:['Approved','2026-07-25','Marco Diaz','2026-08-02','','']
-  };
-  invoices.forEach(i => { const a = APPR[i.id]; if(a) i.approval = { status:a[0], submittedDate:a[1], clientContact:a[2], responseDate:a[3], notes:a[4], rejectionReason:a[5] }; });
-  invoices.find(x=>x.id==='I7').lateTsReason = 'Vendor sent the signed timesheet one day after the cut-off.';
+  invoices.forEach(i => {
+    const per = data.periods.find(p => p.id===i.period);
+    const exp = per.expected;
+    if(i.hours==null) i.hours = exp;
+    if(i.tsHours==null) i.tsHours = i.hours;
+    const plc = placements.find(p => p.id===i.placement);
+    i.invDate = per.end;
+    i.due = addDays(per.end, plc.termsOverride || clients.find(c => c.id===i.client).terms);
+  });
+  const firstOpen = invoices.find(i => i.status==='sent' && i.due<TODAY && !(i.payments||[]).length);
+  if(firstOpen){
+    const rawDates = [addDays(firstOpen.due,-5), firstOpen.due, addDays(firstOpen.due,3)];
+    const dates = [];
+    rawDates.forEach(d => { const x = d<TODAY ? TODAY : d; if(!dates.includes(x)) dates.push(x); });
+    const to = clients.find(c => c.id===firstOpen.client).recipients[0].email;
+    firstOpen.schedule = { status:'active', reason:'', dates, sent:[{ date:TODAY, to, at:TODAY }] };
+    firstOpen.log.push(L(TODAY, 'Payment reminders set'));
+  }
+  data.notifications = [
+    { id:'N1', date:TODAY, text:'Sample invoices loaded from Invoice details-2026. Completed rows are sent. Blank rows are still waiting on a timesheet.', tone:'info', unread:true, go:'#/overview' }
+  ];
   return data;
 }
 
@@ -1949,7 +1884,7 @@ function buildPeriods(clients){
 }
 
 /* ---------- 5. State & persistence (in-session only) ---------- */
-const STORE_KEY = 'aptcore-invoice-prototype-v5';
+const STORE_KEY = 'aptcore-invoice-prototype-v6';
 /* Reminder settings defaults (Overview → Reminder settings). Emails are simulated. */
 const REM_DEFAULT = { enabled:true, beforeDays:5, afterDays:3, onDue:true, toPrimary:true, ccContact:true, extraTo:'', extraCc:'', channels:{ email:true, inApp:true }, maxAttempts:3, stopWhenPaid:true };
 let S;
@@ -4568,7 +4503,7 @@ const SCREENS = [
   ['13','Audit Verification','Blocking vs warning vs passed, inline fixes, three-source matrix, decision outcome and next step.','openAudit','I6']
 ];
 const ASSUMPTIONS = [
-  ['Invoice numbering','Requirements mention MM/YY (e.g. 10/26); the product uses INV-DK-1026.','Default {client prefix}-{MMYY}-{seq}, e.g. NWS-0926-001. Switch to MM/YY-{seq} below to compare.'],
+  ['Invoice numbering','Requirements mention MM/YY (e.g. 10/26); the product uses INV-DK-1026.','Default {client prefix}-{MMYY}-{seq}, e.g. BOA-0926-001. Switch to MM/YY-{seq} below to compare.'],
   ['Invoice date','Not confirmed whether it comes from the period, generation date or another rule.','Invoice date = billing period end date.'],
   ['Payment terms','Net 45 vs Net 60; testing sheet says terms are captured at onboarding.','Client terms (Net 30/45/60/Other) are the default. A placement can override with Net 15, 30, 45 or 60. Existing invoices keep the terms they were created with.'],
   ['Template override','Requirements say remove; audit says don’t remove without product-owner confirmation.','Template chosen on placement and confirmed in batch step 1. Override kept only in the row “Exception” menu with a mandatory reason.'],
@@ -4605,7 +4540,7 @@ function mNotes(m){
     ${tab==='assume'?`<p class="small muted" style="margin:0">These rules are from section 7 of the audit. The prototype uses a provisional behaviour for each so the flow can be tested. Purple tags across the UI link here.</p>
       <div class="tbl-wrap" style="border:1px solid var(--border);border-radius:10px"><table class="tbl"><thead><tr><th>#</th><th>Rule</th><th>Open question</th><th>Provisional behaviour in prototype</th></tr></thead><tbody>${ASSUMPTIONS.map(([t,q,b],k)=>`<tr><td class="mono">${k+1}</td><td class="medium">${t}</td><td class="small muted">${q}</td><td class="small">${b}</td></tr>`).join('')}</tbody></table></div>`:''}
     ${tab==='mapping'?`<div class="tbl-wrap" style="border:1px solid var(--border);border-radius:10px"><table class="tbl"><thead><tr><th>ID</th><th>Finding</th><th>Design response</th><th>Principle</th></tr></thead><tbody>${MAPPING.map(r=>`<tr><td class="mono">${r[0]}</td><td class="medium small">${r[1]}</td><td class="small">${r[2]}</td><td class="small muted">${r[3]}</td></tr>`).join('')}</tbody></table></div>`:''}
-    ${tab==='settings'?`<div class="fieldset"><span class="lbl-txt">Invoice number format ${assume(1)}</span><div class="radio-cards">${[['prefix','Client prefix + MMYY + sequence','NWS-0926-001'],['mmyy','MM/YY + sequence (requirement)','09/26-004']].map(([v,l,e])=>`<label class="radio-card"><input type="radio" name="nf" value="${v}" data-model="settings.numFormat" data-live="change" ${S.settings.numFormat===v?'checked':''}><span class="col"><span class="medium">${l}</span><span class="xs muted mono">${e}</span></span></label>`).join('')}</div><span class="help">Changes every invoice number shown in the prototype.</span></div>
+    ${tab==='settings'?`<div class="fieldset"><span class="lbl-txt">Invoice number format ${assume(1)}</span><div class="radio-cards">${[['prefix','Client prefix + MMYY + sequence','BOA-0926-001'],['mmyy','MM/YY + sequence (requirement)','09/26-004']].map(([v,l,e])=>`<label class="radio-card"><input type="radio" name="nf" value="${v}" data-model="settings.numFormat" data-live="change" ${S.settings.numFormat===v?'checked':''}><span class="col"><span class="medium">${l}</span><span class="xs muted mono">${e}</span></span></label>`).join('')}</div><span class="help">Changes every invoice number shown in the prototype.</span></div>
       <div class="fieldset"><label class="check"><input type="checkbox" data-model="settings.simulateFailure" data-live="change" ${S.settings.simulateFailure?'checked':''}><span class="col"><span class="medium">Simulate an email delivery failure</span><span class="xs muted">The first send attempt in the compose dialog fails, so you can see the error and retry state.</span></span></label></div>
       <div class="fieldset"><span class="lbl-txt">Reset</span><span class="help">Restores all sample data and clears in-session changes.</span><div>${holdBtn({ id:'hold-reset', label:'Hold to reset prototype data', holdLabel:'Keep holding…', act:'resetDataNow', icon:'refresh', cls:'btn-sm', ms:1500 })}</div></div>
       ${alertBox('neutral','info','<span>All data is fictional. No email, payment or file upload leaves this browser. State is kept for this browser session only.</span>')}`:''}
