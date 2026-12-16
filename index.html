@@ -199,6 +199,7 @@ svg.i{flex:none;display:block}
 }
 .sched-kind.client{background:var(--info-bg);color:var(--info)}
 .sched-kind.vendor{background:var(--violet-bg);color:var(--violet)}
+.sched-kind.remind{background:var(--warning-bg);color:var(--warning)}
 .sched-kind .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 .sched-type{font-size:14px;font-weight:600;color:var(--text);line-height:1.3}
 .sched-meta{font-size:13.5px;color:var(--text-3);line-height:1.4;overflow-wrap:anywhere}
@@ -1883,6 +1884,7 @@ function seed(){
     if(i.hours==null) i.hours = exp; if(i.tsHours==null) i.tsHours = i.hours;
     const plc = placements.find(p=>p.id===i.placement);
     i.invDate = per.end; i.due = addDays(per.end, plc.termsOverride || clients.find(c=>c.id===i.client).terms);
+    if(i.id==='I1'){ const early = addDays(i.due,-5); i.schedule = { status:'active', reason:'', dates:[early, i.due, addDays(i.due,3)], sent:[{ date:early, to:'ap.invoices@northwind.example', at:early }] }; }
     i.payments.forEach(p => { if(p.amount==='FULL') p.amount = i.hours*i.rate; });
     if(i.payout && i.payout.amount==null){ const pl = placements.find(p=>p.id===i.placement); i.payout.amount = i.hours*pl.pay; }
   });
@@ -1947,7 +1949,7 @@ function buildPeriods(clients){
 }
 
 /* ---------- 5. State & persistence (in-session only) ---------- */
-const STORE_KEY = 'aptcore-invoice-prototype-v4';
+const STORE_KEY = 'aptcore-invoice-prototype-v5';
 /* Reminder settings defaults (Overview → Reminder settings). Emails are simulated. */
 const REM_DEFAULT = { enabled:true, beforeDays:5, afterDays:3, onDue:true, toPrimary:true, ccContact:true, extraTo:'', extraCc:'', channels:{ email:true, inApp:true }, maxAttempts:3, stopWhenPaid:true };
 let S;
@@ -2087,6 +2089,7 @@ function nextAction(i){
   if(i.status==='awaiting') return { label:'Review', act:'openAudit', icon:'shield' };
   if(i.status==='correction') return { label:'Fix & resubmit', act:'openAudit', icon:'edit' };
   if(i.status==='verified') return { label:'Send', act:'openEmail', icon:'send', primary:true };
+  if(i.status==='sent' && balance(i)>0 && !(i.payments||[]).length && !scheduleOf(i)) return { label:'Set reminders', act:'openSchedule', icon:'clock', primary:true };
   if(balance(i)>0) return { label:'Record payment', act:'openPayment', icon:'inn' };
   return { label:'View', act:'openInv', icon:'eye' };
 }
@@ -2110,9 +2113,57 @@ function reminders(i){
     state: paid && R.stopWhenPaid ? 'Not needed — invoice paid' : sent.some(e=>e.date===r.date)?'Sent manually':'Manual action available' }));
 }
 function reminderSummaryText(){
-  const R = S.settings.reminders; if(!R.enabled) return 'Payment reminders are turned off in Reminder settings.';
-  const bits = []; if(+R.beforeDays>0) bits.push(plural(+R.beforeDays,'day')+' before the due date'); if(R.onDue) bits.push('on the due date'); if(+R.afterDays>0) bits.push(plural(+R.afterDays,'day')+' after the due date');
-  return `Suggested reminders: ${bits.join(', ')||'none'} (max ${R.maxAttempts})${R.stopWhenPaid?'; stop when Paid':''}.`;
+  const R = S.settings.reminders; if(!R.enabled) return 'Default reminder dates are off.';
+  const bits = []; if(+R.beforeDays>0) bits.push(plural(+R.beforeDays,'day')+' before'); if(R.onDue) bits.push('on the due date'); if(+R.afterDays>0) bits.push(plural(+R.afterDays,'day')+' after');
+  return `New schedules start as: ${bits.join(', ')||'none'}.`;
+}
+function primaryTo(i){
+  const c = cl(i.client); if(!c) return '';
+  const r = (c.recipients||[]).find(x=>x.primary && x.email) || (c.recipients||[])[0];
+  return r ? r.email : '';
+}
+function scheduleOf(i){ return i && i.schedule && Array.isArray(i.schedule.dates) ? i.schedule : null; }
+function scheduleNext(i){
+  const s = scheduleOf(i); if(!s) return null;
+  const sent = new Set((s.sent||[]).map(x=>x.date));
+  return s.dates.filter(d=>d && !sent.has(d)).sort()[0] || null;
+}
+function defaultScheduleDates(due){
+  const dates = [];
+  reminderPlan(due).forEach(r => {
+    const d = r.date < TODAY ? TODAY : r.date;
+    if(!dates.includes(d)) dates.push(d);
+  });
+  if(!dates.length) dates.push(TODAY);
+  return dates;
+}
+function scheduleLabel(i){
+  const s = scheduleOf(i);
+  if(!s) return 'Not set';
+  if(s.status==='stopped' || (i.payments||[]).length) return 'Stopped';
+  const next = scheduleNext(i);
+  return next ? `On · next ${fmtDs(next)}` : 'On';
+}
+function runSchedules(){
+  let n = 0;
+  S.data.invoices.forEach(i => {
+    const s = scheduleOf(i); if(!s) return;
+    if((i.payments||[]).length || (i.status==='sent' && balance(i)<=0)){
+      if(s.status!=='stopped'){ s.status = 'stopped'; s.reason = (i.payments||[]).length ? 'payment' : 'paid'; }
+      return;
+    }
+    if(s.status!=='active' || i.status!=='sent') return;
+    s.sent = s.sent || [];
+    s.dates.slice().sort().forEach(date => {
+      if(!date || date>TODAY || s.sent.some(x=>x.date===date)) return;
+      const to = primaryTo(i);
+      s.sent.push({ date, to, at:TODAY });
+      i.emails.push({ date:TODAY, type:'Payment reminder', to, status:'Sent' });
+      log(i, `Payment reminder sent to ${to}`);
+      n++;
+    });
+  });
+  return n;
 }
 /* Vendor payout is tracked separately from client payment; client payment never completes a vendor payout.
    i.payout holds the cumulative paid amount (partial payouts allowed) plus a history list. */
@@ -2261,28 +2312,26 @@ function kv(pairs, cls=''){ return `<dl class="kv ${cls}">${pairs.filter(Boolean
 /* Workflow strip — compact connected process stepper (data from C()). */
 function flowStrip(cur){
   const c = C();
+  const ask = c.gaps.filter(g=>g.kind==='nots').length;
+  const ready = c.gaps.filter(g=>g.kind==='ready').length;
+  const step = { batch:'create', verify:'check', send:'send', pay:'paid', reports:'ask' }[cur] || cur;
+  cur = step;
   const st = [
-    { k:'setup', t:'Billing setup', go:'#/placements',
-      tip: c.plIncomplete ? `${plural(c.plIncomplete,'placement')} incomplete` : 'All placements ready',
-      count: c.plIncomplete || null, health: c.plIncomplete ? 'bad' : 'ok' },
-    { k:'batch', t:'Timesheets & batch', go:'#/batch',
-      tip: c.gapCount ? `${plural(c.gapCount,'billing gap')}` : 'No billing gaps',
-      count: c.gapCount || null, health: c.gapCount ? 'attn' : 'ok' },
-    { k:'verify', t:'Verify', go:'#/verify',
-      tip: c.awaiting+c.correction ? `${c.awaiting} awaiting${c.blocked?`, ${c.blocked} blocked`:''}${c.correction?`, ${c.correction} returned`:''}` : 'Verification queue clear',
+    { k:'ask', t:'Ask for timesheets', go:'#/reports',
+      tip: ask ? `${plural(ask,'timesheet')} not in` : 'None waiting',
+      count: ask || null, health: ask ? 'attn' : 'ok' },
+    { k:'create', t:'Create invoices', go:'#/batch',
+      tip: ready ? `${plural(ready,'timesheet')} ready` : 'Upload a timesheet to start',
+      count: ready || null, health: ready ? 'attn' : 'ok' },
+    { k:'check', t:'Check', go:'#/verify',
+      tip: c.awaiting+c.correction ? `${c.awaiting+c.correction} to check` : 'Nothing to check',
       count: (c.awaiting+c.correction) || null, health: c.blocked||c.correction ? 'bad' : c.awaiting ? 'attn' : 'ok' },
     { k:'send', t:'Send', go:'#/invoices?quick=ready',
-      tip: c.verified ? `${plural(c.verified,'invoice')} ready to send` : 'Nothing ready to send',
+      tip: c.verified ? `${plural(c.verified,'invoice')} ready` : 'Nothing to send',
       count: c.verified || null, health: c.verified ? 'attn' : 'ok' },
-    { k:'pay', t:'Client payments', go:'#/invoices?quick=unpaid',
-      tip: `${c.unpaid} unpaid${c.overdue?`, ${c.overdue} overdue`:''}`,
-      count: c.unpaid || null, health: c.overdue ? 'bad' : c.unpaid ? 'attn' : 'ok' },
-    { k:'vendor', t:'Vendor payouts', go:'#/vendor',
-      tip: c.payOver||c.payDue ? `${c.payDue} due soon${c.payOver?`, ${c.payOver} overdue`:''}` : 'No payouts due',
-      count: (c.payOver+c.payDue) || null, health: c.payOver ? 'bad' : c.payDue ? 'attn' : 'ok' },
-    { k:'reports', t:'Reports', go:'#/reports',
-      tip: c.gapCount ? `${plural(c.gapCount,'missing invoice')}` : 'No missing invoices',
-      count: c.gapCount || null, health: c.gapCount ? 'attn' : 'ok' }
+    { k:'paid', t:'Get paid', go:'#/invoices?quick=unpaid',
+      tip: c.unpaid ? `${plural(c.unpaid,'invoice')} unpaid` : 'Nothing open',
+      count: c.unpaid || null, health: c.overdue ? 'bad' : c.unpaid ? 'attn' : 'ok' }
   ];
   const check = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.2 8.2 6.9 10.8l5-5.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   return `<nav class="flow" aria-label="Invoice workflow">${
@@ -2455,20 +2504,18 @@ function attentionItems(){
   const push = (t) => { items.push(Object.assign({ id:t.id||('att-'+items.length), filter:'', cat:'A', urgency:0, primary:false, bulk:null, details:[] }, t)); };
   S.data.invoices.filter(i=>overdueDays(i)>0).forEach(i => {
     const od = overdueDays(i), bal = balance(i), cname = cl(i.client).name, place = pl(i.placement);
+    const hasPay = (i.payments||[]).length>0;
+    const schOn = scheduleOf(i) && scheduleOf(i).status==='active' && !hasPay;
     push({ id:'od-'+i.id, sev:0, urgency:od, filter:'overdue', cat:'A', icon:'alertCircle', tone:'info',
-      title:`Client payment overdue by ${od} days`,
-      ctx:`${invNo(i)} · ${cname} · balance ${money(bal)}`,
-      st:['Overdue','info'], act:'openEmail', a:i.id, b:'reminder', label:'Send reminder', primary:false, bulk:'reminder',
+      title:`Payment overdue · ${od} days`,
+      ctx:`${invNo(i)} · ${cname} · ${money(bal)} open${schOn?' · reminders on':''}`,
+      st:['Overdue','info'], act: hasPay||schOn ? 'openPayment' : 'openSchedule', a:i.id, label: hasPay||schOn ? 'Record payment' : 'Set reminders', primary:!schOn && !hasPay,
       details:[
-        ['Invoice number', esc(invNo(i))],
+        ['Invoice', esc(invNo(i))],
         ['Client', esc(cname)],
-        ['Employee / placement', esc(consOf(place).name)],
-        ['Invoice amount', money(invTotal(i))],
-        ['Outstanding balance', money(bal)],
-        ['Billing period', esc(pe(i.period).label)],
-        ['Due date', `${fmtD(i.due)} · ${od} days overdue`],
-        ['Reason for the issue', 'Client payment not received after the due date.'],
-        ['Recommended next action', 'Send a payment reminder, then record the payment when funds arrive.']
+        ['Open', money(bal)],
+        ['Due', `${fmtD(i.due)} · ${od} days overdue`],
+        ['Reminders', esc(scheduleLabel(i))]
       ] });
   });
   S.data.invoices.filter(i=>i.status==='awaiting' && checks(i).blocking).forEach(i => {
@@ -2518,17 +2565,14 @@ function attentionItems(){
         ['Recommended next action', 'Complete the placement setup so invoicing can continue.']
       ] });
     else if(g.kind==='nots') push({ id:'ts-'+g.pl.id+'-'+g.per.id, sev:1, urgency:g.daysLate||2, filter:'missing', cat:'C', icon:'timesheet', tone:'info',
-      title:`Timesheet not received — ${n}`,
-      ctx:`${cn} · ${g.per.label} · period ended ${plural(g.daysLate,'day')} ago${g.rem?` · reminder sent ${fmtDs(g.rem.date)}`:''}`,
-      st:['Missing','info'], act:'tsReminder', a:g.pl.id, b:g.per.id, label:g.rem?'Remind again':'Send reminder', primary:false, bulk:'ts-reminder',
-      undo:{ key:'rem-'+g.pl.id+'-'+g.per.id, label:g.rem?'Remind again':'Send reminder', doneLabel:'Reminder sent', icon:'mail', undoneMsg:'no reminder was sent', run:()=>ACT.tsReminder(g.pl.id,g.per.id) },
+      title:`Timesheet needed — ${n}`,
+      ctx:`${cn} · ${g.per.label}${g.rem?` · asked ${fmtDs(g.rem.date)}`:''}`,
+      st:[g.rem?'Asked':'Not asked','info'], act:'openTsMail', a:g.pl.id, b:g.per.id, label:g.rem?'Ask again':'Ask for timesheet', primary:!g.rem, bulk:'ts-reminder',
       details:[
-        ['Employee / placement', esc(n)],
+        ['Consultant', esc(n)],
         ['Client', esc(cn)],
-        ['Billing period', esc(g.per.label)],
-        ['Due date', `Period ended ${fmtD(g.per.end)} (${plural(g.daysLate,'day')} ago)`],
-        ['Relevant history', g.rem ? `Reminder sent ${fmtD(g.rem.date)}` : 'No timesheet reminder sent yet'],
-        ['Recommended next action', 'Send a timesheet reminder to the consultant and employer.']
+        ['Period', esc(g.per.label)],
+        ['Asked', g.rem ? fmtD(g.rem.date) : 'Not yet']
       ] });
     else push({ id:'ready-'+g.pl.id+'-'+g.per.id, sev:2, urgency:1, filter:'ready', cat:'B', icon:'upload', tone:'info',
       title:`Invoice not created — ${n}`,
@@ -2670,7 +2714,7 @@ function vOverview(){
   const hidden = Math.max(0, filtered.length - shown.length);
   const selIds = Object.keys(ui.sel||{}).filter(k=>ui.sel[k]);
   const selected = selIds.map(id => attAll.find(t=>t.id===id)).filter(Boolean);
-  const canRemind = selected.length && selected.every(t=>t.bulk==='reminder' || t.bulk==='ts-reminder');
+  const canRemind = selected.length && selected.every(t=>t.bulk==='ts-reminder');
   const canBatch = selected.length && selected.every(t=>t.bulk==='batch') && new Set(selected.map(t=>t.a)).size===1;
   const recent = [...S.data.invoices].sort((a,b)=>(b.dates.gen||'').localeCompare(a.dates.gen||'')||b.id.localeCompare(a.id)).slice(0,6);
   const kpi = (label, icon, val, sub, go, tone) => `<button type="button" class="kpi" data-act="go" data-a="${go}" aria-label="${esc(label)}: ${esc(val)}. Open filtered list"><span class="kpi-top"><span class="kpi-ic" ${tone?`style="background:var(--${tone}-bg);color:var(--${tone})"` :''}>${ic(icon,16)}</span><span class="kpi-lbl">${esc(label)}</span>${ic('out',14,2,'faint')}</span><span class="kpi-val">${val}</span><span class="kpi-sub">${sub}</span></button>`;
@@ -2682,10 +2726,14 @@ function vOverview(){
       upcoming.push({ d:p.due, kind:'vendor', t:p.partial?'Vendor payout balance due':'Vendor payout due', who:p.vendor.name, ref:invNo(i), amt:p.remaining });
     if(i.status==='sent' && balance(i)>0 && diffDays(TODAY,i.due)>=0 && diffDays(TODAY,i.due)<=21)
       upcoming.push({ d:i.due, kind:'client', t:'Client payment due', who:cl(i.client).name, ref:invNo(i), amt:balance(i) });
+    const sch = scheduleOf(i);
+    if(sch && sch.status==='active' && !(i.payments||[]).length) (sch.dates||[]).forEach(d => {
+      if((sch.sent||[]).some(s=>s.date===d)) return;
+      if(diffDays(TODAY,d)>=0 && diffDays(TODAY,d)<=21) upcoming.push({ d, kind:'remind', t:'Payment reminder', who:cl(i.client).name, ref:invNo(i), amt:balance(i) });
+    });
   });
   upcoming.sort((a,b)=>a.d.localeCompare(b.d));
-  /* Keep the overview schedule to the nearest 4 dues (drops distant vendor rows). */
-  upcoming.splice(4);
+  upcoming.splice(6);
   const finRows = [
     { icon:'inn', label:'Outstanding receivables', val:money(c.outstanding), desc:'Total unpaid client invoices', go:'#/invoices?quick=unpaid', cls:'is-primary', aria:'Outstanding receivables are total unpaid client invoices' },
     { icon:'alertCircle', label:'Overdue receivables', val:money(c.overdueAmt), desc:'Unpaid invoices past their due date (included in outstanding)', go:'#/invoices?quick=overdue', cls:'is-overdue', aria:'Overdue receivables are a subset of outstanding receivables' },
@@ -2700,7 +2748,7 @@ function vOverview(){
     { v:'ready', l:'Ready to process', c:counts.ready }
   ], filter);
   return `<div class="page">
-    ${pageHead('Staffing billing & invoices', 'Timesheet to payment — start with what needs attention.',
+    ${pageHead('Staffing billing & invoices', 'Ask for the timesheet, create the invoice, check it, send it, then get paid.',
       btn('Billing setup',{act:'go',a:'#/placements',icon:'settings'}) + btn('Start invoice batch',{act:'go',a:'#/batch',cls:'btn-primary',icon:'plus'}))}
     ${flowStrip('')}
     <section aria-label="Work summary" class="grid g-kpi">
@@ -2716,7 +2764,7 @@ function vOverview(){
         ${selected.length?`<div class="att-bulk" role="region" aria-label="Bulk actions">
           <span class="att-bulk-n" aria-live="polite">${plural(selected.length,'item')} selected</span>
           <span class="grow"></span>
-          ${btn('Send reminders',{act:'attBulkRemind',cls:'btn-sm'+(canRemind?' btn-primary':''),disabled:!canRemind,aria:canRemind?'Send reminders for selected items':'Send reminders unavailable for this selection'})}
+          ${btn('Ask for timesheets',{act:'attBulkRemind',cls:'btn-sm'+(canRemind?' btn-primary':''),disabled:!canRemind,aria:canRemind?'Ask the selected consultants for timesheets':'Select missing timesheets first'})}
           ${btn('Start invoice batch',{act:'attBulkBatch',cls:'btn-sm'+(canBatch?' btn-primary':''),disabled:!canBatch,aria:canBatch?'Start batch for selected placements':'Batch unavailable — select ready-to-invoice items from one period'})}
           ${btn('Clear',{act:'attClearSel',cls:'btn-sm btn-ghost'})}
         </div>`:''}
@@ -2844,7 +2892,7 @@ function invMenu(i){
     { label:'Verification details', icon:'shield', act:'openAudit', a:i.id },
     '-',
     { label: sent ? 'Resend invoice' : 'Send invoice', icon:'send', act:'openEmail', a:i.id, disabled: !(i.status==='verified'||sent) || !canPerm('send'), tip: !canPerm('send')?'Send permission disabled for this role':(!(i.status==='verified'||sent)?'Available after verification':'') },
-    { label:'Compose payment reminder email…', icon:'mail', act:'openEmail', a:i.id, b:'reminder', disabled: !(sent && balance(i)>0), tip:'Sent only when HR or Super Admin clicks Send reminder' },
+    { label:'Payment reminders…', icon:'clock', act:'openSchedule', a:i.id, disabled: !sent, tip: sent ? scheduleLabel(i) : 'Available after the invoice is sent' },
     { label:'Record client payment', icon:'inn', act:'openPayment', a:i.id, disabled: !(sent && balance(i)>0) || !canPerm('payments'), tip: !canPerm('payments')?'Payment recording disabled for this role':(!sent?'Available after the invoice is sent':'') },
     { label:'Record client approval response…', icon:'checkCircle', act:'openApproval', a:i.id, disabled: !sent, tip: !sent?'Available after the invoice is sent':'' },
     '-', { head:'Exception' },
@@ -3310,8 +3358,8 @@ function vReports(){
       <div class="card-head"><div class="col"><h2 class="card-title" id="miss-h">Missing invoices</h2><span class="card-sub">Billing periods that have ended where an expected invoice does not exist</span></div><span class="grow"></span>${badge('High risk','danger')}</div>
       ${g.length?`<div class="tbl-wrap"><table class="tbl" style="min-width:900px"><thead><tr><th>Consultant</th><th>Client</th><th>Billing period</th><th>Ended</th><th>Reason</th><th>Entity</th><th class="right">Action</th></tr></thead><tbody>
         ${g.map(x=>`<tr><td class="medium">${esc(consOf(x.pl).name)}</td><td>${esc(cl(x.pl.client).name)}</td><td class="small">${esc(x.per.label)}</td><td class="small">${plural(x.daysLate,'day')} ago</td>
-          <td>${x.kind==='blocked'?badge('Placement incomplete','danger'):x.kind==='nots'?badge('Timesheet not received','danger'):badge('Timesheet received — not invoiced','warning')}${x.rem?`<div class="xs muted" style="margin-top:3px">Reminder sent ${fmtDs(x.rem.date)}</div>`:''}</td><td>${entBadge(x.pl.entity)}</td>
-          <td><div class="actions">${x.kind==='blocked'?btn('Fix placement',{act:'openPlacement',a:x.pl.id,cls:'btn-xs'}):x.kind==='nots'?undoBtn({ key:'rem-'+x.pl.id+'-'+x.per.id, label:x.rem?'Remind again':'Send timesheet reminder', doneLabel:'Reminder sent', icon:'mail', undoneMsg:'no reminder was sent', run:()=>ACT.tsReminder(x.pl.id,x.per.id) }):btn('Start batch',{act:'startBatch',a:x.per.id,cls:'btn-xs btn-primary'})}</div></td></tr>`).join('')}
+          <td>${x.kind==='blocked'?badge('Placement incomplete','danger'):x.kind==='nots'?badge('Timesheet not received','danger'):badge('Timesheet received — not invoiced','warning')}${x.rem?`<div class="xs muted" style="margin-top:3px">Asked ${fmtDs(x.rem.date)}</div>`:''}</td><td>${entBadge(x.pl.entity)}</td>
+          <td><div class="actions">${x.kind==='blocked'?btn('Fix placement',{act:'openPlacement',a:x.pl.id,cls:'btn-xs'}):x.kind==='nots'?btn(x.rem?'Ask again':'Ask for timesheet',{act:'openTsMail',a:x.pl.id,b:x.per.id,cls:'btn-xs'+(x.rem?'':' btn-primary'),icon:'mail'}):btn('Start batch',{act:'startBatch',a:x.per.id,cls:'btn-xs btn-primary'})}</div></td></tr>`).join('')}
       </tbody></table></div>` : emptyState('No missing invoices','Every ended billing period has an invoice for each active placement.')}
     </section>
     <div class="grid g-2e">
@@ -3954,63 +4002,71 @@ function renderOverlay(){
       <div class="modal-foot"><span class="grow"></span>${btn('Cancel',{act:'confirmNo',id:'cf-cancel'})}${btn(cf.ok,{act:'confirmYes',cls:cf.tone==='danger'?'btn-danger-solid':'btn-primary',id:'cf-ok'})}</div></div></div>` : '';
   document.body.style.overflow = (d||m||cf) ? 'hidden' : ''; document.body.classList.toggle('has-drawer', !!d);
 }
-const MODAL_SIZE = { audit:'xl', email:'xl', onboard:'lg', notes:'xl', preview:'lg', rule:'', payment:'', payout:'', override:'', reminder:'lg', employer:'', approval:'', progress:'lg', vdview:'lg', editinv:'lg' };
+const MODAL_SIZE = { audit:'xl', email:'xl', onboard:'lg', notes:'xl', preview:'lg', rule:'', payment:'', payout:'', override:'', reminder:'lg', employer:'', approval:'', progress:'lg', vdview:'lg', editinv:'lg', tsmail:'', schedule:'' };
 const head = (title, ctx, extra='') => `<div class="modal-head"><div class="grow"><h2 id="md-title">${title}</h2>${ctx?`<div class="ctx">${ctx}</div>`:''}</div>${extra}<button type="button" class="kebab" data-act="closeModal" aria-label="Close dialog">${ic('x',18,2)}</button></div>`;
 const dhead = (title, ctx, extra='') => `<div class="drawer-head"><div class="grow col gap4"><h2 id="dr-title" style="font-size:18px;font-weight:600">${title}</h2>${ctx?`<div class="small muted">${ctx}</div>`:''}${extra}</div><button type="button" class="kebab" data-act="closeDrawer" aria-label="Close panel">${ic('x',18,2)}</button></div>`;
 
-/* 10.1 Invoice detail drawer — one place for the full lifecycle */
+/* 10.1 Invoice detail drawer — amount, status, one next action. The rest is tucked away. */
 function dInvoice(d){
   const i = iv(d.id); if(!i) return '';
-  const p = pl(i.placement), c = cl(i.client), per = pe(i.period), po = payoutInfo(i), n = nextAction(i), ps = payStatus(i), od = overdueDays(i), k = checks(i);
-  const rec = (c.recipients.find(r=>r.primary)||{}).email;
-  const nextTxt = { draft:'Submit this draft for verification.', awaiting: k.blocking?`Resolve ${plural(k.blocking,'blocking issue')} in verification.`:'Review the checks and approve in verification.', correction:'Fix the returned issue and resubmit for verification.', verified:`Send to ${rec} from ${ENTITIES[i.entity].from}.` }[i.status]
-    || (balance(i)>0 ? (od ? `Payment is ${od} days overdue — send a reminder or record a payment.` : `Awaiting ${money(balance(i))} from the client by ${fmtD(i.due)}.`) : `Complete — paid in full.${po&&po.status!=='Paid'?' The vendor payout is still open.':''}`);
-  const lastPay = i.payments.length ? i.payments[i.payments.length-1].date : null;
-  const ms = [
-    ['Timesheet received', i.dates.ts, vendorOf(p).direct ? 'From consultant' : 'From '+vendorOf(p).name, 'done'],
-    ['Invoice generated', i.dates.gen, 'Batch upload with OCR review', i.dates.gen?'done':''],
-    ['Verified', i.dates.ver, i.status==='correction'?'Returned for correction':i.status==='awaiting'?'Waiting in verification queue':'', i.dates.ver?'done':(['awaiting','correction'].includes(i.status)?'now':'')],
-    ['Sent to client', i.dates.sent, i.dates.sent ? 'To '+rec : 'Not sent', i.dates.sent?'done':(i.status==='verified'?'now':'')],
-    ['Client Payment Received', ps==='Paid'?lastPay:null, ps==='Paid'?'Paid in full':ps==='Partially Paid'?`Partial: ${money(paidAmt(i))} received ${fmtDs(lastPay)}`: i.status==='sent' ? `Due ${fmtD(i.due)}${od?` · ${od} days overdue`:''}` : '—', ps==='Paid'?'done':od?'late':i.status==='sent'?'now':'']
+  const p = pl(i.placement), c = cl(i.client), per = pe(i.period), po = payoutInfo(i), ps = payStatus(i), od = overdueDays(i), k = checks(i);
+  const person = consOf(p), open = i.status==='sent' && balance(i)>0, lastPay = i.payments.length ? i.payments[i.payments.length-1].date : null;
+  const remind = i.status==='sent' && !(i.payments||[]).length && !scheduleOf(i);
+  let act = null;
+  if(i.status==='draft') act = { label:'Submit for check', act:'submitVer', icon:'shield' };
+  else if(i.status==='awaiting') act = { label: k.blocking ? 'Fix issues' : 'Check invoice', act:'openAudit', icon:'shield' };
+  else if(i.status==='correction') act = { label:'Fix and resubmit', act:'openAudit', icon:'edit' };
+  else if(i.status==='verified') act = { label:'Send invoice', act:'openEmail', icon:'send' };
+  else if(open) act = { label:'Record payment', act:'openPayment', icon:'inn' };
+  const pill = ps==='Paid' ? ['Paid','ok'] : od ? [`${od} days overdue`,'bad'] : i.status==='correction' ? ['Needs a fix','bad'] : ps==='Partially Paid' ? ['Part paid','wait'] : i.status==='sent' ? ['Waiting for payment',''] : [WF[i.status][0],''];
+  const shown = open ? balance(i) : invTotal(i);
+  const cap = ps==='Paid' ? `Paid ${lastPay?fmtD(lastPay):''}` : open ? `${money(paidAmt(i))} received · due ${fmtD(i.due)}` : 'Not sent yet';
+  const node = st => st==='done' ? `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="position:relative;color:#fff" aria-hidden="true"><path d="M2.5 6.25 5 8.5l4.5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>` : st==='late' ? `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="position:relative;color:#fff" aria-hidden="true"><path d="M6 3v3.4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="6" cy="8.9" r=".9" fill="currentColor"/></svg>` : '';
+  const steps = [
+    ['Timesheet in', i.dates.ts, i.dates.ts?'done':''],
+    ['Invoice created', i.dates.gen, i.dates.gen?'done':''],
+    ['Sent', i.dates.sent, i.dates.sent?'done':''],
+    [ps==='Paid'?'Paid':ps==='Partially Paid'?'Part paid':'Still open', ps==='Paid'?lastPay:null, ps==='Paid'?'done':od?'late':'']
   ];
-  if(po){ const vdone = !!po.rec && !po.partial;
-    ms.push([po.partial?'Vendor Payout Partially Completed':'Vendor Payout Completed', vdone?po.rec.paid:null, po.rec ? `${money(po.paid)} of ${poMoney(po.amount)} paid to ${po.vendor.name}${po.partial?` · ${money(po.remaining)} still due ${fmtD(po.due)}`:''}` : `${poMoney(po.amount)} due ${fmtD(po.due)}`, vdone?'done':po.status==='Overdue'?'late':'now']);
-    ms.push([po.confirm?'Vendor Payment Confirmation Sent':'Vendor Payment Confirmation Pending', po.confirm||null, po.confirm?po.vendor.invoiceEmail:(po.rec?'Not sent yet':'After the payout is completed'), po.confirm?'done':'']); }
-  return `${dhead(esc(invNo(i)), `${esc(c.name)} · ${esc(consOf(p).name)} · ${esc(per.label)}`, `<div class="row wrap" style="margin-top:6px">${wfBadge(i)}${ps?badge(ps,PS_TONE[ps]):''}${apprInfo(i)?badge('Client: '+apprInfo(i).status,APPR_TONE[apprInfo(i).status]):''}${od?badge(`Overdue ${od} days`,'danger'):''}${entBadge(i.entity)}</div>`)}
+  const a = apprInfo(i), L = lateInfo(i);
+  const snap = invTemplateSnap(i);
+  return `${dhead(esc(invNo(i)), `${esc(c.name)} · ${esc(person.name)} · ${esc(per.label)}`)}
   <div class="drawer-body" id="drawer-body" data-keep-scroll>
-    ${alertBox(i.status==='correction'||od||k.blocking&&i.status==='awaiting'?'danger':ps==='Paid'?'success':'info', ps==='Paid'?'checkCircle':'arrowR', `<b>Next step</b><span>${esc(nextTxt)}</span>${ps!=='Paid'||i.status!=='sent'?`<div>${btn(n.label,{act:n.act,a:i.id,cls:'btn-sm btn-primary',icon:n.icon})}</div>`:''}`)}
-    ${(()=>{ const pill = ps==='Paid' ? ['Paid','ok'] : od ? ['Overdue','bad'] : i.status==='correction' ? ['Returned / Rejected','bad'] : ps==='Partially Paid' ? ['Partially paid','wait'] : i.status==='sent' ? ['Awaiting payment',''] : [WF[i.status][0],''];
-      const node = st => st==='done' ? `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="position:relative;color:#fff" aria-hidden="true"><path d="M2.5 6.25 5 8.5l4.5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>` : st==='late' ? `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="position:relative;color:#fff" aria-hidden="true"><path d="M6 3v3.4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="6" cy="8.9" r=".9" fill="currentColor"/></svg>` : st==='now' ? `<svg class="sp" style="${phase(750)}" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 1.25A8.75 8.75 0 0 1 18.75 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>` : '';
-      return `<section class="k-tr" aria-label="Invoice lifecycle">
-        <div class="k-tr-h"><span class="k-av" aria-hidden="true">${esc(initials(c.name))}</span><div class="grow" style="min-width:0;line-height:1.25"><p style="margin:0" class="medium small">${esc(c.name)}</p><p style="margin:0" class="xs muted">${esc(consOf(p).name)} · ${esc(per.label)}</p></div><span class="k-pill ${pill[1]}">${esc(pill[0])}</span></div>
-        <p class="k-tr-amt"><span class="sr-only">Invoice total </span>${money(invTotal(i))}</p>
-        <p class="k-tr-cap">${i.status==='sent' ? `${money(paidAmt(i))} received · ${money(Math.max(0,balance(i)))} outstanding` : `${hrs(i.hours)} × ${money(i.rate)}${invExtraLines(i).length?` + ${plural(invExtraLines(i).length,'extra line')}`:''} · not sent yet`}</p>
-        <ol class="k-tr-steps">${ms.map(([t,dt,sub,st],k)=>`<li class="k-tr-step ${st||'pend'}"><div class="l"><span class="k-tr-node"><span class="ring"></span>${node(st)}</span>${k<ms.length-1?'<span class="rail" aria-hidden="true"><i></i></span>':''}</div>
-          <div class="k-tr-txt"><p class="k-tr-t">${esc(t)}${dt?` <span class="xs muted" style="font-weight:400">· ${fmtD(dt)}</span>`:''}</p><p class="k-tr-d">${esc(sub)}</p></div></li>`).join('')}</ol>
-        <div class="k-tr-foot"><button type="button" class="k-copy" data-act="copyRef" data-a="${esc(invNo(i))}" aria-label="Copy invoice number ${esc(invNo(i))}"><span>${esc(invNo(i))}</span><span id="copy-ic" style="display:flex;opacity:.6">${ic('file',12,2)}</span></button><span class="faint">Due ${fmtD(i.due)} · ${esc(invTerms(i).text)}${invTerms(i).source==='placement'?' (placement override)':''}</span></div>
-      </section>`; })()}
-    ${kv([['Timesheet line',`${hrs(i.hours)} × ${money(i.rate)} = ${money(invTimesheetSubtotal(i))}`],...(invExtraLines(i).length?[['Extra services', invExtraLines(i).map(l=>`${esc(l.description||'Service')}: ${(+l.qty||0)} × ${money(l.rate)} = ${money(invLineAmt(l))}`).join('<br>')]]:[]),['Invoice date',fmtD(i.invDate)],['PO number',i.po?esc(i.po):(c.po==='required'?'<span class="diff">Missing</span>':'—')],['Placement',`<a data-act="openPlacement" data-a="${p.id}">${esc(p.id)}</a>`],['Template',(()=>{ const snap=invTemplateSnap(i); return esc((snap.templateName||ENTITIES[i.entity].template)+(snap.version?(' · v'+snap.version):''))+(i.override?' <span class="tag-assume">Overridden</span>':'')+' <span class="xs muted">(snapshot)</span>'; })()]],'')}
-    <div class="col gap12"><div class="row"><h3 class="section-t grow">${ic('inn',16)}Incoming — client payments</h3>${i.status==='sent'&&balance(i)>0?btn('Record payment',{act:'openPayment',a:i.id,cls:'btn-xs'}):''}</div>
-      ${i.payments.length?`<div class="tbl-wrap" style="border:1px solid var(--border);border-radius:10px"><table class="tbl compact"><thead><tr><th>Received date</th><th class="num">Amount</th><th>Payment method</th><th>Reference number</th><th>Note</th></tr></thead><tbody>${i.payments.map(x=>`<tr class="compact"><td class="small">${fmtD(x.date)}</td><td class="num tnum medium">${money(x.amount)}</td><td class="small">${esc(x.method)}</td><td class="small mono">${esc(x.ref||'—')}</td><td class="xs">${x.reason?`<b>Partial:</b> ${esc(x.reason)}`:esc(x.note||'—')}</td></tr>`).join('')}</tbody></table></div>`:`<p class="small muted" style="margin:0">${i.status==='sent'?'No payments recorded yet.':'Payment tracking starts when the invoice is sent.'}</p>`}
-    </div>
-    ${po?`<div class="box" style="border-color:var(--border-2);background:var(--surface-2)"><div class="row"><h3 class="section-t grow">${ic('out',16)}Outgoing — vendor payout</h3>${badge(po.vps,PO_TONE[po.vps])}${po.status!=='Paid'?badge(po.status,PO_TONE[po.status]):''}</div>
-      ${po.payMissing&&!po.rec?alertBox('danger','alert',`<span>${esc(PAY_ERR)}</span><div>${btn('Open placement',{act:'openPlacement',a:p.id,cls:'btn-xs'})}</div>`):''}
-      ${kv([['Vendor',esc(po.vendor.name)],['Amount payable',po.expected!=null?`${money(po.expected)} <span class="muted small">(${hrs(i.hours)} × ${money(p.pay)})</span>`:'<span class="diff">Pay rate missing</span>'],['Paid so far',po.rec?`${money(po.paid)}${po.partial?` · <b>${money(po.remaining)} remaining</b>`:''}`:'—'],['Due',`${fmtD(po.due)} <span class="muted small">(timesheet + Net ${po.vendor.terms})</span>`],['Last payout',po.rec?`${fmtD(po.rec.paid)} · ${esc(po.rec.ref||'—')}`:'—']])}
-      <div class="row wrap" style="margin-top:10px">${po.partial?btn('Record remaining payout',{act:'openPayout',a:i.id,cls:'btn-xs',icon:'out'})+' ':''}${!po.rec?btn('Record payout',{act:'openPayout',a:i.id,cls:'btn-xs',icon:'out'}):!po.confirm?undoBtn({ key:'conf-'+i.id, label:'Send payment confirmation', doneLabel:'Confirmation sent', icon:'mail', undoneMsg:'no confirmation was sent', run:()=>ACT.sendConfirm(i.id) }):'<span class="xs muted">Confirmation sent '+fmtD(po.confirm)+'</span>'}<span class="xs muted">Independent of the client payment above — client payment never completes a vendor payout.</span></div></div>`:''}
-    ${(()=>{ const a = apprInfo(i); if(!a) return ''; return `<div class="box"><div class="row wrap"><h3 class="section-t grow">${ic('checkCircle',16)}Client approval</h3>${badge(a.status,APPR_TONE[a.status])}${a.pendingDays!=null?badge(plural(a.pendingDays,'day')+' pending',a.pendingDays>14?'warning':'neutral','nodot'):''}${assume(18,'Provisional')}</div>
-      ${kv([['Submitted to client',fmtD(a.submittedDate)],['Client contact',esc(a.clientContact||'—')],['Response date',a.responseDate?fmtD(a.responseDate):'—'],['Notes',esc(a.notes||'—')],...(a.status==='Rejected'?[['Rejection reason',`<span style="color:var(--danger)">${esc(a.rejectionReason||'—')}</span>`]]:[])])}
-      <p class="xs muted" style="margin:8px 0 0"><b>Next action:</b> ${esc(a.next)}</p>
-      <div class="row wrap" style="margin-top:10px">${btn(a.status==='Awaiting Approval'?'Record client response':'Update response',{act:'openApproval',a:i.id,cls:'btn-xs',icon:'edit'})}<span class="xs muted">Tracked separately from verification and payment.</span></div></div>`; })()}
-    ${(()=>{ const L = lateInfo(i); if(!L || !L.delayedDays) return ''; const lt = d.lateTried && !(i.lateTsReason||'').trim() && !(d.lateReason||'').trim(); return `<div class="box" style="border-color:var(--warning-line);background:#FFF9F2"><div class="row wrap"><h3 class="section-t grow">${ic('clock',16)}Late timesheet impact</h3>${badge(plural(L.delayedDays,'day')+' late','warning')}${assume(19,'Provisional rule')}</div>
-      ${kv([['Expected by',`${fmtD(L.expected)} <span class="muted small">(period end + 2 days)</span>`],['Received',fmtD(L.actual)],['Delay',plural(L.delayedDays,'day')],...(L.vendorTerms!=null?[['Original vendor payout date',fmtD(L.originalPayoutDate)],['Revised vendor payout date',`<b>${fmtD(L.revisedPayoutDate)}</b> <span class="muted small">(received + Net ${L.vendorTerms})</span>`]]:[['Vendor payout','Not applicable — direct consultant']])])}
-      ${field('Reason for the delay', ta('lt-r','ui.drawer.lateReason',d.lateReason!=null?d.lateReason:L.reason,{rows:2,ph:'e.g. Vendor sent the signed timesheet after the cut-off',err:lt}), { for:'lt-r', req:true, err:lt?'Add a reason for the late timesheet.':'', help:'Stored on the invoice and shown in the audit log.' })}
-      <div>${btn('Save reason',{act:'saveLateReason',a:i.id,cls:'btn-xs',icon:'check'})}</div></div>`; })()}
-    <div class="col gap12"><h3 class="section-t">${ic('mail',16)}Communication</h3>
-      ${(i.emails.length||reminders(i).length)?`<ul class="col" style="list-style:none;margin:0;padding:0;gap:6px">${i.emails.map(e=>`<li class="row small" style="align-items:flex-start"><span style="color:var(--${e.status==='Sent'?'success':'danger'})">${ic(e.status==='Sent'?'check':'xCircle',14,2)}</span><span class="grow">${esc(e.type)} → ${esc(e.to)}<div class="xs muted">${fmtD(e.date)} · ${esc(e.status)}${e.status!=='Sent'?' (simulated failure)':''}</div></span></li>`).join('')}
-        ${reminders(i).filter(r=>r.state!=='Sent').map(r=>`<li class="row small" style="align-items:flex-start"><span class="faint">${ic('clock',14,2)}</span><span class="grow">${esc(r.title)}<div class="xs muted">${fmtD(r.date)} · ${esc(r.state)}</div></span></li>`).join('')}</ul>`:'<p class="small muted" style="margin:0">No emails yet.</p>'}</div>
-    <details class="box"><summary class="section-t" style="cursor:pointer">Audit log (${i.log.length})</summary><ul style="margin:10px 0 0;padding-left:18px" class="small">${i.log.slice().reverse().map(l=>`<li style="margin-bottom:6px">${esc(l.text)} <span class="muted xs">· ${esc(l.who)}, ${fmtD(l.at)}</span></li>`).join('')||'<li class="muted">No entries</li>'}</ul></details>
+    <section class="k-tr" aria-label="Invoice summary">
+      <div class="row"><span class="k-pill ${pill[1]}">${esc(pill[0])}</span></div>
+      <p class="k-tr-amt"><span class="sr-only">${open?'Amount open':'Invoice total'} </span>${money(shown)}</p>
+      <p class="k-tr-cap">${esc(cap.trim())}</p>
+      ${act?`<div class="row wrap" style="margin-top:14px">${btn(act.label,{act:act.act,a:i.id,cls:'btn-sm btn-primary',icon:act.icon})}${remind?btn('Set reminders',{act:'openSchedule',a:i.id,cls:'btn-sm',icon:'clock'}):''}</div>`:''}
+      <ol class="k-tr-steps" aria-label="Progress">${steps.map(([t,dt,st],idx)=>`<li class="k-tr-step ${st||'pend'}"><div class="l"><span class="k-tr-node"><span class="ring"></span>${node(st)}</span>${idx<steps.length-1?'<span class="rail" aria-hidden="true"><i></i></span>':''}</div><div class="k-tr-txt"><p class="k-tr-t">${esc(t)}${dt?` <span class="xs muted" style="font-weight:400">· ${fmtD(dt)}</span>`:''}</p></div></li>`).join('')}</ol>
+    </section>
+    ${i.payments.length?`<div class="col gap4">${i.payments.map(x=>`<p class="small" style="margin:0">${fmtD(x.date)} · ${money(x.amount)} · ${esc(x.method)}${x.reason?` · ${esc(x.reason)}`:''}</p>`).join('')}</div>`:''}
+    ${i.status==='sent'&&!remind?`<div class="row wrap" style="justify-content:space-between;align-items:center"><span class="small">Reminders · ${esc((i.payments||[]).length&&!scheduleOf(i)?'Off':scheduleLabel(i))}</span>${scheduleOf(i)?btn('Edit',{act:'openSchedule',a:i.id,cls:'btn-xs'}):''}</div>`:''}
+    ${po?`<details class="box"><summary class="section-t" style="cursor:pointer">Vendor payout · ${esc(po.vps)}</summary>
+      <p class="small" style="margin:10px 0">${esc(po.vendor.name)} · ${po.expected!=null?money(po.expected):'Pay rate missing'}${po.rec?` · ${money(po.paid)} paid`:''}${po.partial?` · ${money(po.remaining)} left`:''}</p>
+      ${po.payMissing&&!po.rec?`<p class="small" style="margin:0 0 8px">${esc(PAY_ERR)}</p>`:''}
+      <div class="row wrap">${po.partial?btn('Record remaining',{act:'openPayout',a:i.id,cls:'btn-xs'}):!po.rec?btn('Record payout',{act:'openPayout',a:i.id,cls:'btn-xs'}):!po.confirm?undoBtn({ key:'conf-'+i.id, label:'Send confirmation', doneLabel:'Confirmation sent', icon:'mail', undoneMsg:'no confirmation was sent', run:()=>ACT.sendConfirm(i.id) }):`<span class="xs muted">Confirmation sent ${fmtD(po.confirm)}</span>`}</div>
+    </details>`:''}
+    ${a?`<details class="box"><summary class="section-t" style="cursor:pointer">Client response · ${esc(a.status)}</summary>
+      <p class="small" style="margin:10px 0">${a.responseDate?`Reply ${fmtD(a.responseDate)}`:`Sent ${fmtD(a.submittedDate)}`}${a.clientContact?` · ${esc(a.clientContact)}`:''}</p>
+      ${a.status==='Rejected'&&a.rejectionReason?`<p class="small" style="margin:0 0 8px">${esc(a.rejectionReason)}</p>`:''}
+      ${btn(a.status==='Awaiting Approval'?'Record response':'Update response',{act:'openApproval',a:i.id,cls:'btn-xs'})}
+    </details>`:''}
+    ${L&&L.delayedDays?`<details class="box"><summary class="section-t" style="cursor:pointer">Timesheet was ${plural(L.delayedDays,'day')} late</summary>
+      <p class="small" style="margin:10px 0">Expected ${fmtD(L.expected)} · received ${fmtD(L.actual)}</p>
+      ${field('Reason', ta('lt-r','ui.drawer.lateReason',d.lateReason!=null?d.lateReason:L.reason,{rows:2,ph:'Why it arrived late'}), { for:'lt-r' })}
+      <div>${btn('Save reason',{act:'saveLateReason',a:i.id,cls:'btn-xs'})}</div>
+    </details>`:''}
+    <details class="box"><summary class="section-t" style="cursor:pointer">Invoice details</summary>
+      ${kv([['Hours',`${hrs(i.hours)} × ${money(i.rate)}`],['PO',i.po?esc(i.po):(c.po==='required'?'<span class="diff">Missing</span>':'—')],['Placement',`<a data-act="openPlacement" data-a="${p.id}">${esc(p.id)}</a>`],['Template',esc(snap.templateName||ENTITIES[i.entity].short)],['Terms',esc(invTerms(i).text)]])}
+    </details>
+    ${(i.emails||[]).length?`<details class="box"><summary class="section-t" style="cursor:pointer">${plural(i.emails.length,'email')}</summary>
+      <ul class="col" style="list-style:none;margin:10px 0 0;padding:0;gap:6px">${i.emails.slice().reverse().map(e=>`<li class="small">${esc(e.type)} → ${esc(e.to)}<div class="xs muted">${fmtD(e.date)} · ${esc(e.status)}</div></li>`).join('')}</ul>
+    </details>`:''}
+    <details class="box"><summary class="section-t" style="cursor:pointer">History (${i.log.length})</summary>
+      <ul style="margin:10px 0 0;padding-left:18px" class="small">${i.log.slice().reverse().map(l=>`<li style="margin-bottom:6px">${esc(l.text)} <span class="muted xs">· ${fmtD(l.at)}</span></li>`).join('')||'<li class="muted">No entries</li>'}</ul>
+    </details>
   </div>
-  <div class="drawer-foot">${btn('Preview PDF',{act:'openPreview',a:i.id,icon:'file',cls:'btn-sm'})}${btn('Verification',{act:'openAudit',a:i.id,icon:'shield',cls:'btn-sm'})}<span class="grow"></span>${rowMenu('dm-'+i.id, invMenu(i).slice(3))}</div>`;
+  <div class="drawer-foot">${btn('Preview',{act:'openPreview',a:i.id,icon:'file',cls:'btn-sm'})}<span class="grow"></span>${rowMenu('dm-'+i.id, invMenu(i).filter(it=>it==='-'||it.head||it.act!=='openInv'))}</div>`;
 }
 
 /* 10.2 Client form drawer (Screen 06) */
@@ -4255,8 +4311,8 @@ function mEmail(m){
     ${f.type==='reminder'?alertBox('info','mail','<b>Manual payment reminder</b><span>HR or Super Admin must review the recipient and click Send reminder. No reminder is sent automatically.</span>'):''}${alertBox('danger','lock',`<b>Sending blocked — verification required.</b><span>${esc(no)} is <b>${WF[i.status][0]}</b>. Invoices can be emailed only after they pass verification.</span><div>${btn('Open verification',{act:'openAudit',a:i.id,cls:'btn-sm btn-primary',icon:'shield'})}</div>`)}</div>
     <div class="modal-foot"><span class="grow"></span>${btn('Close',{act:'closeModal'})}</div>`;
   if(f.phase==='sent') return `${head(f.type==='reminder'?'Reminder sent':'Invoice sent', esc(no)+' · '+esc(c.name))}
-    <div class="modal-body">${alertBox('success','checkCircle',`<b>${f.type==='reminder'?'Payment reminder':'Invoice'} sent to ${esc(f.sentTo)} (simulated).</b><span>From ${esc(E.from)}. ${f.type==='invoice'?`Status is now <b>Sent</b>; payment tracking has started. ${esc(reminderSummaryText())} Nothing is sent automatically in this prototype.`:'Recorded in the invoice communication history.'}</span>`)}</div>
-    <div class="modal-foot">${btn('Close',{act:'closeModal'})}<span class="grow"></span>${(()=>{ const nx = S.data.invoices.find(x=>x.status==='verified'); return nx?btn('Send next verified: '+invNo(nx),{act:'openEmail',a:nx.id,iconR:'arrowR'}):''; })()}${btn('View invoice',{act:'openInv',a:i.id,cls:'btn-primary'})}</div>`;
+    <div class="modal-body">${alertBox('success','checkCircle',`<b>Sent to ${esc(f.sentTo)}.</b><span>${f.type==='invoice'?'Next, set the payment reminders. They go out on the dates you save, and stop when a payment is recorded.':'Saved on this invoice.'}</span>`)}</div>
+    <div class="modal-foot">${btn('Close',{act:'closeModal'})}<span class="grow"></span>${f.type==='invoice'&&i.status==='sent'?btn('Set reminders',{act:'openSchedule',a:i.id,cls:'btn-primary',icon:'clock'}):btn('View invoice',{act:'openInv',a:i.id,cls:'btn-primary'})}</div>`;
   const recips = emailRecipients(i), rc = recipientCheck(i, f), bad = rc.invalid, vnd = vendorOf(p);
   const toErr = f.tried && !rc.to.length, badErr = f.tried && bad.length;
   const sending = f.phase==='sending';
@@ -4289,7 +4345,7 @@ function mEmail(m){
         ${field('Subject', inp('em-sub','ui.modal.f.subject',f.subject,{live:'change'}), { for:'em-sub', req:true })}
         ${field('Message', ta('em-msg','ui.modal.f.msg',f.msg,{rows:6,live:'change'}), { for:'em-msg' })}
         <div class="file-row"><span class="file-ic" style="background:var(--danger-bg);color:var(--danger)">PDF</span><span class="col grow"><span class="small medium">${esc(no.replace(/\//g,'-'))}.pdf</span><span class="xs muted">Invoice + ${f.type==='reminder'?'payment summary':'2 timesheet proof pages'} · ~420 KB · compiled on send (simulated) · limit 25 MB (enforced)</span></span>${btn('Preview',{act:'openPreview',a:i.id,cls:'btn-xs btn-ghost',icon:'eye'})}</div>
-        <span class="xs muted row" style="gap:6px">${ic('clock',13)}${esc(reminderSummaryText())} <a data-act="openReminderSettings">Reminder settings</a> ${assume(9,'Reminder rules')}</span>
+        <span class="xs muted row" style="gap:6px">${ic('clock',13)}After send, set reminder dates on the invoice. <a data-act="openReminderSettings">Default dates</a></span>
       </div>
       <div class="col gap4"><span class="xs muted">Preview — what the client receives</span>
         <div class="box" style="background:#FBFBFC;padding:0;overflow:hidden">
@@ -4323,11 +4379,11 @@ function mPayment(m){
       ${field('Transaction / reference #', inp('pm-ref','ui.modal.f.ref',f.ref,{ph:'e.g. ACH-9923841 or Check #4891'}), { for:'pm-ref' })}
     </div>
     <div class="alert ${full?'alert-success':partial?'alert-warning':'alert-neutral'}" aria-live="polite"><span class="a-ic">${ic(full?'checkCircle':partial?'alert':'info',18,2)}</span><div class="a-body">
-      ${full?`<b>Result: Paid</b><span>Balance becomes $0.00 and scheduled payment reminders stop.</span>`: partial?`<b>Result: Partially Paid</b><span>Remaining balance <b>${money(after)}</b>. A reason is required and the admin will be notified (simulated).</span>`:'<span>Enter an amount to see how the payment status will change.</span>'}</div></div>
+      ${full?`<b>Paid in full.</b><span>Reminders stop.</span>`: partial?`<b>Part paid.</b><span>${money(after)} still open. Reminders stop. A reason is required.</span>`:'<span>Enter the amount received.</span>'}</div></div>
     ${partial?`<div class="form-grid">${field('Reason for partial payment', sel('pm-rsn','ui.modal.f.reason',f.reason,[['','Select a reason…'],'Client disputed hours','Deduction or short payment','Installment agreed','Remittance in transit','Other'],{err:reasonErr&&!f.reason}), { for:'pm-rsn', req:true, err: !f.reason?reasonErr:'' })}
       ${field(f.reason==='Other'?'Describe the reason':'Details', inp('pm-rt','ui.modal.f.reasonText',f.reasonText,{ph:'e.g. 56 hours under client manager review',err:f.reason==='Other'&&reasonErr}), { for:'pm-rt', req:f.reason==='Other', err: f.reason==='Other'?reasonErr:'' })}</div>`:''}
     ${field('Payment notes', ta('pm-note','ui.modal.f.note',f.note,{ph:'Optional notes about remittance or deductions',rows:2}), { for:'pm-note' })}
-    <span class="xs muted row" style="gap:6px">${ic('info',13)}This records money received from the client only (“Client Payment Received”). It never completes the vendor payout — that is recorded separately in Vendor payments. ${assume(6,'Partial payment rules')}</span>
+    <span class="xs muted">Recording a payment stops reminders. Vendor payout is separate.</span>
   </div>
   <div class="modal-foot"><span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn('Save payment',{act:'savePayment',cls:'btn-primary',icon:'check'})}</div>`;
 }
@@ -4562,10 +4618,10 @@ function reminderPreview(R){
 }
 function mReminder(m){
   const f = m.f, e = reminderProblems(f), prev = reminderPreview(f);
-  return `${head('Reminder settings', 'Suggested payment-reminder dates. Nothing is sent automatically.')}
+  return `${head('Reminder settings', 'Default dates for a new invoice. Change them per invoice after you send.')}
   <div class="modal-body" data-keep-scroll>
     ${formLegend()}
-    ${alertBox('info','info','<span>Saving stores the preference in this browser session. Email and in-app channels are labels only — this prototype never sends a reminder.</span>')}
+    ${alertBox('info','info','<span>These dates only prefill a schedule. Nothing is sent until you save reminders on an invoice.</span>')}
     <label class="check"><input type="checkbox" data-model="ui.modal.f.enabled" data-live="change" ${f.enabled?'checked':''}><span class="col"><span class="medium">Enable payment reminder suggestions</span><span class="xs muted">Turn off to hide suggested dates on sent invoices.</span></span></label>
     <div class="col gap12" style="margin-top:12px;${f.enabled?'':'opacity:.55;pointer-events:none'}">
       ${e.timing?`<span class="err">${ic('alertCircle',13,2)}${esc(e.timing)}</span>`:''}
@@ -4745,7 +4801,43 @@ function mEditInv(m){
   </div>
   <div class="modal-foot"><span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn('Save changes',{act:'saveEditInvoice',cls:'btn-primary',icon:'check'})}</div>`;
 }
-const MODALS = { audit:mAudit, email:mEmail, payment:mPayment, payout:mPayout, override:mOverride, onboard:mOnboard, preview:mPreview, rule:mRule, notes:mNotes, reminder:mReminder, employer:mEmployer, approval:mApproval, progress:mProgress, vdview:mVdView, editinv:mEditInv };
+function tsKeyParts(id){ const i = String(id||'').indexOf('|'); return { plId:String(id||'').slice(0,i), perId:String(id||'').slice(i+1) }; }
+function tsMailDefaults(plId, perId){
+  const p = pl(plId), person = consOf(p), per = pe(perId), client = cl(p.client);
+  const first = (person.name||'').split(' ')[0] || person.name;
+  return { to:person.email, subject:`Timesheet needed — ${per.label}`, msg:`Hello ${first},\n\nPlease send your timesheet for ${client.name}, ${per.label}.\n\nThank you.` };
+}
+function mTsMail(m){
+  const { plId, perId } = tsKeyParts(m.id), p = pl(plId), person = consOf(p), per = pe(perId);
+  if(!p || !person || !per) return '';
+  const f = m.f, asked = S.data.reminders.find(r=>r.key===plId+'|'+perId);
+  const bad = f.tried && !EMAIL_RE.test((f.to||'').trim());
+  const subBad = f.tried && !(f.subject||'').trim();
+  return `${head(asked?'Ask again':'Ask for timesheet', `${esc(person.name)} · ${esc(per.label)}`)}
+  <div class="modal-body">
+    ${asked?`<p class="small muted" style="margin:0 0 12px">Last asked ${fmtD(asked.date)}.</p>`:''}
+    ${field('To', inp('ts-to','ui.modal.f.to',f.to,{live:'change',err:bad}), { for:'ts-to', req:true, err:bad?'Enter the consultant’s email.':'' })}
+    ${field('Subject', inp('ts-sub','ui.modal.f.subject',f.subject,{live:'change',err:subBad}), { for:'ts-sub', req:true, err:subBad?'Enter a subject.':'' })}
+    ${field('Message', ta('ts-msg','ui.modal.f.msg',f.msg,{rows:5,live:'change'}), { for:'ts-msg' })}
+  </div>
+  <div class="modal-foot"><span class="xs muted">Simulated — stays in this browser.</span><span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn('Send request',{act:'sendTsMail',cls:'btn-primary',icon:'send'})}</div>`;
+}
+function mSchedule(m){
+  const i = iv(m.id); if(!i) return '';
+  const f = m.f, dates = f.dates||[], paid = (i.payments||[]).length>0 || balance(i)<=0;
+  const status = paid ? 'stopped' : (f.status||'active');
+  const problem = f.tried && status==='active' && (!dates.length || dates.some(d=>!d) || new Set(dates).size!==dates.length) ? (!dates.length||dates.some(d=>!d)?'Add a date for each reminder.':'Use each date once.') : '';
+  return `${head('Payment reminders', `${esc(invNo(i))} · ${esc(cl(i.client).name)}`)}
+  <div class="modal-body">
+    <div class="row wrap" style="justify-content:space-between;margin-bottom:12px"><span class="small">${status==='active'?'On. Each date sends once.':'Stopped.'}</span>${paid?badge('Stopped','neutral'):badge(status==='active'?'On':'Stopped', status==='active'?'success':'neutral')}</div>
+    <p class="small muted" style="margin:0 0 12px">${paid?'A payment was recorded, so reminders stay off.':'Any payment stops this schedule. You can change the dates until then.'}</p>
+    ${problem?`<span class="err" style="margin-bottom:8px">${ic('alertCircle',13,2)}${esc(problem)}</span>`:''}
+    <div class="col gap8">${dates.map((d,k)=>`<div class="row" style="gap:8px;align-items:center">${inp('sch-'+k,'ui.modal.f.dates.'+k,d,{type:'date',live:'change'})}${btn('Remove',{act:'removeSchedDate',a:String(k),cls:'btn-xs btn-ghost',aria:'Remove reminder date '+(k+1)})}</div>`).join('')}</div>
+    ${paid?'':`<div style="margin-top:10px">${btn('Add date',{act:'addSchedDate',cls:'btn-xs',icon:'plus'})}</div>`}
+  </div>
+  <div class="modal-foot">${paid?'':btn(status==='active'?'Stop':'Turn on',{act:'toggleSchedule',cls:'btn-ghost'})}<span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn('Save',{act:'saveSchedule',cls:'btn-primary',icon:'check',disabled:paid})}</div>`;
+}
+const MODALS = { audit:mAudit, email:mEmail, payment:mPayment, payout:mPayout, override:mOverride, onboard:mOnboard, preview:mPreview, rule:mRule, notes:mNotes, reminder:mReminder, employer:mEmployer, approval:mApproval, progress:mProgress, vdview:mVdView, editinv:mEditInv, tsmail:mTsMail, schedule:mSchedule };
 
 /* ---------- 11. Rendering, routing, feedback ---------- */
 let HASH = (()=>{ try{ return location.hash || '#/overview'; }catch(e){ return '#/overview'; } })();
@@ -4817,6 +4909,7 @@ function render(){
 }
 function renderNow(){
   _c = null;
+  const sentN = runSchedules();
   const ae = document.activeElement, fid = ae && ae.id; let selr = null, fkey = null;
   if(ae && ae!==document.body && !fid){ if(ae.dataset && ae.dataset.act) fkey = `[data-act="${ae.dataset.act}"]`+(ae.dataset.a!=null?`[data-a="${CSS.escape(ae.dataset.a)}"]`:'')+(ae.dataset.b!=null?`[data-b="${CSS.escape(ae.dataset.b)}"]`:''); else { const all = [...document.querySelectorAll(FOC)]; fkey = all.indexOf(ae); } }
   try{ if(ae && typeof ae.selectionStart==='number') selr = [ae.selectionStart, ae.selectionEnd]; }catch(e){}
@@ -4842,6 +4935,7 @@ function renderNow(){
   const sideNav = document.getElementById('side-nav');
   if(sideNav && scrolls['side-nav']!=null) sideNav.scrollTop = scrolls['side-nav'];
   save();
+  if(sentN) toast(sentN===1?'Payment reminder sent':'Payment reminders sent','info');
 }
 function toast(msg, tone='success', action){
   const box = document.getElementById('toasts'), el = document.createElement('div');
@@ -4926,26 +5020,14 @@ ACT.attClearSel = () => { if(S.ui.att) S.ui.att.sel = {}; render(); };
 ACT.attShowAll = () => { if(!S.ui.att) S.ui.att = { filter:'all', showAll:true, expanded:{}, sel:{} }; S.ui.att.showAll = true; render(); };
 ACT.attShowLess = () => { if(S.ui.att) S.ui.att.showAll = false; render(); };
 ACT.attBulkRemind = () => {
-  const items = attentionItems().filter(t => S.ui.att && S.ui.att.sel && S.ui.att.sel[t.id]);
-  if(!items.length || !items.every(t => t.bulk==='reminder' || t.bulk==='ts-reminder')){
-    toast('Select only reminder-eligible items.','info'); return;
-  }
-  const pay = items.filter(t=>t.bulk==='reminder'), ts = items.filter(t=>t.bulk==='ts-reminder');
-  if(pay.length && ts.length){
-    toast('Client payment reminders and timesheet reminders cannot be mixed.','info'); return;
-  }
-  if(pay.length){
-    confirmBox('Send payment reminders?', `Compose reminders for ${plural(pay.length,'overdue invoice')}. You will review each email before it is sent.`, 'Continue', 'neutral', () => {
-      S.ui.att.sel = {};
-      ACT.openEmail(pay[0].a, 'reminder');
-      if(pay.length>1) toast(`${pay.length-1} more selected — send the next from Needs your attention.`,'info');
-    });
-    return;
-  }
-  confirmBox('Send timesheet reminders?', `Send reminders for ${plural(ts.length,'missing timesheet')} (simulated).`, 'Send reminders', 'neutral', () => {
-    ts.forEach(t => ACT.tsReminder(t.a, t.b));
+  const items = attentionItems().filter(t => S.ui.att && S.ui.att.sel && S.ui.att.sel[t.id] && t.bulk==='ts-reminder');
+  if(!items.length){ toast('Select missing timesheets first.','info'); return; }
+  if(items.length===1){ S.ui.att.sel = {}; ACT.openTsMail(items[0].a, items[0].b); return; }
+  confirmBox('Ask for timesheets?', `Send the standard request to ${plural(items.length,'consultant')}.`, 'Send', 'neutral', () => {
+    items.forEach(t => sendTsRequest(t.a, t.b, tsMailDefaults(t.a, t.b)));
     S.ui.att.sel = {};
-    toast(`${plural(ts.length,'timesheet reminder')} sent (simulated)`);
+    toast(`Asked ${plural(items.length,'consultant')}`);
+    render();
   });
 };
 ACT.attBulkBatch = () => {
@@ -5173,8 +5255,9 @@ ACT.savePayment = () => {
   i.payments.push({ id:uid('PM'), amount:amt, date:f.date, method:f.method, ref:f.ref, note:f.note, reason, recorded:TODAY, by:'Ganesh' });
   const st = payStatus(i);
   log(i, `Client payment recorded: ${money(amt)} received ${fmtD(f.date)} via ${f.method}${f.ref?' ('+f.ref+')':''} — status ${st}`);
-  if(st==='Partially Paid') notify(`Partial payment on ${invNo(i)}: ${money(amt)} received, ${money(balance(i))} open. Admin notified.`, 'warning', '#/invoices?inv='+i.id);
-  else notify(`${invNo(i)} marked Paid — payment reminders stopped.`, 'info', '#/invoices?inv='+i.id);
+  if(i.schedule && i.schedule.status!=='stopped'){ i.schedule.status = 'stopped'; i.schedule.reason = 'payment'; }
+  if(st==='Partially Paid') notify(`Partial payment on ${invNo(i)}. Reminders stopped. ${money(balance(i))} still open.`, 'warning', '#/invoices?inv='+i.id);
+  else notify(`${invNo(i)} paid in full. Reminders stopped.`, 'info', '#/invoices?inv='+i.id);
   S.ui.modal = null; S.ui._restore = S.ui._opener;
   toast(`${invNo(i)}: ${st} · balance ${money(balance(i))}`, 'success', S.ui.drawer?null:{ label:'View invoice', fn:()=>ACT.openInv(i.id) });
   render();
@@ -5207,12 +5290,48 @@ ACT.applyOverride = () => {
     S.ui.modal = null; toast('Template override applied'+(i.status==='awaiting'?' — invoice needs re-verification':''),'info');
   });
 };
-ACT.tsReminder = (plId, perId) => {
-  const p = pl(plId), c = consOf(p), v = vendorOf(p), key = plId+'|'+perId, ex = S.data.reminders.find(r=>r.key===key);
-  if(ex) ex.date = TODAY; else S.data.reminders.push({ key, date:TODAY });
-  const to = [c.email, vendorContactable(v)?v.contactEmail:null].filter(Boolean).join(' and ');
-  notify(`Timesheet reminder sent to ${to} for ${pe(perId).label}.`, 'info', '#/reports');
-  toast(`Timesheet reminder sent to ${c.name}${vendorContactable(v)?' and '+v.name:''} (simulated)${!v.direct&&!vendorContactable(v)?' — employer not contacted (Do not contact)':''}`); render();
+function sendTsRequest(plId, perId, f){
+  const person = consOf(pl(plId)), key = plId+'|'+perId, to = (f.to||'').trim();
+  const ex = S.data.reminders.find(r=>r.key===key);
+  if(ex){ ex.date = TODAY; ex.to = to; ex.count = (ex.count||1)+1; }
+  else S.data.reminders.push({ key, date:TODAY, to, count:1 });
+  notify(`Timesheet request sent to ${person.name}.`, 'info', '#/reports');
+}
+ACT.openTsMail = (plId, perId) => openModal({ type:'tsmail', id:plId+'|'+perId, f:Object.assign(tsMailDefaults(plId, perId), { tried:false }) });
+ACT.sendTsMail = () => {
+  const m = S.ui.modal, f = m.f, { plId, perId } = tsKeyParts(m.id);
+  f.tried = true;
+  if(!EMAIL_RE.test((f.to||'').trim()) || !(f.subject||'').trim()){ render(); return; }
+  sendTsRequest(plId, perId, f);
+  S.ui.modal = null;
+  toast(`Asked ${consOf(pl(plId)).name} for the timesheet`);
+  render();
+};
+ACT.tsReminder = (plId, perId) => ACT.openTsMail(plId, perId);
+ACT.openSchedule = id => {
+  const i = iv(id);
+  if(!i || i.status!=='sent'){ toast('Send the invoice first.','info'); return; }
+  const existing = scheduleOf(i);
+  const dates = existing ? existing.dates.slice() : defaultScheduleDates(i.due);
+  if(!dates.length) dates.push(TODAY);
+  const paid = (i.payments||[]).length>0 || balance(i)<=0;
+  openModal({ type:'schedule', id, f:{ dates, status: paid ? 'stopped' : (existing ? existing.status : 'active'), tried:false } });
+};
+ACT.addSchedDate = () => { const f = S.ui.modal.f; f.dates = f.dates||[]; f.dates.push(''); render(); };
+ACT.removeSchedDate = k => { S.ui.modal.f.dates.splice(+k,1); render(); };
+ACT.toggleSchedule = () => { const f = S.ui.modal.f; f.status = f.status==='stopped' ? 'active' : 'stopped'; render(); };
+ACT.saveSchedule = () => {
+  const m = S.ui.modal, i = iv(m.id), f = m.f;
+  const paid = (i.payments||[]).length>0 || balance(i)<=0;
+  const dates = (f.dates||[]).map(d=>String(d||'').trim()).filter(Boolean);
+  f.tried = true;
+  if(!paid && f.status!=='stopped' && (!dates.length || dates.length!==(f.dates||[]).length || new Set(dates).size!==dates.length)){ render(); return; }
+  const prev = (i.schedule && i.schedule.sent) || [];
+  i.schedule = { status: paid || f.status==='stopped' ? 'stopped' : 'active', reason: paid ? 'payment' : (f.status==='stopped'?'manual':''), dates, sent: prev.filter(s=>dates.includes(s.date)) };
+  log(i, i.schedule.status==='stopped' ? 'Payment reminders stopped' : `Payment reminders set for ${dates.map(fmtD).join(', ')}`);
+  S.ui.modal = null;
+  toast(i.schedule.status==='stopped' ? 'Reminders stopped' : 'Reminders saved');
+  render();
 };
 ACT.progressNotify = () => { const c = C(); notify(`Progress summary: ${c.awaiting} awaiting verification, ${c.verified} ready to send, ${c.unpaid} unpaid, ${c.gapCount} missing invoices.`, 'info', '#/reports'); toast('Progress summary sent to the invoicing team (simulated)'); render(); };
 ACT.exportCSV = mode => {
@@ -5692,8 +5811,8 @@ function cmdItems(){
     { sec:'Actions', id:'verify', label:'Review an invoice in verification', icon:'shield', kw:'approve audit check', ph:'Which invoice?', children:()=>I.filter(i=>['awaiting','correction','draft'].includes(i.status)).map(i=>inv(i,()=>ACT.openAudit(i.id),verifyLabel(i)[0])) },
     { sec:'Actions', id:'send', label:'Send a verified invoice', icon:'send', kw:'email', ph:'Which invoice?', children:()=>I.filter(i=>i.status==='verified').map(i=>inv(i,()=>ACT.openEmail(i.id),money(invTotal(i)))) },
     { sec:'Actions', id:'pay', label:'Record a client payment', icon:'inn', kw:'paid receive money', ph:'Which invoice was paid?', children:()=>I.filter(i=>i.status==='sent'&&balance(i)>0).map(i=>inv(i,()=>ACT.openPayment(i.id),money(balance(i))+' open')) },
-    { sec:'Actions', id:'remind', label:'Send a payment reminder', icon:'mail', kw:'overdue chase', ph:'Which invoice?', children:()=>I.filter(i=>i.status==='sent'&&balance(i)>0).map(i=>inv(i,()=>ACT.openEmail(i.id,'reminder'),overdueDays(i)?overdueDays(i)+' d overdue':'due '+fmtDs(i.due))) },
-    { sec:'Actions', id:'tsrem', label:'Send a timesheet reminder', icon:'timesheet', kw:'missing late', ph:'Which consultant?', children:()=>c.gaps.filter(g=>g.kind==='nots').map(g=>({ id:'g-'+g.pl.id+g.per.id, label:`${consOf(g.pl).name} · ${g.per.label}`, hint:`${g.daysLate} d late`, icon:'user', run:()=>ACT.tsReminder(g.pl.id,g.per.id) })) },
+    { sec:'Actions', id:'remind', label:'Set payment reminders', icon:'clock', kw:'overdue chase schedule', ph:'Which invoice?', children:()=>I.filter(i=>i.status==='sent'&&!(i.payments||[]).length&&balance(i)>0).map(i=>inv(i,()=>ACT.openSchedule(i.id),scheduleLabel(i))) },
+    { sec:'Actions', id:'tsrem', label:'Ask for a timesheet', icon:'timesheet', kw:'missing late email consultant', ph:'Which consultant?', children:()=>c.gaps.filter(g=>g.kind==='nots').map(g=>({ id:'g-'+g.pl.id+g.per.id, label:`${consOf(g.pl).name} · ${g.per.label}`, hint:g.rem?'Asked':'Not asked', icon:'user', run:()=>ACT.openTsMail(g.pl.id,g.per.id) })) },
     { sec:'Actions', id:'payout', label:'Record a vendor payout', icon:'out', kw:'sub-vendor employer pay', ph:'Which payout?', children:()=>c.payouts.filter(x=>x.p.status!=='Paid').map(({i,p})=>({ id:'p-'+i.id, label:`${p.vendor.name} · ${consOf(pl(i.placement)).name}`, hint:poMoney(p.remaining), icon:'out', run:()=>ACT.openPayout(i.id) })) },
     { sec:'Actions', id:'onboard', label:'Onboard consultant', icon:'userPlus', kw:'new hire add person', run:()=>ACT.openOnboard() },
     { sec:'Actions', id:'client', label:'Add client', icon:'building', kw:'company new', run:()=>ACT.openClient('new') },
@@ -6187,6 +6306,6 @@ document.documentElement.lang = 'en';
 })();
 </script>
 <script src="scripts/payroll-core.js?v=2"></script>
-<script src="scripts/payroll.js?v=13"></script>
+<script src="scripts/payroll.js?v=14"></script>
 </body>
 </html>

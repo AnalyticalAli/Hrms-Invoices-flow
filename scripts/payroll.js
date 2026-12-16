@@ -93,7 +93,7 @@ function runNet(r){
   return { t:P.totals(lines), live:r.status==='draft' };
 }
 function isPreparer(r, u){ const s = P.latest(r); return !!s && s.preparers.includes(u.id); }
-function nextAction(r){
+function payNextAction(r){
   const u = me();
   if(r.status==='draft' && can('prepare')) return { label:'Continue', tone:'neutral', primary:true };
   if(r.status==='pending' && can('review') && r.reviewer===u.id && !isPreparer(r,u)) return { label:'Review', tone:'pending', primary:true };
@@ -102,7 +102,7 @@ function nextAction(r){
   return { label:'View', tone:'neutral', primary:false };
 }
 function myQueue(){
-  return pdb().runs.map(r=>({ r, a:nextAction(r) })).filter(x=>x.a.primary)
+  return pdb().runs.map(r=>({ r, a:payNextAction(r) })).filter(x=>x.a.primary)
     .sort((x,y)=>{
       const rank = { danger:0, pending:1, info:2, neutral:3 };
       return rank[x.a.tone]-rank[y.a.tone] || x.r.month.localeCompare(y.r.month);
@@ -149,7 +149,7 @@ function vPayroll(){
   const tid = 'pay-runs';
   const useDt = window.DT && DT.configs[tid];
   const rows = list.map(r=>{
-    const a = nextAction(r), n = runNet(r);
+    const a = payNextAction(r), n = runNet(r);
     const cells = {
       period: td('Pay period', `<a class="medium" href="${runHref(r.id)}">${esc(r.label)}</a><div class="xs muted">${esc(groupName(r.group))}</div>`, 'pay-rt-main'),
       runId: td('Run ID', `<span class="mono">${esc(r.id)}</span>`),
