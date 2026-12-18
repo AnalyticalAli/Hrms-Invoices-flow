@@ -348,7 +348,11 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .input-pre span{padding:0 10px;color:var(--muted);border-right:1px solid var(--border);height:100%;display:grid;place-items:center;background:var(--surface-2);font-size:13px}
 .input-pre input{border:0;outline:0;height:100%;flex:1;min-width:0;padding:0 10px;font-size:13.5px}
 .input-pre:focus-within{outline:2px solid var(--primary);border-color:var(--primary)}
+.date-pick{position:relative;display:grid;place-items:center;width:38px;height:38px;flex:none;border:1px solid var(--border-2);border-radius:8px;background:#fff;color:var(--muted);cursor:pointer}
+.date-pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .input-pre.invalid{border-color:var(--danger-solid)}
+.input-suf{width:132px;flex:none}
+.input-suf span{border-right:0;border-left:1px solid var(--border)}
 .fieldset{border:1px solid var(--border);border-radius:10px;padding:16px;margin:0;display:flex;flex-direction:column;gap:14px}
 .fieldset legend{padding:0 6px;font-size:13px;font-weight:600;color:var(--text)}
 .fs-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -1753,23 +1757,30 @@ const ENTITIES = {
   AP:{ id:'AP', name:'APT IT Professional Services, Inc.', short:'APT IT', from:'invoice@aptit.com', mark:'AP', template:'APT IT — Blue corner banner, minimal grid', templateId:'tpl-aptit' }
 };
 const TS_FORMATS = ['Client portal screenshot (weekly)','SAP / Empower client timesheet','Fieldglass export','Signed paper timesheet (scan)','Other'];
+const MANAGERS = [
+  { id:'IM1', name:'Ganesh Rao' },
+  { id:'IM2', name:'Priya Nair' },
+  { id:'IM3', name:'Arjun Mehta' },
+  { id:'IM4', name:'Elena Brooks' }
+];
+const CLIENT_MANAGER = { C1:'IM1', C2:'IM2', C3:'IM3', C4:'IM4' };
 const CYCLE_LABEL = { weekly:'Weekly', biweekly:'Biweekly', monthly:'Monthly', yearly:'Yearly', custom:'Custom' };
 
 function seed(){
   const clients = [
-    { id:'C1', name:'BOA', prefix:'BOA', rule:{type:'custom', day:22}, terms:45, termsOther:'', tsDueDate:'2026-10-23', po:'none', poNumber:'',
+    { id:'C1', name:'BOA', prefix:'BOA', manager:'IM1', rule:{type:'custom', day:22}, terms:45, termsOther:'', tsDueDate:'2026-10-23', po:'none', poNumber:'',
       address:'', status:'active',
       recipients:[{ email:'billing@boa.example', label:'Client billing (not in the spreadsheet)', primary:true }],
       contact:{ name:'', email:'', phone:'', phoneOk:false } },
-    { id:'C2', name:'Delux', prefix:'DLX', rule:{type:'custom', day:22}, terms:45, termsOther:'', tsDueDate:'2026-10-23', po:'none', poNumber:'',
+    { id:'C2', name:'Delux', prefix:'DLX', manager:'IM2', rule:{type:'custom', day:22}, terms:45, termsOther:'', tsDueDate:'2026-10-23', po:'none', poNumber:'',
       address:'', status:'active',
       recipients:[{ email:'billing@delux.example', label:'Client billing (not in the spreadsheet)', primary:true }],
       contact:{ name:'', email:'', phone:'', phoneOk:false } },
-    { id:'C3', name:'AMEX', prefix:'AMX', rule:{type:'custom', day:22}, terms:45, termsOther:'', tsDueDate:'2026-10-23', po:'none', poNumber:'',
+    { id:'C3', name:'AMEX', prefix:'AMX', manager:'IM3', rule:{type:'custom', day:22}, terms:45, termsOther:'', tsDueDate:'2026-10-23', po:'none', poNumber:'',
       address:'', status:'active',
       recipients:[{ email:'billing@amex.example', label:'Client billing (not in the spreadsheet)', primary:true }],
       contact:{ name:'', email:'', phone:'', phoneOk:false } },
-    { id:'C4', name:'Demo Client', prefix:'DEMO', rule:{type:'custom', day:22}, terms:30, termsOther:'', tsDueDate:'2026-10-23', po:'none', poNumber:'',
+    { id:'C4', name:'Demo Client', prefix:'DEMO', manager:'IM4', rule:{type:'custom', day:22}, terms:30, termsOther:'', tsDueDate:'2026-10-23', po:'none', poNumber:'',
       address:'100 Practice Street', status:'active',
       recipients:[{ email:'billing@demo.example', label:'Sample inbox for walking the invoice flow', primary:true }],
       contact:{ name:'Demo AP', email:'ap@demo.example', phone:'', phoneOk:false } }
@@ -1818,12 +1829,12 @@ function seed(){
     { id:'E23', name:'Demo · Sam Okonkwo', email:'sam.okonkwo@example.com', vendor:'V0', client:'C4', entity:'AP', pay:59, bill:79, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'paid' }
   ];
   const consultants = people.map(p => ({ id:p.id, name:p.name, email:p.email, phone:'', vendor:p.vendor, status:'active', added:p.start }));
-  const placements = people.map((p, n) => ({ id:'PL-'+(101+n), consultant:p.id, client:p.client, start:p.start, end:p.end, bill:p.bill, ot:0, pay:p.pay, entity:p.entity, tsFormat:TS_FORMATS[0], title:'Consultant', termsOverride:null }));
+  const placements = people.map((p, n) => ({ id:'PL-'+(101+n), consultant:p.id, client:p.client, implementationManager:CLIENT_MANAGER[p.client]||'', start:p.start, end:p.end, bill:p.bill, ot:0, pay:p.pay, entity:p.entity, tsFormat:TS_FORMATS[0], title:'Consultant', termsOverride:null }));
   const timesheets = {};
   const L = (at,text,who='Ganesh') => ({ at, who, text });
   const inv = (o) => Object.assign({ tax:0, adj:0, adjNote:'', po:'', payments:[], payout:null, emails:[], log:[], edits:0, editNote:'', correction:null, override:null, approval:null, lateTsReason:'', extraLines:[], dates:{} }, o);
   const invoices = [];
-  const data = { clients, vendors, consultants, placements, timesheets, invoices, notifications:[], batches:[], reminders:[], vendorDocs:[], summaries:[] };
+  const data = { clients, vendors, consultants, placements, timesheets, invoices, notifications:[], batches:[], reminders:[], vendorDocs:[], summaries:[], managers:MANAGERS.map(m=>({...m})) };
   data.periods = buildPeriods(clients);
   const seq = {};
   people.forEach(person => {
@@ -2003,7 +2014,10 @@ function load(){
         delete c.tsDueDays;
       });
       dd.vendors.forEach(v=>{ if(!v.direct && !v.contactPref) v.contactPref = 'yes'; });
-      dd.placements.forEach(p=>{ if(p.termsOverride===undefined) p.termsOverride = null; });
+      if(!Array.isArray(dd.managers)) dd.managers = [];
+      MANAGERS.forEach(m=>{ if(!dd.managers.some(x=>x.id===m.id)) dd.managers.push({...m}); });
+      dd.clients.forEach(c=>{ if(!c.manager && CLIENT_MANAGER[c.id]) c.manager = CLIENT_MANAGER[c.id]; });
+      dd.placements.forEach(p=>{ if(p.termsOverride===undefined) p.termsOverride = null; if(p.implementationManager==null) p.implementationManager = CLIENT_MANAGER[p.client]||''; });
       dd.invoices.forEach(i=>{ if(i.approval===undefined) i.approval = null; if(i.lateTsReason===undefined) i.lateTsReason = ''; if(!Array.isArray(i.extraLines)) i.extraLines = []; });
       if(s.ui.batch && s.ui.batch.ocr==='running') s.ui.batch.ocr='idle'; return s; } }
   }catch(e){ /* storage unavailable — fall back to memory */ }
@@ -2014,6 +2028,54 @@ function save(){ clearTimeout(saveT); saveT = setTimeout(()=>{ try{ const c = Ob
 
 /* ---------- 6. Lookups & derived business logic ---------- */
 const cl = id => S.data.clients.find(c=>c.id===id);
+const im = id => (S.data.managers||[]).find(m=>m.id===id);
+function managerOpts(){ return [['','Choose a manager…'], ...(S.data.managers||[]).map(m=>[m.id, m.name])]; }
+/* When the client changes, offer that client's implementation manager. A later manual pick is kept. */
+function suggestManager(f, clientId, key){
+  if(!clientId || f._mgrFor===clientId) return;
+  f._mgrFor = clientId;
+  const c = cl(clientId);
+  if(c && c.manager) f[key] = c.manager;
+}
+/* A reminder is a number of days before, on, or after the due date. The schedule stores the calendar date. */
+function schedRowFromIso(due, iso){
+  if(!due || !/^\d{4}-\d{2}-\d{2}$/.test(iso||'')) return { days:'', when:'after' };
+  const n = diffDays(due, iso);
+  if(n<0) return { days:-n, when:'before' };
+  if(n>0) return { days:n, when:'after' };
+  return { days:0, when:'on' };
+}
+function schedRowIso(due, row){
+  if(!due || !row) return '';
+  const when = row.when==='before' || row.when==='on' ? row.when : 'after';
+  if(when==='on') return due;
+  const raw = String(row.days==null?'':row.days).trim();
+  if(!/^\d+$/.test(raw) || +raw>365) return '';
+  return addDays(due, when==='before' ? -+raw : +raw);
+}
+function schedRowBad(row){
+  if(!row || row.when==='on') return false;
+  const raw = String(row.days==null?'':row.days).trim();
+  return !/^\d+$/.test(raw) || +raw>365;
+}
+function schedDayPhrase(due, iso){
+  const n = diffDays(due, iso);
+  if(n<0) return plural(-n,'day')+' before the due date';
+  if(n>0) return plural(n,'day')+' after the due date';
+  return 'On the due date';
+}
+function defaultScheduleRows(){
+  const R = S.settings.reminders || {};
+  const rows = [];
+  if(R.enabled!==false){
+    if(+R.beforeDays>0) rows.push({ days:+R.beforeDays, when:'before' });
+    if(R.onDue) rows.push({ days:0, when:'on' });
+    if(+R.afterDays>0) rows.push({ days:+R.afterDays, when:'after' });
+  }
+  const out = rows.slice(0, Math.max(1, +R.maxAttempts||1));
+  if(!out.length) out.push({ days:'', when:'after' });
+  return out;
+}
 const pl = id => S.data.placements.find(p=>p.id===id);
 const co = id => S.data.consultants.find(c=>c.id===id);
 const ve = id => S.data.vendors.find(v=>v.id===id);
@@ -4138,7 +4200,7 @@ function dInvoice(d){
   const a = apprInfo(i), L = lateInfo(i), snap = invTemplateSnap(i), extras = invExtraLines(i);
   const group = (title, aside, body) => `<section class="box"><div class="row wrap" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px"><h3 class="section-t" style="margin:0">${title}</h3><div class="row wrap" style="gap:6px">${aside||''}</div></div>${body}</section>`;
   const remindNote = sch && sch.reason==='payment' ? 'Stopped when a payment was recorded.' : sch && sch.reason==='manual' ? 'Stopped by you.' : (i.payments||[]).length && !sch ? 'Off, because a payment was recorded.' : '';
-  const remindDates = sch && sch.dates.length ? `<ul class="col" style="list-style:none;margin:10px 0 0;padding:0;gap:6px">${sch.dates.map(dt=>{ const sent=(sch.sent||[]).find(s=>s.date===dt); return `<li class="small">${fmtD(dt)} · ${sent?`Sent to ${esc(sent.to)}`:'Scheduled'}</li>`; }).join('')}</ul>` : '';
+  const remindDates = sch && sch.dates.length ? `<ul class="col" style="list-style:none;margin:10px 0 0;padding:0;gap:6px">${sch.dates.map(dt=>{ const sent=(sch.sent||[]).find(s=>s.date===dt); return `<li class="small">${esc(schedDayPhrase(i.due, dt))} · ${fmtD(dt)} · ${sent?`Sent to ${esc(sent.to)}`:'Scheduled'}</li>`; }).join('')}</ul>` : '';
   return `${dhead(esc(invNo(i)), `${esc(c.name)} · ${esc(person.name)} · ${esc(per.label)}`)}
   <div class="drawer-body" id="drawer-body" data-keep-scroll>
     <section class="k-tr" aria-label="Invoice summary">
@@ -4264,18 +4326,19 @@ function dConsultant(d){
 
 /* 10.4 Placement drawer (Screen 07 detail) */
 function dPlacement(d){
-  const p = pl(d.id), f = d.f, c = cl(p.client), con = consOf(p), v = vendorOf(p), iss = plIssues(Object.assign({}, p, f, { bill:+f.bill||null })), t = f.tried;
+  const p = pl(d.id), f = d.f, c = cl(p.client), con = consOf(p), v = vendorOf(p), mgr = im(f.implementationManager), iss = plIssues(Object.assign({}, p, f, { bill:+f.bill||null })), t = f.tried;
   const I = S.data.invoices.filter(i=>i.placement===p.id);
   const dateErr = t && f.start && f.end && f.end<=f.start, payBad = !(+f.pay>0);
-  return `${dhead(esc(p.id)+' · '+esc(p.title||'Placement'), `${esc(con.name)} at ${esc(c.name)}`, `<div class="row wrap" style="margin-top:6px">${badge(...plStatus(p))}</div>`)}
+  return `${dhead(esc(p.id)+' · '+esc(p.title||'Placement'), `${esc(con.name)} at ${esc(c.name)}${mgr?' · '+esc(mgr.name):''}`, `<div class="row wrap" style="margin-top:6px">${badge(...plStatus(p))}</div>`)}
   <div class="drawer-body" id="drawer-body" data-keep-scroll>
     ${formLegend()}
     <div class="chain" aria-label="Relationship"><span class="node"><small>Consultant</small>${esc(con.name)}</span><span class="arr">${ic('arrowR',16)}</span><span class="node"><small>Employed by</small>${esc(v.direct?'Direct':v.name)}</span><span class="arr">${ic('arrowR',16)}</span><span class="node"><small>Placed at · billed to</small>${esc(c.name)}</span><span class="arr">${ic('arrowR',16)}</span><span class="node"><small>Invoice recipient</small>${esc((c.recipients.find(r=>r.primary)||{}).email||'—')}</span></div>
     ${iss.length ? alertBox('danger','alert',`<b>Not billable — complete: ${esc(iss.join(', '))}</b><span>Invoices cannot be generated for this placement until these are set.</span>`) : alertBox('success','checkCircle','<span>This placement has everything needed for invoicing.</span>')}
     <fieldset class="fieldset"><legend>Engagement</legend><div class="form-grid">
       ${I.length
-        ? field('Client', `<input class="input" id="pd-cl" type="text" value="${esc(c.name)}" readonly aria-describedby="pd-cl-help">`, { for:'pd-cl', cls:'span2', help:`<span id="pd-cl-help">Locked — ${plural(I.length,'invoice')} already billed to ${esc(c.name)}. If ${esc(con.name)} now works somewhere else, use <b>Move to new client</b> below.</span>` })
-        : field('Client', sel('pd-cl','ui.drawer.f.client',f.client||p.client,S.data.clients.map(x=>[x.id,x.name])), { for:'pd-cl', cls:'span2', help:`You can change this until the first invoice is created. Client not listed? <a data-act="go" data-a="#/clients" href="#/clients">Add it in Clients</a>.` })}
+        ? field('Client', `<input class="input" id="pd-cl" type="text" value="${esc(c.name)}" readonly aria-describedby="pd-cl-help">`, { for:'pd-cl', help:`<span id="pd-cl-help">Locked — ${plural(I.length,'invoice')} already billed to ${esc(c.name)}. If ${esc(con.name)} now works somewhere else, use <b>Move to new client</b> below.</span>` })
+        : field('Client', sel('pd-cl','ui.drawer.f.client',f.client||p.client,S.data.clients.map(x=>[x.id,x.name])), { for:'pd-cl', help:`You can change this until the first invoice is created. Client not listed? <a data-act="go" data-a="#/clients" href="#/clients">Add it in Clients</a>.` })}
+      ${field('Implementation manager', sel('pd-im','ui.drawer.f.implementationManager',f.implementationManager||'',managerOpts()), { for:'pd-im', help:'Who looks after this consultant at the client.' })}
       ${field('Job title', inp('pd-t','ui.drawer.f.title',f.title), { for:'pd-t', cls:'span2' })}
       ${field('Start date', inp('pd-s','ui.drawer.f.start',f.start,{type:'date'}), { for:'pd-s', req:true })}
       ${field('Scheduled end date', inp('pd-e','ui.drawer.f.end',f.end,{type:'date',err:dateErr}), { for:'pd-e', req:true, err:dateErr?'End date must be after the start date.':'' })}
@@ -4565,7 +4628,7 @@ function mOverride(m){
 
 /* 10.10 Onboard new consultant (Screen 09) */
 function mOnboard(m){
-  const f = m.f, t = f.tried, c = cl(f.client), v = ve(f.vendor);
+  const f = m.f, t = f.tried; suggestManager(f, f.client, 'implementationManager'); const c = cl(f.client), v = ve(f.vendor);
   const dup = f.name && S.data.consultants.find(x=>x.name.trim().toLowerCase()===f.name.trim().toLowerCase());
   const dateErr = t && (!f.start ? 'Required.' : '') || (f.start && f.end && f.end<=f.start ? 'End date must be after the start date.' : '');
   const billMissing = [!f.bill&&'Bill rate', !f.tsFormat&&'Timesheet format', f.tsFormat==='Other'&&!f.tsOther&&'Timesheet format details'].filter(Boolean);
@@ -4588,6 +4651,7 @@ function mOnboard(m){
     </fieldset>
     <fieldset class="fieldset"><legend>3 · Placement & billing</legend><div class="form-grid">
       ${field('Placed at (client)', sel('ob-c','ui.modal.f.client',f.client,[['','Select client…'],...S.data.clients.map(x=>[x.id,x.name])],{err:t&&!f.client}), { for:'ob-c', req:true, err:t&&!f.client?'Select the client.':'' })}
+      ${field('Implementation manager', sel('ob-im','ui.modal.f.implementationManager',f.implementationManager||'',managerOpts()), { for:'ob-im', help:'Who looks after this consultant at the client.' })}
       ${field('Job title', inp('ob-t','ui.modal.f.title',f.title,{ph:'e.g. Data Engineer'}), { for:'ob-t' })}
       ${field('Start date', inp('ob-s','ui.modal.f.start',f.start,{type:'date',err:t&&!f.start,live:'change'}), { for:'ob-s', req:true, err:t&&!f.start?'Required.':'' })}
       ${field('End date', inp('ob-en','ui.modal.f.end',f.end,{type:'date',err:(t&&!f.end)||(f.start&&f.end&&f.end<=f.start),live:'change'}), { for:'ob-en', req:true, err:t&&!f.end?'Required.':(f.start&&f.end&&f.end<=f.start)?'End date must be after the start date.':'' })}
@@ -4953,7 +5017,7 @@ function mTsMail(m){
 const moveMinDate = p => S.data.invoices.filter(i=>i.placement===p.id).map(i=>pe(i.period).end).reduce((a,b)=>b>a?b:a, p.start);
 function mMove(m){
   const p = pl(m.id); if(!p) return '';
-  const f = m.f, t = f.tried, from = cl(p.client), con = consOf(p), to = cl(f.client);
+  const f = m.f, t = f.tried, from = cl(p.client), con = consOf(p); suggestManager(f, f.client, 'manager'); const to = cl(f.client), mgr = im(f.manager);
   const n = S.data.invoices.filter(i=>i.placement===p.id).length, min = moveMinDate(p);
   const clientErr = t && !to ? 'Choose the new client.' : '';
   const dateErr = t && (!f.date || f.date<=min) ? `Pick a date after ${fmtD(min)} — ${from.name} is already invoiced up to then.` : '';
@@ -4961,30 +5025,45 @@ function mMove(m){
   const lastDay = f.date ? addDays(f.date,-1) : '';
   return `${head('Move to new client', `${esc(con.name)} · ${esc(p.id)} at ${esc(from.name)}`)}
   <div class="modal-body col gap12">
-    ${field('New client', sel('mv-cl','ui.modal.f.client',f.client,[['','Choose a client…'],...S.data.clients.filter(x=>x.id!==p.client).map(x=>[x.id,x.name])],{err:clientErr}), { for:'mv-cl', req:true, err:clientErr, help:`Not listed? <a data-act="go" data-a="#/clients" href="#/clients">Add it in Clients</a> first.` })}
     <div class="form-grid">
+      ${field('New client', sel('mv-cl','ui.modal.f.client',f.client,[['','Choose a client…'],...S.data.clients.filter(x=>x.id!==p.client).map(x=>[x.id,x.name])],{err:clientErr}), { for:'mv-cl', req:true, err:clientErr, help:`Not listed? <a data-act="go" data-a="#/clients" href="#/clients">Add it in Clients</a> first.` })}
+      ${field('Implementation manager', sel('mv-im','ui.modal.f.manager',f.manager||'',managerOpts()), { for:'mv-im', help:'Who looks after this consultant at the new client.' })}
       ${field('First day at new client', inp('mv-d','ui.modal.f.date',f.date,{type:'date',live:'change',err:dateErr}), { for:'mv-d', req:true, err:dateErr })}
       ${field('Bill rate ($/hr)', inp('mv-b','ui.modal.f.bill',f.bill,{type:'number',step:'0.01',min:0,live:'change',err:billErr}), { for:'mv-b', req:true, err:billErr, help:'What the new client pays' })}
     </div>
     ${field('Job title', inp('mv-t','ui.modal.f.title',f.title), { for:'mv-t' })}
-    ${alertBox('neutral','info',`<span><b>What happens</b><br>${esc(p.id)} at ${esc(from.name)} ends ${lastDay?'on '+fmtD(lastDay):'the day before the new start'}. Its ${plural(n,'invoice')} stay with ${esc(from.name)}.<br>A new placement starts at ${esc(to?to.name:'the new client')}${f.date?' on '+fmtD(f.date):''} with the same consultant, vendor and pay rate.</span>`)}
+    ${alertBox('neutral','info',`<span><b>What happens</b><br>${esc(p.id)} at ${esc(from.name)} ends ${lastDay?'on '+fmtD(lastDay):'the day before the new start'}. Its ${plural(n,'invoice')} stay with ${esc(from.name)}.<br>A new placement starts at ${esc(to?to.name:'the new client')}${f.date?' on '+fmtD(f.date):''} with the same consultant, vendor and pay rate${mgr?`. Implementation manager: ${esc(mgr.name)}`:''}.</span>`)}
   </div>
   <div class="modal-foot"><span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn('Move consultant',{act:'saveMove',cls:'btn-primary',icon:'arrowR'})}</div>`;
 }
 function mSchedule(m){
   const i = iv(m.id); if(!i) return '';
-  const f = m.f, dates = f.dates||[], paid = (i.payments||[]).length>0 || balance(i)<=0;
+  const f = m.f, rows = f.rows||[], paid = (i.payments||[]).length>0 || balance(i)<=0;
   const status = paid ? 'stopped' : (f.status||'active');
-  const problem = f.tried && status==='active' && (!dates.length || dates.some(d=>!d) || new Set(dates).size!==dates.length) ? (!dates.length||dates.some(d=>!d)?'Add a date for each reminder.':'Use each date once.') : '';
+  const isos = rows.map(r => schedRowIso(i.due, r));
+  const blank = !rows.length;
+  const badFmt = rows.some(schedRowBad);
+  const dup = isos.filter(Boolean).length!==new Set(isos.filter(Boolean)).size;
+  const problem = f.tried && status==='active' && (blank || badFmt || dup) ? (blank?'Add at least one reminder.':badFmt?'Enter a whole number of days, from 0 to 365.':'Use each timing once.') : '';
+  const on = status==='active';
+  const whenOpts = [['before','before the due date'],['on','on the due date'],['after','after the due date']];
+  const rowHtml = rows.map((r,k)=>{
+    const when = r.when==='before' || r.when==='on' ? r.when : 'after';
+    const rowBad = !!f.tried && status==='active' && schedRowBad(r);
+    const iso = isos[k];
+    const hint = !iso ? '' : iso===TODAY ? 'Today' : iso<TODAY ? fmtD(iso)+' · already due' : fmtD(iso);
+    const num = when==='on' ? '' : `<div class="input-pre input-suf ${rowBad?'invalid':''}"><input id="sch-${k}" type="number" min="0" max="365" step="1" inputmode="numeric" data-model="ui.modal.f.rows.${k}.days" data-num data-live="input" value="${esc(r.days==null?'':r.days)}" aria-label="Days for reminder ${k+1}" ${rowBad?'aria-invalid="true"':''} ${paid?'disabled':''}><span>days</span></div>`;
+    return `<div class="col" style="gap:4px"><div class="row" style="gap:8px;align-items:center">${num}${sel('sch-w-'+k,'ui.modal.f.rows.'+k+'.when',when,whenOpts,{style:'flex:1;min-width:0',aria:'When reminder '+(k+1)+' is sent',disabled:paid})}${btn('Remove',{act:'removeSchedDate',a:String(k),cls:'btn-xs btn-ghost',aria:'Remove reminder '+(k+1)})}</div>${hint?`<span class="xs muted">${esc(hint)}</span>`:''}</div>`;
+  }).join('');
   return `${head('Payment reminders', `${esc(invNo(i))} · ${esc(cl(i.client).name)}`)}
   <div class="modal-body">
-    <div class="row wrap" style="justify-content:space-between;margin-bottom:12px"><span class="small">${status==='active'?'On. Each date sends once.':'Stopped.'}</span>${paid?badge('Stopped','neutral'):badge(status==='active'?'On':'Stopped', status==='active'?'success':'neutral')}</div>
-    <p class="small muted" style="margin:0 0 12px">${paid?'A payment was recorded, so reminders stay off.':'Any payment stops this schedule. You can change the dates until then.'}</p>
+    <div class="row wrap" style="justify-content:space-between;align-items:center;margin-bottom:12px"><span class="small">${paid?'A payment stopped this schedule.':on?'Each reminder sends once.':'Off. These days stay saved until you turn it on.'}</span><label class="row" style="gap:8px;align-items:center;margin:0"><span class="small medium">${on?'On':'Off'}</span><input class="tb-switch" type="checkbox" data-act="toggleSchedule" ${on?'checked':''} ${paid?'disabled':''} aria-label="${on?'Turn reminders off':'Turn reminders on'}"></label></div>
+    <p class="small muted" style="margin:0 0 12px">${paid?'A payment was recorded, so reminders stay off.':'Any payment stops this schedule. Enter how many days before or after the due date. You can change the number or add another reminder.'}</p>
     ${problem?`<span class="err" style="margin-bottom:8px">${ic('alertCircle',13,2)}${esc(problem)}</span>`:''}
-    <div class="col gap8">${dates.map((d,k)=>`<div class="row" style="gap:8px;align-items:center">${inp('sch-'+k,'ui.modal.f.dates.'+k,d,{type:'date',live:'change'})}${btn('Remove',{act:'removeSchedDate',a:String(k),cls:'btn-xs btn-ghost',aria:'Remove reminder date '+(k+1)})}</div>`).join('')}</div>
-    ${paid?'':`<div style="margin-top:10px">${btn('Add date',{act:'addSchedDate',cls:'btn-xs',icon:'plus'})}</div>`}
+    <div class="col gap8">${rowHtml}</div>
+    ${paid?'':`<div style="margin-top:10px">${btn('Add reminder',{act:'addSchedDate',cls:'btn-xs',icon:'plus'})}</div>`}
   </div>
-  <div class="modal-foot">${paid?'':btn(status==='active'?'Stop':'Turn on',{act:'toggleSchedule',cls:'btn-ghost'})}<span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn('Save',{act:'saveSchedule',cls:'btn-primary',icon:'check',disabled:paid})}</div>`;
+  <div class="modal-foot"><button type="button" class="icon-btn" data-act="openScheduleSettings" aria-label="Reminder settings" title="Reminder settings"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button><span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn('Save',{act:'saveSchedule',cls:'btn-primary',icon:'check',disabled:paid})}</div>`;
 }
 const MODALS = { audit:mAudit, email:mEmail, payment:mPayment, payout:mPayout, override:mOverride, onboard:mOnboard, preview:mPreview, rule:mRule, notes:mNotes, reminder:mReminder, employer:mEmployer, approval:mApproval, progress:mProgress, vdview:mVdView, editinv:mEditInv, tsmail:mTsMail, schedule:mSchedule, move:mMove };
 
@@ -5236,7 +5315,7 @@ ACT.openEmail = (id, type) => { const i = iv(id); if(!canPerm('send')){ toast('S
 ACT.openPayment = id => { if(!canPerm('payments')){ toast('Recording payments is disabled for this role.','warning'); return; } const i = iv(id); if(i.status!=='sent'){ toast('Payments can be recorded after the invoice is sent.','info'); return; } openModal({ type:'payment', id, f:{ amount:balance(i).toFixed(2), date:TODAY, method:'ACH transfer', ref:'', note:'', reason:'', reasonText:'', tried:false } }); };
 ACT.openPayout = id => { const i = iv(id), p = payoutInfo(i); const left = p.payMissing ? '' : (p.remaining>0 ? p.remaining : p.expected).toFixed(2); openModal({ type:'payout', id, f:{ amount:left, date:TODAY, method:'ACH transfer', ref:'', confirm:p.contactable, lateReason:i.lateTsReason||'', tried:false } }); };
 ACT.openOverride = id => { const i = iv(id); openModal({ type:'override', id, f:{ entity:i.entity==='TS'?'AP':'TS', reason:'', tried:false } }); };
-ACT.openOnboard = () => openModal({ type:'onboard', f:{ termsOn:false, termsDays:'', name:'', email:'', phone:'', vendor:'V0', vOtherName:'', vOtherEmail:'', client:'', title:'', start:'', end:'', bill:'', ot:'', pay:'', placementType:'recurring', workLocation:'', scheduledStart:'', scheduledEnd:'', billRateUnit:'hourly', payRateUnit:'hourly', currency:'USD', rateEffectiveDate:'', perDiemAmount:'', perDiemType:'', overhead:'', invoiceFrequency:'', timesheetCycle:'', billingStartDate:'', poNumber:'', poExpiryDate:'', taxTerms:'', rateApprovalStatus:'pending', timesheetApprovalRequired:'yes', overtimeHolidayRules:'', reimbursableExpenseRules:'', clientInvoiceInstructions:'', contractReference:'', entity:'TS', tsFormat:'', tsOther:'', tried:false } });
+ACT.openOnboard = () => openModal({ type:'onboard', f:{ termsOn:false, termsDays:'', name:'', email:'', phone:'', vendor:'V0', vOtherName:'', vOtherEmail:'', client:'', implementationManager:'', title:'', start:'', end:'', bill:'', ot:'', pay:'', placementType:'recurring', workLocation:'', scheduledStart:'', scheduledEnd:'', billRateUnit:'hourly', payRateUnit:'hourly', currency:'USD', rateEffectiveDate:'', perDiemAmount:'', perDiemType:'', overhead:'', invoiceFrequency:'', timesheetCycle:'', billingStartDate:'', poNumber:'', poExpiryDate:'', taxTerms:'', rateApprovalStatus:'pending', timesheetApprovalRequired:'yes', overtimeHolidayRules:'', reimbursableExpenseRules:'', clientInvoiceInstructions:'', contractReference:'', entity:'TS', tsFormat:'', tsOther:'', tried:false } });
 ACT.openPreview = id => openModal({ type:'preview', id, f:{} }, true);
 ACT.openRule = id => { const c = id ? cl(id) : null; openModal({ type:'rule', f:{ client:id||'', type:c?c.rule.type:'', day:c&&c.rule.day||22, anchor:c&&c.rule.anchor||TODAY, tried:false } }); };
 ACT.openNotes = tab => openModal({ type:'notes', f:{ tab:tab||'screens' } }, true);
@@ -5493,23 +5572,24 @@ ACT.openSchedule = id => {
   const i = iv(id);
   if(!i || i.status!=='sent'){ toast('Send the invoice first.','info'); return; }
   const existing = scheduleOf(i);
-  const dates = existing ? existing.dates.slice() : defaultScheduleDates(i.due);
-  if(!dates.length) dates.push(TODAY);
+  const rows = existing ? (existing.dates.length ? existing.dates.map(d => schedRowFromIso(i.due, d)) : [{ days:'', when:'after' }]) : defaultScheduleRows();
   const paid = (i.payments||[]).length>0 || balance(i)<=0;
-  openModal({ type:'schedule', id, f:{ dates, status: paid ? 'stopped' : (existing ? existing.status : 'active'), tried:false } });
+  openModal({ type:'schedule', id, f:{ rows, status: paid ? 'stopped' : (existing ? existing.status : 'active'), tried:false } });
 };
-ACT.addSchedDate = () => { const f = S.ui.modal.f; f.dates = f.dates||[]; f.dates.push(''); render(); };
-ACT.removeSchedDate = k => { S.ui.modal.f.dates.splice(+k,1); render(); };
+ACT.addSchedDate = () => { const f = S.ui.modal.f; f.rows = f.rows||[]; f.rows.push({ days:'', when:'after' }); render(); };
+ACT.removeSchedDate = k => { S.ui.modal.f.rows.splice(+k,1); render(); };
 ACT.toggleSchedule = () => { const f = S.ui.modal.f; f.status = f.status==='stopped' ? 'active' : 'stopped'; render(); };
 ACT.saveSchedule = () => {
   const m = S.ui.modal, i = iv(m.id), f = m.f;
   const paid = (i.payments||[]).length>0 || balance(i)<=0;
-  const dates = (f.dates||[]).map(d=>String(d||'').trim()).filter(Boolean);
+  const rows = f.rows||[];
+  const dates = rows.map(r => schedRowIso(i.due, r));
   f.tried = true;
-  if(!paid && f.status!=='stopped' && (!dates.length || dates.length!==(f.dates||[]).length || new Set(dates).size!==dates.length)){ render(); return; }
+  if(!paid && f.status!=='stopped' && (!rows.length || rows.some(schedRowBad) || dates.some(d=>!d) || new Set(dates).size!==dates.length)){ render(); return; }
+  const stored = dates.filter(Boolean);
   const prev = (i.schedule && i.schedule.sent) || [];
-  i.schedule = { status: paid || f.status==='stopped' ? 'stopped' : 'active', reason: paid ? 'payment' : (f.status==='stopped'?'manual':''), dates, sent: prev.filter(s=>dates.includes(s.date)) };
-  log(i, i.schedule.status==='stopped' ? 'Payment reminders stopped' : `Payment reminders set for ${dates.map(fmtD).join(', ')}`);
+  i.schedule = { status: paid || f.status==='stopped' ? 'stopped' : 'active', reason: paid ? 'payment' : (f.status==='stopped'?'manual':''), dates:stored, sent: prev.filter(s=>stored.includes(s.date)) };
+  log(i, i.schedule.status==='stopped' ? 'Payment reminders stopped' : `Payment reminders set for ${stored.map(d=>schedDayPhrase(i.due, d)+' ('+fmtD(d)+')').join(', ')}`);
   S.ui.modal = null;
   toast(i.schedule.status==='stopped' ? 'Reminders stopped' : 'Reminders saved');
   render();
@@ -5560,22 +5640,23 @@ ACT.savePlacement = () => {
   if(!hasInv && f.client && cl(f.client) && f.client!==p.client) p.client = f.client;
   /* Existing invoices keep the terms they were created with — snapshot before the override changes. */
   S.data.invoices.filter(x=>x.placement===p.id && !x.terms).forEach(x=>{ const t0 = effTerms(p); x.terms = t0.text; x.termsDays = t0.days; x.termsSource = t0.source; });
-  Object.assign(p, { termsOverride:f.termsOn?+f.termsDays:null, title:f.title, start:f.start, end:f.end, bill:+f.bill||null, ot:+f.ot||0, pay:+f.pay||null, entity:f.entity, tsFormat:f.tsFormat, placementType:f.placementType||'recurring', location:f.location||'', actualStart:f.actualStart||f.start, actualEnd:f.actualEnd||'', billUnit:f.billUnit||'hourly', payUnit:f.payUnit||'hourly', currency:f.currency||'USD', rateEffective:f.rateEffective||f.start, perDiem:+f.perDiem||0, perDiemType:f.perDiemType||'daily', overhead:+f.overhead||0, invoiceFrequency:f.invoiceFrequency||cl(p.client).rule.type, timesheetCycle:f.timesheetCycle||cl(p.client).rule.type, billingStart:f.billingStart||f.start, poNumber:f.poNumber||'', poExpiry:f.poExpiry||'', taxTerms:f.taxTerms||'', rateApproval:f.rateApproval||'pending', tsApproval:f.tsApproval||'required', overtimeRules:f.overtimeRules||'', expenseRules:f.expenseRules||'', invoiceInstructions:f.invoiceInstructions||'', contractRef:f.contractRef||'', documents:f.documents||'' });
+  Object.assign(p, { termsOverride:f.termsOn?+f.termsDays:null, title:f.title, implementationManager:f.implementationManager||'', start:f.start, end:f.end, bill:+f.bill||null, ot:+f.ot||0, pay:+f.pay||null, entity:f.entity, tsFormat:f.tsFormat, placementType:f.placementType||'recurring', location:f.location||'', actualStart:f.actualStart||f.start, actualEnd:f.actualEnd||'', billUnit:f.billUnit||'hourly', payUnit:f.payUnit||'hourly', currency:f.currency||'USD', rateEffective:f.rateEffective||f.start, perDiem:+f.perDiem||0, perDiemType:f.perDiemType||'daily', overhead:+f.overhead||0, invoiceFrequency:f.invoiceFrequency||cl(p.client).rule.type, timesheetCycle:f.timesheetCycle||cl(p.client).rule.type, billingStart:f.billingStart||f.start, poNumber:f.poNumber||'', poExpiry:f.poExpiry||'', taxTerms:f.taxTerms||'', rateApproval:f.rateApproval||'pending', tsApproval:f.tsApproval||'required', overtimeRules:f.overtimeRules||'', expenseRules:f.expenseRules||'', invoiceInstructions:f.invoiceInstructions||'', contractRef:f.contractRef||'', documents:f.documents||'' });
   const iss = plIssues(p); S.ui.drawer = null;
   const moved = p.client!==fromClient ? ` Client changed from ${cl(fromClient).name} to ${cl(p.client).name}.` : '';
   toast(iss.length ? `${p.id} saved — still missing ${iss.join(', ').toLowerCase()}.${moved}` : `${p.id} saved — billable${rateChanged?'. New rate applies to future invoices.':''}${moved?'.'+moved:''}`, iss.length?'info':'success'); render();
 };
-ACT.openMovePlacement = id => { const p = pl(id); if(!p) return; const min = addDays(moveMinDate(p),1); openModal({ type:'move', id, f:{ client:'', date:TODAY>min?TODAY:min, bill:p.bill||'', title:p.title||'Consultant', tried:false } }); };
+ACT.openMovePlacement = id => { const p = pl(id); if(!p) return; const min = addDays(moveMinDate(p),1); openModal({ type:'move', id, f:{ client:'', manager:'', date:TODAY>min?TODAY:min, bill:p.bill||'', title:p.title||'Consultant', tried:false } }); };
 ACT.saveMove = () => {
   const m = S.ui.modal, f = m.f, p = pl(m.id); f.tried = true;
   if(!cl(f.client) || f.client===p.client || !f.date || f.date<=moveMinDate(p) || !(+f.bill>0)){ render(); toast('Complete the required fields marked *.','danger'); return; }
   const from = cl(p.client), to = cl(f.client);
   const id = 'PL-'+(100+S.data.placements.length+1);
   const end = p.end>f.date ? p.end : addDays(f.date,180);
-  S.data.placements.push(Object.assign({}, p, { id, client:to.id, start:f.date, end, bill:+f.bill, title:f.title||p.title, termsOverride:null, actualStart:f.date, actualEnd:'', rateEffective:f.date, billingStart:f.date, invoiceFrequency:to.rule.type, timesheetCycle:to.rule.type, poNumber:'', poExpiry:'', invoiceInstructions:'', contractRef:'', documents:'' }));
+  S.data.placements.push(Object.assign({}, p, { id, client:to.id, implementationManager:f.manager||'', start:f.date, end, bill:+f.bill, title:f.title||p.title, termsOverride:null, actualStart:f.date, actualEnd:'', rateEffective:f.date, billingStart:f.date, invoiceFrequency:to.rule.type, timesheetCycle:to.rule.type, poNumber:'', poExpiry:'', invoiceInstructions:'', contractRef:'', documents:'' }));
   if(p.end>=f.date){ p.end = addDays(f.date,-1); p.actualEnd = p.end; }
   S.ui.modal = null;
-  toast(`${consOf(p).name} moved: ${p.id} at ${from.name} ends ${fmtD(p.end)}, ${id} at ${to.name} starts ${fmtD(f.date)}`,'success');
+  const mgrName = im(f.manager);
+  toast(`${consOf(p).name} moved: ${p.id} at ${from.name} ends ${fmtD(p.end)}, ${id} at ${to.name} starts ${fmtD(f.date)}${mgrName?' · '+mgrName.name:''}`,'success');
   ACT.openPlacement(id);
 };
 ACT.saveOnboard = () => {
@@ -5585,7 +5666,7 @@ ACT.saveOnboard = () => {
   if(vendor==='other'){ vendor = 'V'+S.data.vendors.length; S.data.vendors.push({ id:vendor, name:f.vOtherName.trim(), email:f.vOtherEmail, invoiceEmail:f.vOtherEmail, phone:'', contact:'', contactEmail:f.vOtherEmail, terms:30, contactPref:'yes' }); }
   const cid = 'E'+(S.data.consultants.length+1), pid = 'PL-'+(100+S.data.placements.length+1);
   S.data.consultants.push({ id:cid, name:f.name.trim(), email:f.email, phone:f.phone, vendor, status:'active', added:TODAY });
-  const p = { id:pid, termsOverride:f.termsOn?+f.termsDays:null, consultant:cid, client:f.client, start:f.start, end:f.end, bill:+f.bill||null, ot:+f.ot||0, pay:+f.pay||null, entity:f.entity, tsFormat: f.tsFormat==='Other' ? (f.tsOther||'').trim() : f.tsFormat, title:f.title||'Consultant', placementType:f.placementType||'recurring', workLocation:f.workLocation||'', scheduledStart:f.scheduledStart||'', scheduledEnd:f.scheduledEnd||'', billRateUnit:f.billRateUnit||'hourly', payRateUnit:f.payRateUnit||'hourly', currency:f.currency||'USD', rateEffectiveDate:f.rateEffectiveDate||'', perDiemAmount:+f.perDiemAmount||0, perDiemType:f.perDiemType||'', overhead:+f.overhead||0, invoiceFrequency:f.invoiceFrequency||'', timesheetCycle:f.timesheetCycle||'', billingStartDate:f.billingStartDate||'', poNumber:f.poNumber||'', poExpiryDate:f.poExpiryDate||'', taxTerms:f.taxTerms||'', rateApprovalStatus:f.rateApprovalStatus||'pending', timesheetApprovalRequired:f.timesheetApprovalRequired!=='no', overtimeHolidayRules:f.overtimeHolidayRules||'', reimbursableExpenseRules:f.reimbursableExpenseRules||'', clientInvoiceInstructions:f.clientInvoiceInstructions||'', contractReference:f.contractReference||'' };
+  const p = { id:pid, termsOverride:f.termsOn?+f.termsDays:null, consultant:cid, client:f.client, implementationManager:f.implementationManager||'', start:f.start, end:f.end, bill:+f.bill||null, ot:+f.ot||0, pay:+f.pay||null, entity:f.entity, tsFormat: f.tsFormat==='Other' ? (f.tsOther||'').trim() : f.tsFormat, title:f.title||'Consultant', placementType:f.placementType||'recurring', workLocation:f.workLocation||'', scheduledStart:f.scheduledStart||'', scheduledEnd:f.scheduledEnd||'', billRateUnit:f.billRateUnit||'hourly', payRateUnit:f.payRateUnit||'hourly', currency:f.currency||'USD', rateEffectiveDate:f.rateEffectiveDate||'', perDiemAmount:+f.perDiemAmount||0, perDiemType:f.perDiemType||'', overhead:+f.overhead||0, invoiceFrequency:f.invoiceFrequency||'', timesheetCycle:f.timesheetCycle||'', billingStartDate:f.billingStartDate||'', poNumber:f.poNumber||'', poExpiryDate:f.poExpiryDate||'', taxTerms:f.taxTerms||'', rateApprovalStatus:f.rateApprovalStatus||'pending', timesheetApprovalRequired:f.timesheetApprovalRequired!=='no', overtimeHolidayRules:f.overtimeHolidayRules||'', reimbursableExpenseRules:f.reimbursableExpenseRules||'', clientInvoiceInstructions:f.clientInvoiceInstructions||'', contractReference:f.contractReference||'' };
   S.data.placements.push(p);
   const iss = plIssues(p); S.ui.modal = null;
   toast(`${f.name.trim()} onboarded · ${pid} ${iss.length?'saved as setup incomplete':'is billable'}`, iss.length?'info':'success', { label:'Open placement', fn:()=>ACT.openPlacement(pid) });
@@ -5605,12 +5686,13 @@ function commitSummary(f, status, snap){
   return rec;
 }
 ACT.openReminderSettings = () => openModal({ type:'reminder', f:Object.assign(clone(S.settings.reminders), { tried:false }) });
+ACT.openScheduleSettings = () => openModal({ type:'reminder', f:Object.assign(clone(S.settings.reminders), { tried:false }) }, true);
 ACT.resetReminders = () => { if(!S.ui.modal || S.ui.modal.type!=='reminder') return; S.ui.modal.f = Object.assign(clone(REM_DEFAULT), { tried:false }); toast('Reminder settings reset to defaults','info'); render(); };
 ACT.saveReminders = () => {
   const f = S.ui.modal.f; f.tried = true; const e = reminderProblems(f);
   if(Object.values(e).some(Boolean)){ render(); toast('Check the highlighted fields.','danger'); return; }
   S.settings.reminders = { enabled:!!f.enabled, beforeDays:+f.beforeDays||0, afterDays:+f.afterDays||0, onDue:!!f.onDue, toPrimary:!!f.toPrimary, ccContact:!!f.ccContact, extraTo:String(f.extraTo||'').trim(), extraCc:String(f.extraCc||'').trim(), channels:{ email:!!(f.channels&&f.channels.email), inApp:!!(f.channels&&f.channels.inApp) }, maxAttempts:+f.maxAttempts||3, stopWhenPaid:!!f.stopWhenPaid };
-  S.ui.modal = null; toast('Reminder settings saved'); render();
+  toast('Reminder settings saved'); ACT.closeModal();
 };
 ACT.openEmployer = id => {
   const v = ve(id); if(!v || v.direct){ toast('Direct payroll has no employer to edit.','info'); return; }
