@@ -1,0 +1,13 @@
+---
+description: BoardUI design rules — semantic tokens, type scale, conventions
+globs:
+alwaysApply: true
+---
+
+# BoardUI
+
+- Use semantic color tokens only (text/background/border/foreground/accent). Never hardcode hex/oklch or raw palette classes in components.
+- Prefer BoardUI composite type utilities / the project type scale over ad-hoc `text-sm font-medium` stacks.
+- Sidebar follows BoardUI floating panel anatomy: rounded-3xl, sidebar elevation shadow, selected nav = accent gradient + nav-selected shadow, white label/icon when selected.
+- Keep dark mode on the semantic token layer (no scattered `dark:` color overrides).
+- Merge classes with the project's `cx` helper when available.

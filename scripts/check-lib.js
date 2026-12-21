@@ -1,0 +1,10 @@
+const fs = require('fs');
+const h = fs.readFileSync('c:/Users/Shaker/Downloads/HRMS Dashboard UI/index.html', 'utf8');
+const i = h.indexOf("if(TB.tab==='library')");
+const j = h.indexOf("if(TB.tab==='designer')", i);
+console.log('--- boundary ---');
+console.log(h.slice(j - 550, j + 60));
+console.log('--- marker search ---');
+console.log('P2', h.includes('APTCORE-INVOICE-IMPROVEMENTS-P2'));
+console.log('helpers', h.includes('tbSnapForEntity'));
+console.log('invEditable', h.includes('invEditable'));

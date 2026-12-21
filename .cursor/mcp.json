@@ -1,0 +1,12 @@
+﻿{
+  "mcpServers": {
+    "heroui-react": {
+      "command": "npx",
+      "args": ["-y", "@heroui/react-mcp@latest"]
+    },
+    "boardui": {
+      "command": "npx",
+      "args": ["-y", "boardui@latest", "mcp"]
+    }
+  }
+}

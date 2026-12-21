@@ -467,6 +467,76 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .modal-head .ctx{font-size:13px;color:var(--muted);margin-top:2px}
 .modal-body{padding:18px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
 .modal-foot{display:flex;align-items:center;gap:10px;padding:14px 20px;border-top:1px solid var(--divider);background:#FCFCFD;border-radius:0 0 14px 14px;flex-wrap:wrap}
+.backdrop:has(.modal.sch){padding:20px 16px}
+.modal.sch{max-width:1080px;max-height:calc(100vh - 40px)}
+.modal.sch .modal-head,.modal.sch .sch-stats,.modal.sch .sch-tabs,.modal.sch .modal-foot{flex:none}
+.modal.sch .modal-body{flex:1;min-height:0}
+.sch-head{align-items:center;padding:16px 20px}
+.sch-mark{width:36px;height:36px;flex:none;border-radius:10px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center}
+.sch-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:14px 20px 0}
+.sch-stat{min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.sch-stat dt{margin:0;font-size:11.5px;font-weight:500;color:var(--muted)}
+.sch-stat dd{margin:3px 0 0;font-size:13.5px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sch-stat.due dd{color:var(--danger)}
+.sch-tabs{display:flex;gap:8px;padding:14px 20px 0}
+.sch-tabs button{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);font-size:13.5px;font-weight:600}
+.sch-tabs button[aria-selected="true"]{background:var(--primary-soft);color:var(--primary-d);border-color:transparent}
+.sch-tabs button:hover{color:var(--text)}
+.sch-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(250px,.8fr);gap:16px;align-items:start;padding-top:14px}
+.sch-main,.sch-side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.sch-note{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--primary-soft);color:var(--primary-d);font-size:12.5px;line-height:1.45}
+.sch-note a{font-weight:600}
+.sch-interval{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.sch-start,.sch-time{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.sch-interval.custom{grid-template-columns:minmax(0,1.3fr) 72px minmax(0,1fr)}
+.modal.lg.sch{max-width:760px}
+.sch-start.with-extra{grid-template-columns:minmax(0,1.4fr) minmax(110px,.6fr)}
+.sch-recip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sch-box{min-height:42px;padding:6px 8px;border:1px solid var(--border-2);border-radius:10px;background:var(--surface);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sch-box:focus-within{border-color:var(--accent-500);box-shadow:0 0 0 3px var(--ring-soft)}
+.sch-box.invalid{border-color:var(--danger-solid)}
+.sch-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;height:26px;padding:0 4px 0 8px;border-radius:999px;background:var(--primary-soft);color:var(--primary-d);font-size:12px;font-weight:500}
+.sch-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sch-chip button{width:18px;height:18px;border:0;border-radius:50%;background:transparent;color:inherit;display:grid;place-items:center}
+.sch-chip button:hover{background:var(--primary-soft-h)}
+.sch-box input{flex:1 1 90px;min-width:80px;height:26px;border:0;outline:0;background:transparent;font-size:12.5px;color:var(--text)}
+.sch-opts{display:flex;flex-direction:column;gap:8px}
+.sch-card{padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2)}
+.sch-card h3{display:flex;align-items:center;gap:7px;margin:0 0 12px;font-size:13.5px;font-weight:600}
+.sch-tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.sch-tl li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;position:relative;padding-bottom:14px}
+.sch-tl li:last-child{padding-bottom:0}
+.sch-tl li:not(:last-child)::before{content:"";position:absolute;left:8px;top:18px;bottom:0;width:1px;background:var(--border-2)}
+.sch-dot{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--border-strong);background:var(--surface);display:grid;place-items:center;color:var(--surface);z-index:1}
+.sch-tl li.done .sch-dot{border-color:var(--success-solid);background:var(--success-solid)}
+.sch-tl b{display:block;font-size:13px;font-weight:600}
+.sch-tl span{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.sch-sum{display:flex;flex-direction:column;gap:8px}
+.sch-sum div{display:flex;justify-content:space-between;gap:10px;font-size:12.5px}
+.sch-sum dt{color:var(--muted)}
+.sch-sum dd{margin:0;font-weight:600;text-align:right}
+.sch-pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+.sch-pill.rec{background:var(--primary-soft);color:var(--primary-d)}
+.sch-pill.on{background:var(--success-bg);color:var(--success)}
+.sch-pill.off{background:var(--surface-3);color:var(--text-3)}
+.sch-mail{display:flex;flex-direction:column;gap:12px}
+.sch-enable{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.sch-enable .col{min-width:0}
+.sch-enable b{display:block;font-size:13.5px;font-weight:600}
+.sch-enable span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.sch-switch{display:inline-flex;align-items:center;gap:8px;flex:none;cursor:pointer}
+.sch-switch input.tb-switch:disabled{opacity:.5;cursor:not-allowed}
+.sch-switch-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.sch-preview{padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);white-space:pre-wrap;font-size:13px;line-height:1.5;color:var(--text-2)}
+@media (max-width:860px){
+  .sch-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sch-stats .sch-stat:last-child{grid-column:1/-1}
+  .sch-body,.sch-recip{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .sch-stats,.sch-interval,.sch-interval.custom,.sch-start,.sch-start.with-extra,.sch-time{grid-template-columns:1fr}
+  .sch-stats .sch-stat:last-child{grid-column:auto}
+}
 .drawer-wrap{position:fixed;inset:0;background:rgba(16,24,40,.32);z-index:70}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,100vw);background:#fff;box-shadow:-12px 0 32px rgba(16,24,40,.16);display:flex;flex-direction:column;z-index:71}
 .drawer-head{padding:16px 20px;border-bottom:1px solid var(--divider);display:flex;gap:12px;align-items:flex-start}
@@ -1827,7 +1897,9 @@ function seed(){
     { id:'E20', name:'Demo · Priya Shah', email:'priya.shah@example.com', vendor:'V1', client:'C4', entity:'TS', pay:54, bill:74, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'send' },
     { id:'E21', name:'Demo · Jonah Brooks', email:'jonah.brooks@example.com', vendor:'V2', client:'C4', entity:'AP', pay:57, bill:77, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'open' },
     { id:'E22', name:'Demo · Elena Rossi', email:'elena.rossi@example.com', vendor:'V1', client:'C4', entity:'TS', pay:56, bill:76, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'partial' },
-    { id:'E23', name:'Demo · Sam Okonkwo', email:'sam.okonkwo@example.com', vendor:'V0', client:'C4', entity:'AP', pay:59, bill:79, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'paid' }
+    { id:'E23', name:'Demo · Sam Okonkwo', email:'sam.okonkwo@example.com', vendor:'V0', client:'C4', entity:'AP', pay:59, bill:79, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'paid' },
+    { id:'E24', name:'Demo · Nina Alvarez', email:'nina.alvarez@example.com', vendor:'V2', client:'C4', entity:'TS', pay:53, bill:73, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'thanks' },
+    { id:'E25', name:'Demo · Omar Haddad', email:'omar.haddad@example.com', vendor:'V1', client:'C4', entity:'AP', pay:58, bill:78, start:'2026-09-22', end:'2027-06-30', months:{}, stage:'thanked' }
   ];
   const consultants = people.map(p => ({ id:p.id, name:p.name, email:p.email, phone:'', vendor:p.vendor, status:'active', added:p.start }));
   const placements = people.map((p, n) => ({ id:'PL-'+(101+n), consultant:p.id, client:p.client, implementationManager:CLIENT_MANAGER[p.client]||'', start:p.start, end:p.end, bill:p.bill, ot:0, pay:p.pay, entity:p.entity, tsFormat:TS_FORMATS[0], title:'Consultant', termsOverride:null }));
@@ -1924,7 +1996,7 @@ function seed(){
     const dates = [];
     rawDates.forEach(d => { const x = d<TODAY ? TODAY : d; if(!dates.includes(x)) dates.push(x); });
     const to = clients.find(c => c.id===firstOpen.client).recipients[0].email;
-    firstOpen.schedule = { status:'active', reason:'', dates, sent:[{ date:TODAY, to, at:TODAY }] };
+    firstOpen.schedule = { status:'active', reason:'', dates, sent:[{ date:TODAY, to, at:TODAY }], interval:2, intervalMode:'2', unit:'business', startWhen:'sent', startDays:5, startDate:'', sendTime:'10:00', timezone:'Asia/Kolkata', to:[to], cc:[], bcc:[], skipWeekends:true, skipHolidays:true, stopAfterDue:false };
     firstOpen.log.push(L(TODAY, 'Payment reminders set'));
   }
   data.notifications = [
@@ -1980,7 +2052,7 @@ function buildPeriods(clients){
 /* ---------- 5. State & persistence (in-session only) ---------- */
 const STORE_KEY = 'aptcore-invoice-prototype-v7';
 /* Reminder settings defaults (Overview → Reminder settings). Emails are simulated. */
-const REM_DEFAULT = { enabled:true, beforeDays:5, afterDays:3, onDue:true, toPrimary:true, ccContact:true, extraTo:'', extraCc:'', channels:{ email:true, inApp:true }, maxAttempts:3, stopWhenPaid:true };
+const REM_DEFAULT = { enabled:true, interval:2, intervalMode:'2', unit:'business', startWhen:'sent', startDays:5, startDate:'', sendTime:'10:00', timezone:'Asia/Kolkata', toPrimary:true, ccContact:true, extraTo:'', extraCc:'', extraBcc:'', skipWeekends:true, skipHolidays:true, stopAfterDue:false, subject:'Payment reminder — Invoice {invoice} (due {due})', message:'Hello {client} team,\n\nThis is a friendly reminder that invoice {invoice} for {amount} {duePhrase} {due}. Please let us know if you need anything to process it.\n\nThank you.', channels:{ email:true, inApp:true }, stopWhenPaid:true, beforeDays:5, afterDays:3, onDue:true, maxAttempts:3 };
 let S;
 function newBatch(){ return { step:1, client:'', period:'', sel:{}, tmpl:{}, files:{}, rows:{}, confirmed:{}, drafts:{}, notes:'', created:null, activePl:'', ocr:'idle' }; }
 function defaultUI(){
@@ -2006,6 +2078,7 @@ function load(){
       s.ui.ts = Object.assign({}, dflt.ts, s.ui.ts||{});
       s.settings = Object.assign({ numFormat:'prefix', simulateFailure:false }, s.settings||{});
       s.settings.reminders = Object.assign(clone(REM_DEFAULT), s.settings.reminders||{}); s.settings.reminders.channels = Object.assign({ email:true, inApp:true }, s.settings.reminders.channels||{});
+      if(s.settings.reminders.message==='Hello {client} team,\n\nThis is a friendly reminder that invoice {invoice} for {amount} is due on {due}. Please let us know if you need anything to process it.\n\nThank you.') s.settings.reminders.message = REM_DEFAULT.message;
       const dd = s.data; dd.vendorDocs = dd.vendorDocs||[]; dd.summaries = dd.summaries||[];
       dd.clients.forEach(c=>{
         if(!c.tsDueDate){
@@ -2068,15 +2141,8 @@ function schedDayPhrase(due, iso){
 }
 function defaultScheduleRows(){
   const R = S.settings.reminders || {};
-  const rows = [];
-  if(R.enabled!==false){
-    if(+R.beforeDays>0) rows.push({ days:+R.beforeDays, when:'before' });
-    if(R.onDue) rows.push({ days:0, when:'on' });
-    if(+R.afterDays>0) rows.push({ days:+R.afterDays, when:'after' });
-  }
-  const out = rows.slice(0, Math.max(1, +R.maxAttempts||1));
-  if(!out.length) out.push({ days:'', when:'after' });
-  return out;
+  if(R.enabled===false) return [{ days:'', when:'after' }];
+  return [{ days:String(R.interval||2), when:'after' }];
 }
 const pl = id => S.data.placements.find(p=>p.id===id);
 const co = id => S.data.consultants.find(c=>c.id===id);
@@ -2199,14 +2265,10 @@ function nextAction(i){
   return { label:'View', act:'openInv', icon:'eye' };
 }
 /* Reminder schedule from Reminder settings. Pure: works for any due date and settings object (used by the live preview). */
-function reminderPlan(due, R){
-  R = R || S.settings.reminders; const out = [];
-  if(!R.enabled) return out;
-  if(+R.beforeDays>0) out.push({ date:addDays(due,-(+R.beforeDays)), title:`Suggested reminder — ${plural(+R.beforeDays,'day')} before due date` });
-  if(R.onDue) out.push({ date:due, title:'Suggested reminder — on due date' });
-  if(+R.afterDays>0) out.push({ date:addDays(due,+R.afterDays), title:`Suggested reminder — ${plural(+R.afterDays,'day')} after due date` });
-  out.sort((a,b)=>a.date.localeCompare(b.date));
-  return out.slice(0, Math.max(1, +R.maxAttempts||1));
+function reminderPlan(due, R, invoice){
+  R = R || S.settings.reminders; if(!R.enabled) return [];
+  const sample = invoice || { due, invDate:addDays(due,-30), dates:{ sent:addDays(due,-30) } };
+  return buildScheduleDates(sample, reminderFormFromSettings(R), 4).map((date,k)=>({ date, title:k===0?'First reminder':`${k+1}${k===1?'nd':k===2?'rd':'th'} reminder` }));
 }
 function reminders(i){
   // Payment reminders are user-initiated only. Dates are suggested reference points,
@@ -2214,13 +2276,12 @@ function reminders(i){
   if(i.status!=='sent') return [];
   const R = S.settings.reminders, paid = balance(i)<=0;
   const sent = (i.emails||[]).filter(e=>/payment reminder/i.test(e.type||'') && e.status==='Sent');
-  return reminderPlan(i.due, R).map(r => ({ date:r.date, title:r.title,
+  return reminderPlan(i.due, R, i).map(r => ({ date:r.date, title:r.title,
     state: paid && R.stopWhenPaid ? 'Not needed — invoice paid' : sent.some(e=>e.date===r.date)?'Sent manually':'Manual action available' }));
 }
 function reminderSummaryText(){
-  const R = S.settings.reminders; if(!R.enabled) return 'Default reminder dates are off.';
-  const bits = []; if(+R.beforeDays>0) bits.push(plural(+R.beforeDays,'day')+' before'); if(R.onDue) bits.push('on the due date'); if(+R.afterDays>0) bits.push(plural(+R.afterDays,'day')+' after');
-  return `New schedules start as: ${bits.join(', ')||'none'}.`;
+  const R = S.settings.reminders; if(!R.enabled) return 'Default reminder schedule is off.';
+  return `New schedules start as ${schIntervalLabel(R).toLowerCase()} at ${fmtClock(R.sendTime||'10:00')} ${schTzLabel(R.timezone)}.`;
 }
 function primaryTo(i){
   const c = cl(i.client); if(!c) return '';
@@ -2228,10 +2289,152 @@ function primaryTo(i){
   return r ? r.email : '';
 }
 function scheduleOf(i){ return i && i.schedule && Array.isArray(i.schedule.dates) ? i.schedule : null; }
+const HRMS_HOLIDAYS = new Set(['2026-01-01','2026-01-19','2026-02-16','2026-05-25','2026-06-19','2026-07-03','2026-09-07','2026-10-12','2026-11-11','2026-11-26','2026-12-25','2027-01-01']);
+const SCH_TIMES = ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00'];
+const SCH_INTERVALS = [1,2,5,10];
+const SCH_TZONES = [['Asia/Kolkata','Asia/Kolkata (IST)'],['Asia/Dubai','Asia/Dubai (GST)'],['Europe/London','Europe/London (GMT/BST)'],['America/New_York','America/New_York (ET)'],['America/Los_Angeles','America/Los_Angeles (PT)'],['UTC','UTC']];
+const SCH_STARTS = [['sent','After the invoice is sent'],['beforeDue','Days before the due date'],['onDue','On the due date'],['afterDue','Days after the due date'],['date','On a chosen date']];
+function schTzLabel(tz){ const hit = SCH_TZONES.find(x=>x[0]===(tz||'Asia/Kolkata')); return hit ? hit[1] : (tz||'Asia/Kolkata (IST)'); }
+function schStartLabel(f){
+  if(f.startWhen==='onDue') return 'On the due date';
+  if(f.startWhen==='beforeDue') return plural(Math.max(0,+f.startDays||0),'day')+' before the due date';
+  if(f.startWhen==='afterDue') return plural(Math.max(0,+f.startDays||0),'day')+' after the due date';
+  if(f.startWhen==='date') return f.startDate ? 'On '+fmtD(f.startDate) : 'On a chosen date';
+  return 'After the invoice is sent';
+}
+function schNormalize(f){
+  if(!f) return f;
+  if(['1','2','5','10'].includes(String(f.intervalMode))){ f.interval = +f.intervalMode; f.unit = 'business'; }
+  else if(!f.intervalMode) f.intervalMode = (f.unit==='business' && SCH_INTERVALS.includes(+f.interval)) ? String(+f.interval) : 'custom';
+  if(!f.startWhen) f.startWhen = 'sent';
+  if(f.startDays==null || f.startDays==='') f.startDays = 5;
+  if(!f.timezone) f.timezone = 'Asia/Kolkata';
+  if(!f.sendTime) f.sendTime = '10:00';
+  if(f.enabled==null) f.enabled = f.status!=='stopped';
+  return f;
+}
+function reminderFormFromSettings(R){
+  R = R || S.settings.reminders || REM_DEFAULT;
+  return schNormalize({
+    interval: R.interval||2, intervalMode: R.intervalMode || String(R.interval||2), unit: R.unit||'business',
+    startWhen: R.startWhen||'sent', startDays: R.startDays==null?5:R.startDays, startDate: R.startDate||'',
+    sendTime: R.sendTime||'10:00', timezone: R.timezone||'Asia/Kolkata',
+    skipWeekends: R.skipWeekends!==false, skipHolidays: R.skipHolidays!==false, stopAfterDue: !!R.stopAfterDue
+  });
+}
+function fillReminderTemplate(i, text){
+  const c = cl(i.client);
+  const map = { invoice:invNo(i), client:c?c.name:'Client', amount:money(balance(i)), due:fmtD(i.due), duePhrase: overdueDays(i)?'was due on':'is due on' };
+  return String(text||'').replace(/\{(invoice|client|amount|due|duePhrase)\}/g, (_,k)=>map[k]);
+}
+function fmtDow(s){ return s ? dow(s)+', '+fmtD(s) : '—'; }
+function fmtClock(t){
+  const [h,m] = String(t||'10:00').split(':').map(Number);
+  const hr = ((h+11)%12)+1;
+  return hr+':'+String(m||0).padStart(2,'0')+' '+(h>=12?'PM':'AM');
+}
+function schBlocked(iso, f){
+  if(!iso) return true;
+  if((f.unit==='business' || f.skipWeekends) && isWeekend(iso)) return true;
+  if(f.skipHolidays && HRMS_HOLIDAYS.has(iso)) return true;
+  return false;
+}
+function schShift(iso, f){
+  let d = iso, n = 0;
+  while(d && schBlocked(d, f) && n++<21) d = addDays(d, 1);
+  return d;
+}
+function schAddInterval(from, f){
+  const n = Math.max(1, Math.min(30, +f.interval||1));
+  if(f.unit==='weeks') return schShift(addDays(from, n*7), f);
+  if(f.unit==='days') return schShift(addDays(from, n), f);
+  let d = from, left = n, guard = 0;
+  while(left>0 && guard++<90){
+    d = addDays(d, 1);
+    if(isWeekend(d)) continue;
+    if(f.skipHolidays && HRMS_HOLIDAYS.has(d)) continue;
+    left--;
+  }
+  return d;
+}
+function schIntervalLabel(f){
+  const n = Math.max(1, +f.interval||1);
+  const unit = f.unit==='weeks' ? plural(n,'week') : f.unit==='days' ? plural(n,'calendar day') : plural(n,'business day');
+  return 'Every '+unit;
+}
+function schAnchor(i, f){
+  const sent = (i.dates && i.dates.sent) || i.invDate || TODAY;
+  if(f.startWhen==='onDue') return schShift(i.due, f);
+  if(f.startWhen==='beforeDue') return schShift(addDays(i.due, -Math.max(0, +f.startDays||0)), f);
+  if(f.startWhen==='afterDue') return schShift(addDays(i.due, Math.max(0, +f.startDays||0)), f);
+  if(f.startWhen==='date' && f.startDate) return schShift(f.startDate, f);
+  return sent;
+}
+function collectScheduleDates(i, f, limit, upcomingOnly){
+  schNormalize(f);
+  const out = [];
+  let cursor, guard = 0;
+  const push = d => {
+    if(!d) return false;
+    if(f.stopAfterDue && d>i.due) return false;
+    if(upcomingOnly && d<TODAY) return true;
+    if(!out.includes(d)) out.push(d);
+    return true;
+  };
+  if(!f.startWhen || f.startWhen==='sent') cursor = schAnchor(i, f);
+  else {
+    cursor = schAnchor(i, f);
+    if(!push(cursor)) return out;
+  }
+  while(out.length<limit && guard++<(upcomingOnly?400:80)){
+    cursor = schAddInterval(cursor, f);
+    if(!cursor || !push(cursor)) break;
+  }
+  return out;
+}
+function buildScheduleDates(i, f, limit=12){ return collectScheduleDates(i, f, limit, false); }
+function upcomingScheduleDates(i, f, limit=12){ return collectScheduleDates(i, f, limit, true); }
+function scheduleFormFromInvoice(i, existing){
+  const rec = emailRecipients(i), tmpl = emailDefaults(i, 'reminder'), R = S.settings.reminders || REM_DEFAULT;
+  const defaults = reminderFormFromSettings(R);
+  const to = existing && Array.isArray(existing.to) && existing.to.length ? existing.to.slice()
+    : uniqEmails([...(R.toPrimary!==false && primaryTo(i) ? [primaryTo(i)] : []), ...parseEmails(R.extraTo)]);
+  const cc = existing && Array.isArray(existing.cc) ? existing.cc.slice()
+    : uniqEmails([...(R.ccContact ? rec.filter(r=>r.contact||r.role==='cc').map(r=>r.email) : []), ...parseEmails(R.extraCc)]);
+  const bcc = existing && Array.isArray(existing.bcc) ? existing.bcc.slice() : uniqEmails(parseEmails(R.extraBcc));
+  const subject = existing && existing.subject ? existing.subject : (R.subject ? fillReminderTemplate(i, R.subject) : tmpl.subject);
+  const message = existing && existing.message ? existing.message : (R.message ? fillReminderTemplate(i, R.message) : tmpl.msg);
+  return schNormalize({
+    tab:'config',
+    interval: existing && existing.interval ? existing.interval : defaults.interval,
+    intervalMode: existing && existing.intervalMode ? existing.intervalMode : defaults.intervalMode,
+    unit: existing && existing.unit ? existing.unit : defaults.unit,
+    startWhen: existing && existing.startWhen ? existing.startWhen : defaults.startWhen,
+    startDays: existing && existing.startDays!=null ? existing.startDays : defaults.startDays,
+    startDate: existing && existing.startDate ? existing.startDate : defaults.startDate,
+    sendTime: existing && existing.sendTime ? existing.sendTime : defaults.sendTime,
+    timezone: existing && existing.timezone ? existing.timezone : defaults.timezone,
+    to, cc, bcc,
+    toDraft:'', ccDraft:'', bccDraft:'',
+    skipWeekends: existing ? existing.skipWeekends!==false : defaults.skipWeekends,
+    skipHolidays: existing ? existing.skipHolidays!==false : defaults.skipHolidays,
+    stopAfterDue: existing ? !!existing.stopAfterDue : defaults.stopAfterDue,
+    subject, message,
+    status: existing && existing.status ? existing.status : 'active',
+    enabled: existing ? existing.status!=='stopped' : true,
+    tried:false
+  });
+}
 function scheduleNext(i){
   const s = scheduleOf(i); if(!s) return null;
   const sent = new Set((s.sent||[]).map(x=>x.date));
-  return s.dates.filter(d=>d && !sent.has(d)).sort()[0] || null;
+  const pending = s.dates.filter(d=>d && !sent.has(d)).sort();
+  if(pending[0]) return pending[0];
+  if(s.interval && s.status==='active'){
+    const more = upcomingScheduleDates(i, scheduleFormFromInvoice(i, s), 16).filter(d=>!sent.has(d));
+    return more[0] || null;
+  }
+  return null;
 }
 function defaultScheduleDates(due){
   const dates = [];
@@ -2245,7 +2448,8 @@ function defaultScheduleDates(due){
 function scheduleLabel(i){
   const s = scheduleOf(i);
   if(!s) return 'Not set';
-  if(s.status==='stopped' || (i.payments||[]).length) return 'Stopped';
+  if((i.payments||[]).length) return 'Stopped';
+  if(s.status==='stopped') return s.reason==='manual' ? 'Off' : 'Stopped';
   const next = scheduleNext(i);
   return next ? `On · next ${fmtDs(next)}` : 'On';
 }
@@ -2259,9 +2463,15 @@ function runSchedules(){
     }
     if(s.status!=='active' || i.status!=='sent') return;
     s.sent = s.sent || [];
+    if(s.interval){
+      const extra = upcomingScheduleDates(i, scheduleFormFromInvoice(i, s), 16);
+      extra.forEach(d => { if(d && !s.dates.includes(d)) s.dates.push(d); });
+      s.dates = s.dates.filter(d => d>=TODAY || (s.sent||[]).some(x=>x.date===d));
+      s.dates.sort();
+    }
     s.dates.slice().sort().forEach(date => {
       if(!date || date>TODAY || s.sent.some(x=>x.date===date)) return;
-      const to = primaryTo(i);
+      const to = (s.to && s.to[0]) || primaryTo(i);
       s.sent.push({ date, to, at:TODAY });
       i.emails.push({ date:TODAY, type:'Payment reminder', to, status:'Sent' });
       log(i, `Payment reminder sent to ${to}`);
@@ -2672,7 +2882,7 @@ function attentionItems(){
     const remToday = (i.emails||[]).some(e=>e.type==='Payment reminder' && e.date===TODAY);
     push({ id:'od-'+i.id, sev:0, urgency:od, filter:'overdue', cat:'A', icon:'alertCircle', tone:'info', cid:i.client, bulk:'pay-reminder',
       title:`${cname} owes ${money(bal)}`,
-      ctx:`${invNo(i)} · ${od} days late · ${remToday?'reminded today':schOn?'reminders on':hasPay?'part paid':'no reminders set'}`,
+      ctx:`${invNo(i)} · ${od} days late · ${remToday?'reminded today':schOn?'reminders on':hasPay?'part paid':scheduleOf(i)?'reminders off':'no reminders set'}`,
       st:['Overdue','info'], act: hasPay||schOn ? 'openPayment' : 'openSchedule', a:i.id, label: hasPay||schOn ? 'Record payment' : 'Set reminders', primary:!schOn && !hasPay,
       details:[
         ['Invoice', esc(invNo(i))],
@@ -3071,6 +3281,7 @@ function invMenu(i){
     '-',
     { label: sent ? 'Resend invoice' : 'Send invoice', icon:'send', act:'openEmail', a:i.id, disabled: !(i.status==='verified'||sent) || !canPerm('send'), tip: !canPerm('send')?'Send permission disabled for this role':(!(i.status==='verified'||sent)?'Available after verification':'') },
     { label:'Payment reminders…', icon:'clock', act:'openSchedule', a:i.id, disabled: !sent, tip: sent ? scheduleLabel(i) : 'Available after the invoice is sent' },
+    ...(scheduleOf(i) && sent && !(i.payments||[]).length && balance(i)>0 ? [{ label: scheduleOf(i).status==='active' ? 'Stop reminders' : 'Turn reminders on', icon: scheduleOf(i).status==='active' ? 'ban' : 'clock', act:'toggleSchedule', a:i.id }] : []),
     { label:'Record client payment', icon:'inn', act:'openPayment', a:i.id, disabled: !(sent && balance(i)>0) || !canPerm('payments'), tip: !canPerm('payments')?'Payment recording disabled for this role':(!sent?'Available after the invoice is sent':'') },
     { label: payThanksSent(i) ? 'Resend payment thank you…' : 'Send payment thank you…', icon:'mail', act:'openPayThanks', a:i.id, disabled: payStatus(i)!=='Paid' || !canPerm('send'), tip: !canPerm('send')?'Send permission disabled for this role':(payStatus(i)!=='Paid'?'Available after the invoice is paid in full':'') },
     { label:'Record client approval response…', icon:'checkCircle', act:'openApproval', a:i.id, disabled: !sent, tip: !sent?'Available after the invoice is sent':'' },
@@ -4184,7 +4395,7 @@ function renderOverlay(){
       <div class="modal-foot"><span class="grow"></span>${btn('Cancel',{act:'confirmNo',id:'cf-cancel'})}${btn(cf.ok,{act:'confirmYes',cls:cf.tone==='danger'?'btn-danger-solid':'btn-primary',id:'cf-ok'})}</div></div></div>` : '';
   document.body.style.overflow = (d||m||cf) ? 'hidden' : ''; document.body.classList.toggle('has-drawer', !!d);
 }
-const MODAL_SIZE = { audit:'xl', email:'xl', onboard:'lg', notes:'xl', preview:'lg', rule:'', payment:'', payout:'', override:'', reminder:'lg', employer:'', approval:'', progress:'lg', vdview:'lg', editinv:'lg', tsmail:'', schedule:'', move:'' };
+const MODAL_SIZE = { audit:'xl', email:'xl', onboard:'lg', notes:'xl', preview:'lg', rule:'', payment:'', payout:'', override:'', reminder:'lg sch', employer:'', approval:'', progress:'lg', vdview:'lg', editinv:'lg', tsmail:'', schedule:'xl sch', move:'' };
 const head = (title, ctx, extra='') => `<div class="modal-head"><div class="grow"><h2 id="md-title">${title}</h2>${ctx?`<div class="ctx">${ctx}</div>`:''}</div>${extra}<button type="button" class="kebab" data-act="closeModal" aria-label="Close dialog">${ic('x',18,2)}</button></div>`;
 const dhead = (title, ctx, extra='') => `<div class="drawer-head"><div class="grow col gap4"><h2 id="dr-title" style="font-size:18px;font-weight:600">${title}</h2>${ctx?`<div class="small muted">${ctx}</div>`:''}${extra}</div><button type="button" class="kebab" data-act="closeDrawer" aria-label="Close panel">${ic('x',18,2)}</button></div>`;
 
@@ -4214,8 +4425,10 @@ function dInvoice(d){
   ];
   const a = apprInfo(i), L = lateInfo(i), snap = invTemplateSnap(i), extras = invExtraLines(i);
   const group = (title, aside, body) => `<section class="box"><div class="row wrap" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px"><h3 class="section-t" style="margin:0">${title}</h3><div class="row wrap" style="gap:6px">${aside||''}</div></div>${body}</section>`;
-  const remindNote = sch && sch.reason==='payment' ? 'Stopped when a payment was recorded.' : sch && sch.reason==='manual' ? 'Stopped by you.' : (i.payments||[]).length && !sch ? 'Off, because a payment was recorded.' : '';
-  const remindDates = sch && sch.dates.length ? `<ul class="col" style="list-style:none;margin:10px 0 0;padding:0;gap:6px">${sch.dates.map(dt=>{ const sent=(sch.sent||[]).find(s=>s.date===dt); return `<li class="small">${esc(schedDayPhrase(i.due, dt))} · ${fmtD(dt)} · ${sent?`Sent to ${esc(sent.to)}`:'Scheduled'}</li>`; }).join('')}</ul>` : '';
+  const remindNote = sch && sch.reason==='payment' ? 'Stopped when a payment was recorded.' : sch && sch.reason==='manual' ? 'Turned off by you. Turn the switch on to resume.' : (i.payments||[]).length && !sch ? 'Off, because a payment was recorded.' : '';
+  const remindDates = sch && sch.dates.length ? `<ul class="col" style="list-style:none;margin:10px 0 0;padding:0;gap:6px">${sch.dates.map(dt=>{ const sent=(sch.sent||[]).find(s=>s.date===dt); const paused = !sent && sch.status==='stopped'; return `<li class="small">${esc(schedDayPhrase(i.due, dt))} · ${fmtD(dt)} · ${sent?`Sent to ${esc(sent.to)}`:paused?'Paused':'Scheduled'}</li>`; }).join('')}</ul>` : '';
+  const canToggleSch = sch && i.status==='sent' && !(i.payments||[]).length && balance(i)>0;
+  const schToggle = canToggleSch ? `<label class="sch-switch" title="${sch.status==='active'?'Turn reminders off':'Turn reminders on'}"><input type="checkbox" class="tb-switch" id="dr-sch-on" data-act="toggleSchedule" data-a="${i.id}" ${sch.status==='active'?'checked':''} aria-label="Send payment reminders"><span class="xs muted">${sch.status==='active'?'On':'Off'}</span></label>` : '';
   return `${dhead(esc(invNo(i)), `${esc(c.name)} · ${esc(person.name)} · ${esc(per.label)}`)}
   <div class="drawer-body" id="drawer-body" data-keep-scroll>
     <section class="k-tr" aria-label="Invoice summary">
@@ -4238,7 +4451,7 @@ function dInvoice(d){
     ${group('Client payment', ps?badge(ps, PS_TONE[ps]):badge('Not sent','neutral'), i.payments.length
       ? `<div class="col" style="gap:10px">${i.payments.map(x=>`<div class="col" style="gap:2px"><span class="medium small">${money(x.amount)} · ${esc(x.method)}</span><span class="xs muted">${fmtD(x.date)}${x.ref?` · ${esc(x.ref)}`:''}</span>${x.reason||x.note?`<span class="small">${esc(x.reason||x.note)}</span>`:''}</div>`).join('')}</div>${ps==='Paid'?`<div class="row wrap" style="margin-top:12px">${canThankPay(i)?btn('Send thank you',{act:'openPayThanks',a:i.id,cls:'btn-xs btn-primary',icon:'mail',disabled:!canPerm('send'),title:!canPerm('send')?'Send permission disabled for this role':''}):`<span class="xs muted">Thank-you sent${i.payThanks?` ${fmtD(i.payThanks)}`:''}</span>`}</div>`:''}`
       : `<p class="small muted" style="margin:0">${i.status==='sent'?'No payment recorded yet.':'Payments show here after the invoice is sent.'}</p>`)}
-    ${group('Payment reminders', i.status==='sent'?btn(sch?'Edit':'Set reminders',{act:'openSchedule',a:i.id,cls:'btn-xs',icon:'clock'}):'', i.status!=='sent'
+    ${group('Payment reminders', i.status==='sent'?`${schToggle}${btn(sch?'Edit':'Set reminders',{act:'openSchedule',a:i.id,cls:'btn-xs',icon:'clock'})}`:'', i.status!=='sent'
       ? `<p class="small muted" style="margin:0">Available after the invoice is sent.</p>`
       : `<p class="small" style="margin:0">${esc((i.payments||[]).length&&!sch?'Off':scheduleLabel(i))}</p>${remindNote?`<p class="xs muted" style="margin:4px 0 0">${esc(remindNote)}</p>`:''}${remindDates}`)}
     ${po?group('Vendor payout', badge(po.vps, PO_TONE[po.vps])+(po.status!=='Paid'?badge(po.status, PO_TONE[po.status]):''), `${po.payMissing&&!po.rec?`<p class="small" style="margin:0 0 10px">${esc(PAY_ERR)}</p>`:''}${kv([
@@ -4565,7 +4778,7 @@ function mEmail(m){
         ${field('Subject', inp('em-sub','ui.modal.f.subject',f.subject,{live:'change'}), { for:'em-sub', req:true })}
         ${field('Message', ta('em-msg','ui.modal.f.msg',f.msg,{rows:6,live:'change'}), { for:'em-msg' })}
         <div class="file-row"><span class="file-ic" style="background:var(--danger-bg);color:var(--danger)">PDF</span><span class="col grow"><span class="small medium">${esc(no.replace(/\//g,'-'))}.pdf</span><span class="xs muted">Invoice + ${f.type==='thanks'?'paid receipt':f.type==='reminder'?'payment summary':'2 timesheet proof pages'} · ~420 KB · compiled on send (simulated) · limit 25 MB (enforced)</span></span>${btn('Preview',{act:'openPreview',a:i.id,cls:'btn-xs btn-ghost',icon:'eye'})}</div>
-        ${f.type==='thanks'?`<span class="xs muted row" style="gap:6px">${ic('checkCircle',13)}This thanks the client and confirms the payment is complete.</span>`:`<span class="xs muted row" style="gap:6px">${ic('clock',13)}After send, set reminder dates on the invoice. <a data-act="openReminderSettings">Default dates</a></span>`}
+        ${f.type==='thanks'?`<span class="xs muted row" style="gap:6px">${ic('checkCircle',13)}This thanks the client and confirms the payment is complete.</span>`:`<span class="xs muted row" style="gap:6px">${ic('clock',13)}After send, set the recurring reminder schedule on the invoice. <a data-act="openReminderSettings">Reminder defaults</a></span>`}
       </div>
       <div class="col gap4"><span class="xs muted">Preview — what the client receives</span>
         <div class="box" style="background:#FBFBFC;padding:0;overflow:hidden">
@@ -4818,40 +5031,40 @@ function mNotes(m){
 }
 function reminderProblems(f){
   if(!f.enabled) return {};
-  const t = f.tried, before = +f.beforeDays, after = +f.afterDays;
-  const extra = [...parseEmails(f.extraTo), ...parseEmails(f.extraCc)];
-  const timing = before>0 || f.onDue || after>0;
+  schNormalize(f);
+  const t = f.tried, interval = String(f.interval==null?'':f.interval).trim();
+  const extra = [...parseEmails(f.extraTo), ...parseEmails(f.extraCc), ...parseEmails(f.extraBcc)];
+  const startDays = String(f.startDays==null?'':f.startDays).trim();
   const channel = f.channels && (f.channels.email || f.channels.inApp);
   const who = f.toPrimary || f.ccContact || parseEmails(f.extraTo).length;
   return {
-    before: t && !(before>=0 && before<=60) ? 'Use 0–60 days.' : '',
-    after: t && !(after>=0 && after<=60) ? 'Use 0–60 days.' : '',
-    timing: t && !timing ? 'Choose at least one timing: before, on, or after the due date.' : '',
+    interval: t && (!/^\d+$/.test(interval) || +interval<1 || +interval>30) ? 'Enter a whole number from 1 to 30.' : '',
+    start: t && (f.startWhen==='beforeDue' || f.startWhen==='afterDue') && (!/^\d+$/.test(startDays) || +startDays>60) ? 'Enter 0 to 60 days.' : (t && f.startWhen==='date' && !f.startDate ? 'Choose a start date.' : ''),
     channel: t && !channel ? 'Choose at least one channel.' : '',
     who: t && !who ? 'Choose at least one recipient.' : '',
     extra: t && extra.some(e=>!EMAIL_RE.test(e)) ? 'Check the extra email addresses.' : '',
-    max: t && !(+f.maxAttempts>=1 && +f.maxAttempts<=5) ? 'Max attempts is 1–5.' : ''
+    subject: t && !(f.subject||'').trim() ? 'Enter a subject.' : ''
   };
 }
 function reminderPreview(R){
   const sample = S.data.invoices.find(i=>i.status==='sent' && balance(i)>0) || S.data.invoices.find(i=>i.status==='sent');
   const due = sample ? sample.due : addDays(TODAY, 30);
-  return { due, no: sample ? invNo(sample) : 'Sample invoice', plan: reminderPlan(due, R) };
+  return { due, no: sample ? invNo(sample) : 'Sample invoice', sent: sample ? (sample.dates.sent||sample.invDate) : addDays(due,-30), plan: reminderPlan(due, R, sample) };
 }
 function mReminder(m){
-  const f = m.f, e = reminderProblems(f), prev = reminderPreview(f);
-  return `${head('Reminder settings', 'Default dates for a new invoice. Change them per invoice after you send.')}
-  <div class="modal-body" data-keep-scroll>
-    ${formLegend()}
-    ${alertBox('info','info','<span>These dates only prefill a schedule. Nothing is sent until you save reminders on an invoice.</span>')}
-    <label class="check"><input type="checkbox" data-model="ui.modal.f.enabled" data-live="change" ${f.enabled?'checked':''}><span class="col"><span class="medium">Enable payment reminder suggestions</span><span class="xs muted">Turn off to hide suggested dates on sent invoices.</span></span></label>
+  const f = schNormalize(m.f), e = reminderProblems(f), prev = reminderPreview(f);
+  const tab = f.tab==='email' ? 'email' : 'config';
+  const config = `
+    ${alertBox('info','info','<span>These defaults prefill a new invoice schedule. Nothing is sent until you save reminders on an invoice.</span>')}
+    <label class="check"><input type="checkbox" data-model="ui.modal.f.enabled" data-live="change" ${f.enabled?'checked':''}><span class="col"><span class="medium">Enable payment reminder defaults</span><span class="xs muted">Turn off to hide suggested reminder defaults on sent invoices.</span></span></label>
     <div class="col gap12" style="margin-top:12px;${f.enabled?'':'opacity:.55;pointer-events:none'}">
-      ${e.timing?`<span class="err">${ic('alertCircle',13,2)}${esc(e.timing)}</span>`:''}
+      ${e.interval||e.start?`<span class="err">${ic('alertCircle',13,2)}${esc(e.interval||e.start)}</span>`:''}
       <div class="form-grid">
-        ${field('Days before due date', inp('rm-b','ui.modal.f.beforeDays',f.beforeDays,{type:'number',min:0,max:60,attrs:'data-num',live:'change',err:e.before}), { for:'rm-b', err:e.before, help:'0 skips the early reminder.' })}
-        ${field('Days after due date', inp('rm-a','ui.modal.f.afterDays',f.afterDays,{type:'number',min:0,max:60,attrs:'data-num',live:'change',err:e.after}), { for:'rm-a', err:e.after, help:'0 skips the follow-up.' })}
+        ${schIntervalField(f, false, e.interval, 'rm')}
+        ${schStartField(f, false, e.start, 'rm')}
+        ${field('Sending Time', sel('rm-time','ui.modal.f.sendTime',f.sendTime||'10:00',SCH_TIMES.map(t=>[t,fmtClock(t)]),{aria:'Sending time'}), { for:'rm-time', req:true })}
+        ${field('Timezone', sel('rm-tz','ui.modal.f.timezone',f.timezone||'Asia/Kolkata',SCH_TZONES,{aria:'Timezone'}), { for:'rm-tz', req:true })}
       </div>
-      <label class="check"><input type="checkbox" data-model="ui.modal.f.onDue" data-live="change" ${f.onDue?'checked':''}><span>Also suggest a reminder on the due date</span></label>
       <fieldset class="fieldset"><legend>Recipients</legend>
         ${e.who?`<span class="err">${ic('alertCircle',13,2)}${esc(e.who)}</span>`:''}
         <label class="check"><input type="checkbox" data-model="ui.modal.f.toPrimary" data-live="change" ${f.toPrimary?'checked':''}><span>To: primary invoice recipient</span></label>
@@ -4859,21 +5072,40 @@ function mReminder(m){
         <div class="form-grid">
           ${field('Extra To', inp('rm-to','ui.modal.f.extraTo',f.extraTo||'',{ph:'name@client.com, other@client.com',err:e.extra}), { for:'rm-to', opt:true, err:e.extra, help:'Separate addresses with commas.' })}
           ${field('Extra CC', inp('rm-cc','ui.modal.f.extraCc',f.extraCc||'',{ph:'finance@client.com'}), { for:'rm-cc', opt:true })}
+          ${field('Extra BCC', inp('rm-bcc','ui.modal.f.extraBcc',f.extraBcc||'',{ph:'audit@company.com'}), { for:'rm-bcc', opt:true })}
         </div>
       </fieldset>
-      <fieldset class="fieldset"><legend>Channels and limits</legend>
+      <fieldset class="fieldset"><legend>Additional options</legend>
+        <label class="check"><input type="checkbox" data-model="ui.modal.f.skipWeekends" data-live="change" ${f.skipWeekends!==false?'checked':''}><span>Skip weekends (Saturday &amp; Sunday)</span></label>
+        <label class="check"><input type="checkbox" data-model="ui.modal.f.skipHolidays" data-live="change" ${f.skipHolidays!==false?'checked':''}><span>Skip public holidays</span></label>
+        <label class="check"><input type="checkbox" data-model="ui.modal.f.stopAfterDue" data-live="change" ${f.stopAfterDue?'checked':''}><span>Do not send reminders after the due date</span></label>
         ${e.channel?`<span class="err">${ic('alertCircle',13,2)}${esc(e.channel)}</span>`:''}
         <label class="check"><input type="checkbox" data-model="ui.modal.f.channels.email" data-live="change" ${f.channels&&f.channels.email?'checked':''}><span>Email (simulated)</span></label>
         <label class="check"><input type="checkbox" data-model="ui.modal.f.channels.inApp" data-live="change" ${f.channels&&f.channels.inApp?'checked':''}><span>In-app notification (simulated)</span></label>
-        <div class="form-grid">
-          ${field('Max attempts', sel('rm-max','ui.modal.f.maxAttempts',String(f.maxAttempts),[['1','1'],['2','2'],['3','3'],['4','4'],['5','5']],{err:e.max}), { for:'rm-max', req:true, err:e.max, help:'The schedule list is capped at this many dates.' })}
-        </div>
-        <label class="check"><input type="checkbox" data-model="ui.modal.f.stopWhenPaid" data-live="change" ${f.stopWhenPaid?'checked':''}><span>Stop suggesting reminders once the invoice is Paid</span></label>
+        <label class="check"><input type="checkbox" data-model="ui.modal.f.stopWhenPaid" data-live="change" ${f.stopWhenPaid?'checked':''}><span>Stop reminders once the invoice is Paid</span></label>
       </fieldset>
-      <div class="box soft"><div class="medium" style="margin-bottom:6px">Schedule preview · ${esc(prev.no)} due ${fmtD(prev.due)}</div>
-        ${f.enabled&&prev.plan.length?`<ul class="small" style="margin:0;padding-left:18px">${prev.plan.map(r=>`<li>${esc(fmtD(r.date))} — ${esc(r.title)}</li>`).join('')}</ul>`:'<p class="small muted" style="margin:0">No suggested dates with these settings.</p>'}
+      <div class="box soft"><div class="medium" style="margin-bottom:6px">Schedule preview · ${esc(prev.no)}</div>
+        ${f.enabled&&prev.plan.length?`<ol class="sch-tl"><li class="done"><span class="sch-dot">${ic('check',11,2.6)}</span><div><b>Invoice sent</b><span>${esc(fmtDow(prev.sent))}</span></div></li>${prev.plan.slice(0,3).map((r,k)=>`<li><span class="sch-dot"></span><div><b>${k===0?'1st':k===1?'2nd':'3rd'} reminder</b><span>${esc(fmtDow(r.date))} · ${esc(fmtClock(f.sendTime))} ${esc(schTzLabel(f.timezone))}</span></div></li>`).join('')}<li><span class="sch-dot"></span><div><b>Continue ${esc(schIntervalLabel(f).replace(/^Every /,'every '))}</b><span>until fully paid or stopped</span></div></li></ol>`:'<p class="small muted" style="margin:0">No suggested dates with these settings.</p>'}
       </div>
-    </div>
+    </div>`;
+  const email = `
+    ${e.subject?`<span class="err">${ic('alertCircle',13,2)}${esc(e.subject)}</span>`:''}
+    <div class="sch-mail">
+      ${field('Subject', inp('rm-sub','ui.modal.f.subject',f.subject||'',{live:'input',err:e.subject}), { for:'rm-sub', req:true, err:e.subject, help:'Use {invoice}, {client}, {amount}, {due} and {duePhrase}.' })}
+      ${field('Message', ta('rm-msg','ui.modal.f.message',f.message||'',{rows:7,live:'input'}), { for:'rm-msg' })}
+      <div>
+        <div class="xs muted" style="margin-bottom:6px">Preview — sample invoice ${esc(prev.no)}</div>
+        <div class="sch-preview"><b>${esc((()=>{ const sample = S.data.invoices.find(i=>invNo(i)===prev.no); return sample ? fillReminderTemplate(sample, f.subject||'Payment reminder') : (f.subject||'Payment reminder'); })())}</b>\n\n${esc((()=>{ const sample = S.data.invoices.find(i=>invNo(i)===prev.no); return sample ? fillReminderTemplate(sample, f.message||'') : (f.message||''); })())}</div>
+      </div>
+    </div>`;
+  return `${head('Reminder settings', 'Default recurring schedule for a new invoice. Change it per invoice after you send.')}
+  <div class="sch-tabs" role="tablist" aria-label="Reminder settings">
+    <button type="button" role="tab" aria-selected="${tab==='config'}" data-act="remindTab" data-a="config">${ic('settings',15,2)} Reminder Configuration</button>
+    <button type="button" role="tab" aria-selected="${tab==='email'}" data-act="remindTab" data-a="email">${ic('mail',15,2)} Email Template</button>
+  </div>
+  <div class="modal-body" data-keep-scroll>
+    ${formLegend()}
+    ${tab==='email'?email:config}
   </div>
   <div class="modal-foot">${btn('Reset to defaults',{act:'resetReminders',cls:'btn-ghost'})}<span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn('Save',{act:'saveReminders',cls:'btn-primary',icon:'check'})}</div>`;
 }
@@ -5066,34 +5298,127 @@ function mMove(m){
   </div>
   <div class="modal-foot"><span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn('Move consultant',{act:'saveMove',cls:'btn-primary',icon:'arrowR'})}</div>`;
 }
+function schEmailBox(kind, list, draft, paid, err){
+  const chips = (list||[]).map((email,k)=>`<span class="sch-chip"><span title="${esc(email)}">${esc(email)}</span>${paid?'':`<button type="button" data-act="removeSchedEmail" data-a="${kind}" data-b="${k}" aria-label="Remove ${esc(email)}">${ic('x',11,2.4)}</button>`}</span>`).join('');
+  const ph = kind==='to' ? 'Add To email(s)' : kind==='cc' ? 'Add CC email(s)' : 'Add BCC email(s)';
+  return `<div class="field"><label for="sch-${kind}">${kind.toUpperCase()}${kind==='to'?' <span class="req" aria-hidden="true">*</span>':''}</label>
+    <div class="sch-box ${err?'invalid':''}">${chips}<input id="sch-${kind}" data-model="ui.modal.f.${kind}Draft" value="${esc(draft||'')}" placeholder="${esc(ph)}" ${paid?'disabled':''} aria-label="${esc(ph)}" ${err?'aria-invalid="true"':''}></div>
+    ${err?`<span class="err">${ic('alertCircle',13,2)}${esc(err)}</span>`:''}</div>`;
+}
+function schProblems(f){
+  schNormalize(f);
+  const t = f.tried, interval = String(f.interval==null?'':f.interval).trim();
+  const bad = kind => [...(f[kind]||[]), ...parseEmails(f[kind+'Draft'])].some(e=>e && !EMAIL_RE.test(e));
+  const to = uniqEmails([...(f.to||[]), ...parseEmails(f.toDraft)]).filter(e=>EMAIL_RE.test(e));
+  const startDays = String(f.startDays==null?'':f.startDays).trim();
+  return {
+    interval: t && (!/^\d+$/.test(interval) || +interval<1 || +interval>30) ? 'Enter a whole number from 1 to 30.' : '',
+    start: t && (f.startWhen==='beforeDue' || f.startWhen==='afterDue') && (!/^\d+$/.test(startDays) || +startDays>60) ? 'Enter 0 to 60 days.' : (t && f.startWhen==='date' && !f.startDate ? 'Choose a start date.' : ''),
+    to: t && !to.length ? 'Add at least one To address.' : (t && bad('to') ? 'Check the To addresses.' : ''),
+    cc: t && bad('cc') ? 'Check the CC addresses.' : '',
+    bcc: t && bad('bcc') ? 'Check the BCC addresses.' : '',
+    subject: t && !(f.subject||'').trim() ? 'Enter a subject.' : ''
+  };
+}
+function schIntervalField(f, paid, err, prefix){
+  const custom = String(f.intervalMode)==='custom';
+  const opts = [...SCH_INTERVALS.map(n=>[String(n), n===1?'Every 1 business day':`Every ${n} business days`]), ['custom','Custom interval']];
+  return field('Reminder Interval', `<div class="sch-interval ${custom?'custom':''}">${sel(prefix+'-mode','ui.modal.f.intervalMode',f.intervalMode||'2',opts,{disabled:paid,aria:'Reminder interval'})}${custom?`<input class="input ${err?'invalid':''}" id="${prefix}-int" type="number" min="1" max="30" step="1" inputmode="numeric" data-model="ui.modal.f.interval" data-num data-live="input" value="${esc(f.interval)}" ${paid?'disabled':''} aria-label="Custom interval">${sel(prefix+'-unit','ui.modal.f.unit',f.unit||'business',[['business','Business Days'],['days','Calendar Days'],['weeks','Weeks']],{disabled:paid,aria:'Interval unit'})}`:''}</div>`, { for:prefix+'-mode', req:true, err });
+}
+function schStartField(f, paid, err, prefix){
+  const extra = f.startWhen==='beforeDue' || f.startWhen==='afterDue' || f.startWhen==='date';
+  const extraInner = f.startWhen==='date'
+    ? inp(prefix+'-start-date','ui.modal.f.startDate',f.startDate||'',{type:'date',live:'change',err,attrs:paid?'disabled':''})
+    : inp(prefix+'-start-days','ui.modal.f.startDays',f.startDays,{type:'number',min:0,max:60,live:'input',err,attrs:`data-num ${paid?'disabled':''}`});
+  return field('Start reminders', `<div class="sch-start ${extra?'with-extra':''}">${sel(prefix+'-start','ui.modal.f.startWhen',f.startWhen||'sent',SCH_STARTS,{disabled:paid,aria:'Reminder start condition'})}${extra?extraInner:''}</div>`, { for:prefix+'-start', req:true, err });
+}
 function mSchedule(m){
   const i = iv(m.id); if(!i) return '';
-  const f = m.f, rows = f.rows||[], paid = (i.payments||[]).length>0 || balance(i)<=0;
-  const status = paid ? 'stopped' : (f.status||'active');
-  const isos = rows.map(r => schedRowIso(i.due, r));
-  const blank = !rows.length;
-  const badFmt = rows.some(schedRowBad);
-  const dup = isos.filter(Boolean).length!==new Set(isos.filter(Boolean)).size;
-  const problem = f.tried && status==='active' && (blank || badFmt || dup) ? (blank?'Add at least one reminder.':badFmt?'Enter a whole number of days, from 0 to 365.':'Use each timing once.') : '';
-  const on = status==='active';
-  const whenOpts = [['before','before the due date'],['on','on the due date'],['after','after the due date']];
-  const rowHtml = rows.map((r,k)=>{
-    const when = r.when==='before' || r.when==='on' ? r.when : 'after';
-    const rowBad = !!f.tried && status==='active' && schedRowBad(r);
-    const iso = isos[k];
-    const hint = !iso ? '' : iso===TODAY ? 'Today' : iso<TODAY ? fmtD(iso)+' · already due' : fmtD(iso);
-    const num = when==='on' ? '' : `<div class="input-pre input-suf ${rowBad?'invalid':''}"><input id="sch-${k}" type="number" min="0" max="365" step="1" inputmode="numeric" data-model="ui.modal.f.rows.${k}.days" data-num data-live="input" value="${esc(r.days==null?'':r.days)}" aria-label="Days for reminder ${k+1}" ${rowBad?'aria-invalid="true"':''} ${paid?'disabled':''}><span>days</span></div>`;
-    return `<div class="col" style="gap:4px"><div class="row" style="gap:8px;align-items:center">${num}${sel('sch-w-'+k,'ui.modal.f.rows.'+k+'.when',when,whenOpts,{style:'flex:1;min-width:0',aria:'When reminder '+(k+1)+' is sent',disabled:paid})}${btn('Remove',{act:'removeSchedDate',a:String(k),cls:'btn-xs btn-ghost',aria:'Remove reminder '+(k+1)})}</div>${hint?`<span class="xs muted">${esc(hint)}</span>`:''}</div>`;
-  }).join('');
-  return `${head('Payment reminders', `${esc(invNo(i))} · ${esc(cl(i.client).name)}`)}
-  <div class="modal-body">
-    <div class="row wrap" style="justify-content:space-between;align-items:center;margin-bottom:12px"><span class="small">${paid?'A payment stopped this schedule.':on?'Each reminder sends once.':'Off. These days stay saved until you turn it on.'}</span><label class="row" style="gap:8px;align-items:center;margin:0"><span class="small medium">${on?'On':'Off'}</span><input class="tb-switch" type="checkbox" data-act="toggleSchedule" ${on?'checked':''} ${paid?'disabled':''} aria-label="${on?'Turn reminders off':'Turn reminders on'}"></label></div>
-    <p class="small muted" style="margin:0 0 12px">${paid?'A payment was recorded, so reminders stay off.':'Any payment stops this schedule. Enter how many days before or after the due date. You can change the number or add another reminder.'}</p>
-    ${problem?`<span class="err" style="margin-bottom:8px">${ic('alertCircle',13,2)}${esc(problem)}</span>`:''}
-    <div class="col gap8">${rowHtml}</div>
-    ${paid?'':`<div style="margin-top:10px">${btn('Add reminder',{act:'addSchedDate',cls:'btn-xs',icon:'plus'})}</div>`}
+  const f = schNormalize(m.f), c = cl(i.client), paid = (i.payments||[]).length>0 || balance(i)<=0;
+  const existing = scheduleOf(i);
+  const enabled = !paid && f.enabled!==false;
+  const e = schProblems(f), tab = f.tab==='email' ? 'email' : 'config';
+  const dates = buildScheduleDates(i, f, 8);
+  const sentDates = new Set(((existing||{}).sent||[]).map(x=>x.date));
+  const preview = dates.slice(0,3);
+  const unitWord = f.unit==='weeks' ? plural(+f.interval||1,'week') : f.unit==='days' ? plural(+f.interval||1,'calendar day') : plural(+f.interval||1,'business day');
+  const firstHint = (!f.startWhen || f.startWhen==='sent') ? `after ${unitWord}` : schStartLabel(f);
+  const statusAfter = paid ? 'Stopped' : enabled ? 'Active' : 'Off';
+  const holidayTxt = f.skipHolidays ? 'Skip (HRMS holiday calendar)' : 'Send on holidays';
+  const workTxt = (f.unit==='business' || f.skipWeekends) ? 'Monday – Friday' : 'Every day';
+  const timeline = `<ol class="sch-tl">
+    <li class="done"><span class="sch-dot">${ic('check',11,2.6)}</span><div><b>Invoice sent</b><span>${esc(fmtDow(i.dates.sent||i.invDate))}</span></div></li>
+    ${preview.map((d,k)=>`<li class="${sentDates.has(d)||d<TODAY?'done':''}"><span class="sch-dot">${sentDates.has(d)||d<TODAY?ic('check',11,2.6):''}</span><div><b>${k===0?'1st':k===1?'2nd':'3rd'} reminder</b><span>${esc(fmtDow(d))} · ${esc(fmtClock(f.sendTime))} ${esc(schTzLabel(f.timezone))}${k===0?` (${esc(firstHint)})`:''}</span></div></li>`).join('')}
+    <li><span class="sch-dot"></span><div><b>${enabled?`Continue ${esc(schIntervalLabel(f).replace(/^Every /,'every '))}`:'Reminders are off'}</b><span>${enabled?(f.stopAfterDue?'until the due date, payment, or stop':'until fully paid or stopped'):'Turn the switch on to resume sending'}</span></div></li>
+  </ol>`;
+  const config = `
+    ${paid?alertBox('warning','alertCircle','<span>A payment was recorded, so this schedule stays stopped.</span>'):''}
+    ${existing && !paid ? `<div class="sch-enable"><div class="col"><b>Send reminders</b><span>${enabled?'Reminders are on for this invoice. Turn this off to stop sending.':'Reminders are off. Turn this on, then save, to resume.'}</span></div><label class="sch-switch"><input type="checkbox" class="tb-switch" id="sch-on" data-model="ui.modal.f.enabled" data-live="change" ${enabled?'checked':''} aria-label="Send payment reminders"><span class="xs muted">${enabled?'On':'Off'}</span></label></div>` : ''}
+    ${existing && !paid && !enabled ? alertBox('info','info','<span>Saving keeps reminders off. No further emails go out until you turn them back on.</span>') : ''}
+    <div class="sch-note">${ic('info',16,2)}<span>This invoice follows the global settings by default. You can customize the reminder settings for this invoice. <a data-act="openScheduleSettings">Reminder settings</a></span></div>
+    ${e.interval||e.start||e.to||e.cc||e.bcc?`<span class="err">${ic('alertCircle',13,2)}${esc(e.interval||e.start||e.to||e.cc||e.bcc)}</span>`:''}
+    <div class="form-grid">
+      ${schIntervalField(f, paid, e.interval, 'sch')}
+      ${schStartField(f, paid, e.start, 'sch')}
+      ${field('Sending Time', sel('sch-time','ui.modal.f.sendTime',f.sendTime||'10:00',SCH_TIMES.map(t=>[t,fmtClock(t)]),{disabled:paid,aria:'Sending time'}), { for:'sch-time', req:true })}
+      ${field('Timezone', sel('sch-tz','ui.modal.f.timezone',f.timezone||'Asia/Kolkata',SCH_TZONES,{disabled:paid,aria:'Timezone'}), { for:'sch-tz', req:true })}
+    </div>
+    <div>
+      <div class="lbl-txt" style="margin-bottom:8px">Recipients</div>
+      <div class="sch-recip">
+        ${schEmailBox('to', f.to, f.toDraft, paid, e.to)}
+        ${schEmailBox('cc', f.cc, f.ccDraft, paid, e.cc)}
+        ${schEmailBox('bcc', f.bcc, f.bccDraft, paid, e.bcc)}
+      </div>
+    </div>
+    <div>
+      <div class="lbl-txt" style="margin-bottom:8px">Additional Options</div>
+      <div class="sch-opts">
+        <label class="check"><input type="checkbox" data-model="ui.modal.f.skipWeekends" data-live="change" ${f.skipWeekends?'checked':''} ${paid?'disabled':''}><span>Skip weekends (Saturday &amp; Sunday)</span></label>
+        <label class="check"><input type="checkbox" data-model="ui.modal.f.skipHolidays" data-live="change" ${f.skipHolidays?'checked':''} ${paid?'disabled':''}><span>Skip public holidays</span></label>
+        <label class="check"><input type="checkbox" data-model="ui.modal.f.stopAfterDue" data-live="change" ${f.stopAfterDue?'checked':''} ${paid?'disabled':''}><span>Do not send reminders after the due date</span></label>
+      </div>
+    </div>`;
+  const email = `
+    ${e.subject?`<span class="err">${ic('alertCircle',13,2)}${esc(e.subject)}</span>`:''}
+    <div class="sch-mail">
+      ${field('Subject', inp('sch-sub','ui.modal.f.subject',f.subject,{live:'input',err:e.subject,attrs:paid?'disabled':''}), { for:'sch-sub', req:true, err:e.subject, help:'Customize the subject the client receives for this invoice.' })}
+      ${field('Message', ta('sch-msg','ui.modal.f.message',f.message,{rows:7,live:'input',attrs:paid?'disabled':''}), { for:'sch-msg' })}
+      <div>
+        <div class="xs muted" style="margin-bottom:6px">Preview — what the client receives</div>
+        <div class="sch-preview"><b>${esc(f.subject||'Payment reminder')}</b>\n\n${esc(f.message||'')}\n\nOutstanding: ${money(balance(i))}\nDue: ${fmtD(i.due)}</div>
+      </div>
+    </div>`;
+  return `<div class="modal-head sch-head"><span class="sch-mark">${ic('mail',18,2)}</span><div class="grow"><h2 id="md-title">Payment Reminder Scheduler</h2><div class="ctx">Configure automated payment reminders for this invoice.</div></div><button type="button" class="kebab" data-act="closeModal" aria-label="Close dialog">${ic('x',18,2)}</button></div>
+  <dl class="sch-stats">
+    <div class="sch-stat"><dt>Invoice</dt><dd title="${esc(invNo(i))}">${esc(invNo(i))}</dd></div>
+    <div class="sch-stat"><dt>Client</dt><dd title="${esc(c.name)}">${esc(c.name)}</dd></div>
+    <div class="sch-stat"><dt>Invoice Amount</dt><dd class="tnum">${money(invTotal(i))}</dd></div>
+    <div class="sch-stat"><dt>Paid Amount</dt><dd class="tnum">${money(paidAmt(i))}</dd></div>
+    <div class="sch-stat due"><dt>Outstanding</dt><dd class="tnum">${money(balance(i))}</dd></div>
+  </dl>
+  <div class="sch-tabs" role="tablist" aria-label="Reminder scheduler">
+    <button type="button" role="tab" id="sch-tab-config" aria-controls="sch-panel" aria-selected="${tab==='config'}" data-act="schedTab" data-a="config">${ic('settings',15,2)} Reminder Configuration</button>
+    <button type="button" role="tab" id="sch-tab-email" aria-controls="sch-panel" aria-selected="${tab==='email'}" data-act="schedTab" data-a="email">${ic('mail',15,2)} Email Template</button>
   </div>
-  <div class="modal-foot"><button type="button" class="icon-btn" data-act="openScheduleSettings" aria-label="Reminder settings" title="Reminder settings"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button><span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn('Save',{act:'saveSchedule',cls:'btn-primary',icon:'check',disabled:paid})}</div>`;
+  <div class="modal-body sch-body" id="sch-panel" role="tabpanel" data-keep-scroll>
+    <div class="sch-main">${tab==='email'?email:config}</div>
+    <aside class="sch-side">
+      <section class="sch-card"><h3>${ic('calendar',16,2)} Reminder Schedule Preview</h3>${timeline}</section>
+      <section class="sch-card"><h3>${ic('settings',16,2)} Configuration Summary</h3>
+        <dl class="sch-sum">
+          <div><dt>Schedule Type</dt><dd><span class="sch-pill rec">Recurring</span></dd></div>
+          <div><dt>Interval</dt><dd>${esc(schIntervalLabel(f))}</dd></div>
+          <div><dt>Starts</dt><dd>${esc(schStartLabel(f))}</dd></div>
+          <div><dt>Send at</dt><dd>${esc(fmtClock(f.sendTime))} · ${esc(schTzLabel(f.timezone))}</dd></div>
+          <div><dt>Working Days</dt><dd>${esc(workTxt)}</dd></div>
+          <div><dt>Holidays</dt><dd>${esc(holidayTxt)}</dd></div>
+          <div><dt>Status (after save)</dt><dd><span class="sch-pill ${enabled?'on':'off'}">${statusAfter}</span></dd></div>
+        </dl>
+      </section>
+    </aside>
+  </div>
+  <div class="modal-foot"><span class="xs muted">Simulated — emails stay in this browser.</span><span class="grow"></span>${existing && !paid && existing.status==='active'?btn('Stop reminders',{act:'stopSchedule',a:i.id,icon:'ban'}):''}${btn('Cancel',{act:'closeModal'})}${btn(enabled?'Save & Activate':'Save',{act:'saveSchedule',cls:'btn-primary',icon:enabled?'send':'check',disabled:paid})}</div>`;
 }
 const MODALS = { audit:mAudit, email:mEmail, payment:mPayment, payout:mPayout, override:mOverride, onboard:mOnboard, preview:mPreview, rule:mRule, notes:mNotes, reminder:mReminder, employer:mEmployer, approval:mApproval, progress:mProgress, vdview:mVdView, editinv:mEditInv, tsmail:mTsMail, schedule:mSchedule, move:mMove };
 
@@ -5630,27 +5955,102 @@ ACT.openSchedule = id => {
   const i = iv(id);
   if(!i || i.status!=='sent'){ toast('Send the invoice first.','info'); return; }
   const existing = scheduleOf(i);
-  const rows = existing ? (existing.dates.length ? existing.dates.map(d => schedRowFromIso(i.due, d)) : [{ days:'', when:'after' }]) : defaultScheduleRows();
   const paid = (i.payments||[]).length>0 || balance(i)<=0;
-  openModal({ type:'schedule', id, f:{ rows, status: paid ? 'stopped' : (existing ? existing.status : 'active'), tried:false } });
+  const f = scheduleFormFromInvoice(i, existing);
+  f.status = paid ? 'stopped' : (existing ? existing.status : 'active');
+  f.enabled = !paid && f.status!=='stopped';
+  openModal({ type:'schedule', id, f });
 };
-ACT.addSchedDate = () => { const f = S.ui.modal.f; f.rows = f.rows||[]; f.rows.push({ days:'', when:'after' }); render(); };
-ACT.removeSchedDate = k => { S.ui.modal.f.rows.splice(+k,1); render(); };
-ACT.toggleSchedule = () => { const f = S.ui.modal.f; f.status = f.status==='stopped' ? 'active' : 'stopped'; render(); };
+ACT.toggleSchedule = id => {
+  const i = iv(id), s = scheduleOf(i);
+  if(!i || !s){ toast('Save reminders first.','info'); return; }
+  if((i.payments||[]).length || balance(i)<=0){ toast('Reminders stay stopped after a payment is recorded.','info'); render(); return; }
+  if(s.status==='active'){
+    s.status = 'stopped'; s.reason = 'manual';
+    log(i, 'Payment reminders stopped');
+    toast('Reminders turned off');
+  } else {
+    s.status = 'active'; s.reason = '';
+    log(i, 'Payment reminders turned on');
+    toast('Reminders turned on');
+  }
+  if(S.ui.modal && S.ui.modal.type==='schedule' && S.ui.modal.id===id){
+    S.ui.modal.f.status = s.status;
+    S.ui.modal.f.enabled = s.status==='active';
+  }
+  render();
+};
+ACT.stopSchedule = id => {
+  const i = iv(id), s = scheduleOf(i);
+  if(!i || !s || s.status!=='active') return;
+  if((i.payments||[]).length || balance(i)<=0){ toast('Reminders stay stopped after a payment is recorded.','info'); return; }
+  s.status = 'stopped'; s.reason = 'manual';
+  log(i, 'Payment reminders stopped');
+  S.ui.modal = null;
+  toast('Reminders turned off');
+  render();
+};
+ACT.schedTab = tab => { if(!S.ui.modal || S.ui.modal.type!=='schedule') return; S.ui.modal.f.tab = tab==='email' ? 'email' : 'config'; render(); };
+ACT.remindTab = tab => { if(!S.ui.modal || S.ui.modal.type!=='reminder') return; S.ui.modal.f.tab = tab==='email' ? 'email' : 'config'; render(); };
+ACT.addSchedEmail = kind => {
+  const f = S.ui.modal && S.ui.modal.f; if(!f || !['to','cc','bcc'].includes(kind)) return;
+  const draftKey = kind+'Draft';
+  const incoming = parseEmails(f[draftKey]);
+  if(!incoming.length) return;
+  const bad = incoming.find(e=>!EMAIL_RE.test(e));
+  if(bad){ f.tried = true; toast('Enter a valid email address.','danger'); render(); return; }
+  f[kind] = uniqEmails([...(f[kind]||[]), ...incoming]);
+  f[draftKey] = '';
+  render();
+};
+ACT.removeSchedEmail = (kind, idx) => {
+  const f = S.ui.modal && S.ui.modal.f; if(!f || !Array.isArray(f[kind])) return;
+  f[kind].splice(+idx, 1); render();
+};
 ACT.saveSchedule = () => {
   const m = S.ui.modal, i = iv(m.id), f = m.f;
   const paid = (i.payments||[]).length>0 || balance(i)<=0;
-  const rows = f.rows||[];
-  const dates = rows.map(r => schedRowIso(i.due, r));
+  ['to','cc','bcc'].forEach(kind => ACT.addSchedEmailQuiet(kind));
   f.tried = true;
-  if(!paid && f.status!=='stopped' && (!rows.length || rows.some(schedRowBad) || dates.some(d=>!d) || new Set(dates).size!==dates.length)){ render(); return; }
-  const stored = dates.filter(Boolean);
+  const e = schProblems(f);
+  if(!paid && Object.values(e).some(Boolean)){ if(e.subject && f.tab!=='email') f.tab = 'email'; render(); toast('Check the highlighted fields.','danger'); return; }
+  schNormalize(f);
+  const dates = upcomingScheduleDates(i, f, 12);
   const prev = (i.schedule && i.schedule.sent) || [];
-  i.schedule = { status: paid || f.status==='stopped' ? 'stopped' : 'active', reason: paid ? 'payment' : (f.status==='stopped'?'manual':''), dates:stored, sent: prev.filter(s=>stored.includes(s.date)) };
-  log(i, i.schedule.status==='stopped' ? 'Payment reminders stopped' : `Payment reminders set for ${stored.map(d=>schedDayPhrase(i.due, d)+' ('+fmtD(d)+')').join(', ')}`);
+  const on = !paid && f.enabled!==false;
+  i.schedule = {
+    status: on ? 'active' : 'stopped',
+    reason: paid ? 'payment' : (on ? '' : 'manual'),
+    dates,
+    sent: prev,
+    interval: Math.max(1, Math.min(30, +f.interval||2)),
+    intervalMode: f.intervalMode || 'custom',
+    unit: f.unit==='days' || f.unit==='weeks' ? f.unit : 'business',
+    startWhen: f.startWhen || 'sent',
+    startDays: Math.max(0, Math.min(60, +f.startDays||0)),
+    startDate: f.startDate || '',
+    sendTime: f.sendTime || '10:00',
+    timezone: f.timezone || 'Asia/Kolkata',
+    to: uniqEmails(f.to||[]),
+    cc: uniqEmails(f.cc||[]),
+    bcc: uniqEmails(f.bcc||[]),
+    skipWeekends: !!f.skipWeekends,
+    skipHolidays: !!f.skipHolidays,
+    stopAfterDue: !!f.stopAfterDue,
+    subject: String(f.subject||'').trim(),
+    message: String(f.message||'')
+  };
+  log(i, i.schedule.status==='stopped' ? 'Payment reminders stopped' : `Payment reminders set · ${schIntervalLabel(f)} at ${fmtClock(f.sendTime)} ${schTzLabel(f.timezone)}`);
   S.ui.modal = null;
-  toast(i.schedule.status==='stopped' ? 'Reminders stopped' : 'Reminders saved');
+  toast(paid ? 'Reminders stopped' : i.schedule.status==='stopped' ? 'Reminders saved and turned off' : 'Reminders saved and activated');
   render();
+};
+ACT.addSchedEmailQuiet = kind => {
+  const f = S.ui.modal && S.ui.modal.f; if(!f || !['to','cc','bcc'].includes(kind)) return;
+  const incoming = parseEmails(f[kind+'Draft']).filter(e=>EMAIL_RE.test(e));
+  if(!incoming.length) return;
+  f[kind] = uniqEmails([...(f[kind]||[]), ...incoming]);
+  f[kind+'Draft'] = '';
 };
 ACT.progressNotify = () => { const c = C(); notify(`Progress summary: ${c.awaiting} awaiting verification, ${c.verified} ready to send, ${c.unpaid} unpaid, ${c.gapCount} missing invoices.`, 'info', '#/overview'); toast('Progress summary sent to the invoicing team (simulated)'); render(); };
 ACT.exportCSV = mode => {
@@ -5743,13 +6143,13 @@ function commitSummary(f, status, snap){
   Object.assign(rec, { team:f.team, to:String(f.to||'').trim(), cc:String(f.cc||'').trim(), period:f.period, note:String(f.note||''), status, at:now, sentAt: status==='Sent'?now:(status==='Draft'?'':(rec.sentAt||'')), snap: snap || (status==='Draft'?null:rec.snap) });
   return rec;
 }
-ACT.openReminderSettings = () => openModal({ type:'reminder', f:Object.assign(clone(S.settings.reminders), { tried:false }) });
-ACT.openScheduleSettings = () => openModal({ type:'reminder', f:Object.assign(clone(S.settings.reminders), { tried:false }) }, true);
-ACT.resetReminders = () => { if(!S.ui.modal || S.ui.modal.type!=='reminder') return; S.ui.modal.f = Object.assign(clone(REM_DEFAULT), { tried:false }); toast('Reminder settings reset to defaults','info'); render(); };
+ACT.openReminderSettings = () => openModal({ type:'reminder', f:Object.assign(clone(REM_DEFAULT), clone(S.settings.reminders), { tried:false, tab:'config' }) });
+ACT.openScheduleSettings = () => openModal({ type:'reminder', f:Object.assign(clone(REM_DEFAULT), clone(S.settings.reminders), { tried:false, tab:'config' }) }, true);
+ACT.resetReminders = () => { if(!S.ui.modal || S.ui.modal.type!=='reminder') return; S.ui.modal.f = Object.assign(clone(REM_DEFAULT), { tried:false, tab:'config' }); toast('Reminder settings reset to defaults','info'); render(); };
 ACT.saveReminders = () => {
-  const f = S.ui.modal.f; f.tried = true; const e = reminderProblems(f);
-  if(Object.values(e).some(Boolean)){ render(); toast('Check the highlighted fields.','danger'); return; }
-  S.settings.reminders = { enabled:!!f.enabled, beforeDays:+f.beforeDays||0, afterDays:+f.afterDays||0, onDue:!!f.onDue, toPrimary:!!f.toPrimary, ccContact:!!f.ccContact, extraTo:String(f.extraTo||'').trim(), extraCc:String(f.extraCc||'').trim(), channels:{ email:!!(f.channels&&f.channels.email), inApp:!!(f.channels&&f.channels.inApp) }, maxAttempts:+f.maxAttempts||3, stopWhenPaid:!!f.stopWhenPaid };
+  const f = schNormalize(S.ui.modal.f); f.tried = true; const e = reminderProblems(f);
+  if(Object.values(e).some(Boolean)){ if(e.subject && f.tab!=='email') f.tab = 'email'; render(); toast('Check the highlighted fields.','danger'); return; }
+  S.settings.reminders = { enabled:!!f.enabled, interval:Math.max(1, Math.min(30, +f.interval||2)), intervalMode:f.intervalMode||'2', unit:f.unit==='days'||f.unit==='weeks'?f.unit:'business', startWhen:f.startWhen||'sent', startDays:Math.max(0, Math.min(60, +f.startDays||0)), startDate:f.startDate||'', sendTime:f.sendTime||'10:00', timezone:f.timezone||'Asia/Kolkata', toPrimary:!!f.toPrimary, ccContact:!!f.ccContact, extraTo:String(f.extraTo||'').trim(), extraCc:String(f.extraCc||'').trim(), extraBcc:String(f.extraBcc||'').trim(), skipWeekends:f.skipWeekends!==false, skipHolidays:f.skipHolidays!==false, stopAfterDue:!!f.stopAfterDue, subject:String(f.subject||'').trim(), message:String(f.message||''), channels:{ email:!!(f.channels&&f.channels.email), inApp:!!(f.channels&&f.channels.inApp) }, stopWhenPaid:!!f.stopWhenPaid };
   toast('Reminder settings saved'); ACT.closeModal();
 };
 ACT.openEmployer = id => {
@@ -5984,6 +6384,11 @@ document.addEventListener('keydown', e => {
   if(e.key==='Escape'){
     if(S.ui.confirm) ACT.confirmNo(); else if(S.ui.modal) ACT.closeModal(); else if(S.ui.drawer) ACT.closeDrawer();
     else if(S.ui.menu || S.ui.notif){ S.ui.menu = null; S.ui.notif = false; render(); } else if(S.ui.sideOpen){ S.ui.sideOpen = false; render(); }
+    return;
+  }
+  if((e.key==='Enter' || e.key===',') && S.ui.modal && S.ui.modal.type==='schedule' && e.target && /^sch-(to|cc|bcc)$/.test(e.target.id||'')){
+    e.preventDefault();
+    ACT.addSchedEmail(e.target.id.slice(4));
     return;
   }
   if((e.key==='Enter' || e.key===' ') && e.target.matches && e.target.matches('tr[data-row]')){ e.preventDefault(); S.ui._opener = { act:e.target.dataset.row, a:e.target.dataset.id }; ACT[e.target.dataset.row](e.target.dataset.id); return; }
