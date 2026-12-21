@@ -19,6 +19,7 @@
 | [05 — Design System & UX](./05-design-system.md) | Design + frontend | Tokens, patterns, consistency rules |
 | [06 — Implementation Tracker](./06-implementation-tracker.md) | Delivery | Central issue backlog with statuses |
 | [07 — Invoice Implementation Report](./07-invoice-implementation-report.md) | Delivery | Phases 1–4 invoice improvement delivery notes |
+| [08 — Employee Timesheets](./08-timesheet-management.md) | Product + eng | Employee time entry, approvals, reports and unresolved rules |
 | [Table system — Audit](./table-system-audit.md) | Product + eng | Inventory of every listing/grid; feature matrix |
 | [Table system — Architecture](./table-system-architecture.md) | Eng | `window.DT` API, prefs, views, permissions |
 | [Table system — Implementation](./table-system-implementation.md) | Delivery | Screens modified, exclusions, verify steps |
@@ -43,7 +44,8 @@ APTCORE HRMS in this repository is a **connected workflow prototype**, not a pro
 | Invoice Template Builder | **Implemented** — branding snapshotted into live invoices | `TB` / `tbSnapForEntity` / `invoiceDoc` |
 | Vendor payments & vendor docs | **Implemented (simulated)** | `vVendor`, `vVendorDocs` |
 | Payroll (pay runs, approvals, payslips, reports) | **Implemented (simulated)** | `scripts/payroll.js` |
-| Attendance / Time Off / Timesheets (nav) | **Stub only** | `vModule` |
+| Employee Timesheets | **Implemented (simulated)** | `#/employee-time`, `#/employee-time-approvals`, `#/employee-time-reports` |
+| Attendance / Time Off (nav) | **Stub only** | `vModule` |
 | Employees / Recruitment / Analytics / etc. | **Stub only** | `vModule` |
 
 ---

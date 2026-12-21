@@ -118,7 +118,7 @@ For each: **Business purpose** = label intent only; **Existing screens** = share
 | Attendance | Stub | Payroll has separate attendance **import**, not this module |
 | Time off | Stub | Payroll `onLeave` flag only |
 | Task and Project | Stub | |
-| Timesheets | Stub | Invoice batch embeds staffing timesheet upload |
+| Timesheets | Implemented | Employee time: `#/employee-time`. Invoice `#/timesheets` remains consultant billing proof |
 | Calendar | Stub | Billing calendars are a different module under Finance |
 
 **Critical dependency gap:** Staffing timesheets (invoice) and payroll LOP attendance are **not connected**.
