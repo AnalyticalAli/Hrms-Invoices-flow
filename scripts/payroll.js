@@ -346,30 +346,35 @@ function stepEmployees(r, v){
     }).join('') || `<tr><td colspan="5">${emptyState('No employees match', 'Try another name or ID.', '', 'neutral')}</td></tr>`}</tbody></table></div>`;
 }
 function stepAttendance(r, v){
+  if(window.AttendanceUI) AttendanceUI.syncPayroll();
   const db = pdb(), d = r.draft;
   const meta = P.attendanceMeta(db, r.month);
   const lines = P.draftLines(db, r);
-  const src = meta ? `Source: ${esc(meta.source)} · imported ${fmtDT(meta.importedAt)} · ${r.workingDays} working days` : '';
-  return `${stepHead('Attendance and unpaid leave', src || 'No attendance import exists for this month. Enter loss-of-pay days for each employee.')}
-    ${!meta ? alertBox('warning','alert','<b>Attendance not imported</b><span>Each employee needs loss-of-pay days and a reason before you can submit.</span>') : ''}
+  const src = meta ? `Source: ${esc(meta.source)} · updated ${fmtDT(meta.importedAt)} · ${r.workingDays} working days` : '';
+  return `${stepHead('Attendance and unpaid leave', src || 'Login and lock tracking has not populated this month yet.')}
+    ${meta ? alertBox('info','clock','<b>Filled from login and lock tracking</b><span>Loss-of-pay days come from attendance. Override a figure only when a correction is approved. <a href="#/attendance-team">Open team attendance</a></span>') : alertBox('warning','alert','<b>Attendance not tracked</b><span>Open Attendance so login and lock times can populate payroll.</span>')}
     ${lines.length ? `<div class="tbl-wrap"><table class="tbl pay-rt"><caption class="sr-only">Loss of pay for this run</caption><thead><tr>
       <th scope="col">Employee</th><th scope="col" class="num">Recorded</th><th scope="col">Loss of pay this run</th><th scope="col">Reason for change</th><th scope="col" class="num">Deduction</th><th scope="col" class="num">Net pay</th>
     </tr></thead><tbody>${lines.map(l=>{
       const rec = P.attendanceSource(db, r.month, l.id);
       const o = d.att[l.id];
       const val = o ? o.lop : rec ? rec.lop : '';
+      const editing = !!(S.ui.pay.lopEdit && S.ui.pay.lopEdit[l.id]) || !!o;
       const errs = empIssue(v, l.id, 3);
       const valErr = errs.find(e=>e.code==='attInvalid' || e.code==='attMissing');
       const whyErr = errs.find(e=>e.code==='attReason');
+      const lopCell = editing
+        ? `<div class="col gap4"><input class="input pay-num ${valErr?'invalid':''}" id="pay-lop-${esc(l.id)}" type="number" min="0" max="${+r.workingDays||31}" step="0.5" inputmode="decimal" data-model="ui.pay.in.lop.${esc(l.id)}" data-num data-live="change" value="${val===''||val==null?'':esc(val)}" aria-label="Loss-of-pay days for ${esc(l.name)}" ${valErr?`aria-invalid="true" aria-describedby="pay-lop-${esc(l.id)}-err"`:''}>${valErr?`<span class="err" id="pay-lop-${esc(l.id)}-err">${ic('alertCircle',13,2)}${esc(valErr.code==='attMissing'?'Attendance is missing for this employee.':valErr.msg.replace(' for '+l.name,''))}</span>`:''}${o&&o.from!=null?`<span class="xs muted">Changed from ${o.from}</span>`:''}</div>`
+        : `<div class="col gap4"><span class="tnum medium">${rec ? esc(rec.lop) : '—'}</span>${rec?btn('Override',{ act:'payLopEdit', a:l.id, cls:'btn-xs' }):''}${valErr?`<span class="err">${ic('alertCircle',13,2)}${esc(valErr.msg)}</span>`:''}</div>`;
       return `<tr class="${S.ui.pay.focus===l.id?'pay-hl':''}" id="pay-row-${esc(l.id)}">
         ${td('Employee', `<span class="medium">${esc(l.name)}</span><div class="xs muted">${esc(l.dept)}</div>`, 'pay-rt-main')}
         ${td('Recorded', rec ? `<span class="tnum">${rec.lop}</span> <span class="xs muted">days</span>` : '<span class="xs diff">Not recorded</span>', 'num')}
-        ${td('Loss of pay this run', `<div class="col gap4"><input class="input pay-num ${valErr?'invalid':''}" id="pay-lop-${esc(l.id)}" type="number" min="0" max="${+r.workingDays||31}" step="0.5" inputmode="decimal" data-model="ui.pay.in.lop.${esc(l.id)}" data-num data-live="change" value="${val===''||val==null?'':esc(val)}" aria-label="Loss-of-pay days for ${esc(l.name)}" ${valErr?`aria-invalid="true" aria-describedby="pay-lop-${esc(l.id)}-err"`:''}>${valErr?`<span class="err" id="pay-lop-${esc(l.id)}-err">${ic('alertCircle',13,2)}${esc(valErr.code==='attMissing'?'Enter days, even if 0.':valErr.msg.replace(' for '+l.name,''))}</span>`:''}${o&&o.from!=null?`<span class="xs muted">Changed from ${o.from}</span>`:''}</div>`)}
-        ${td('Reason for change', o ? `<div class="col gap4"><input class="input ${whyErr?'invalid':''}" id="pay-why-${esc(l.id)}" data-model="ui.pay.in.why.${esc(l.id)}" data-live="change" value="${esc(o.reason||'')}" placeholder="Unpaid leave on 6 Nov approved" aria-label="Reason for changing loss of pay for ${esc(l.name)}" ${whyErr?`aria-invalid="true" aria-describedby="pay-why-${esc(l.id)}-err"`:''}>${whyErr?`<span class="err" id="pay-why-${esc(l.id)}-err">${ic('alertCircle',13,2)}Add a reason.</span>`:''}</div>` : '<span class="xs muted">Matches attendance</span>')}
+        ${td('Loss of pay this run', lopCell)}
+        ${td('Reason for change', o ? `<div class="col gap4"><input class="input ${whyErr?'invalid':''}" id="pay-why-${esc(l.id)}" data-model="ui.pay.in.why.${esc(l.id)}" data-live="change" value="${esc(o.reason||'')}" placeholder="Approved correction after login review" aria-label="Reason for changing loss of pay for ${esc(l.name)}" ${whyErr?`aria-invalid="true" aria-describedby="pay-why-${esc(l.id)}-err"`:''}>${whyErr?`<span class="err" id="pay-why-${esc(l.id)}-err">${ic('alertCircle',13,2)}Add a reason.</span>`:''}</div>` : '<span class="xs muted">Matches tracking</span>')}
         ${td('Deduction', `<span class="tnum">${inr(l.lop)}</span>`, 'num')}
         ${td('Net pay', `<span class="tnum medium">${inr(l.net)}</span>`, 'num')}
       </tr>`;
-    }).join('')}</tbody></table></div>` : emptyState('No employees selected', 'Select employees before entering attendance.', btn('Go to employees',{ act:'payStep', a:2, cls:'btn-sm' }), 'neutral')}`;
+    }).join('')}</tbody></table></div>` : emptyState('No employees selected', 'Select employees before reviewing attendance.', btn('Go to employees',{ act:'payStep', a:2, cls:'btn-sm' }), 'neutral')}`;
 }
 function stepChanges(r, v){
   const db = pdb(), d = r.draft;
@@ -556,10 +561,10 @@ function reviewBody(r, s, tab){
     const att = Object.entries(s.inputs.att||{});
     const adj = Object.entries(s.inputs.adj||{}).flatMap(([id, list])=>(list||[]).map(a=>Object.assign({ emp:id }, a)));
     const name = id => { const e = P.employee(db, id); return e ? e.name : id; };
-    return `<div class="col gap4"><h3 class="section-t">Attendance source</h3><p class="small muted" style="margin:0">${s.attendance?`${esc(s.attendance.source)} · imported ${fmtDT(s.attendance.importedAt)} · ${s.workingDays} working days`:'No attendance import. All loss-of-pay days were entered manually.'}</p></div>
+    return `<div class="col gap4"><h3 class="section-t">Attendance source</h3><p class="small muted" style="margin:0">${s.attendance?`${esc(s.attendance.source)} · updated ${fmtDT(s.attendance.importedAt)} · ${s.workingDays} working days`:'No login tracking was available. Loss-of-pay days were entered as an override.'}</p></div>
       <div class="col gap12"><h3 class="section-t">Attendance changes <span class="pr-count tnum">${att.length}</span></h3>${att.length?`<div class="tbl-wrap"><table class="tbl pay-rt"><thead><tr><th scope="col">Employee</th><th scope="col" class="num">Recorded</th><th scope="col" class="num">Used</th><th scope="col">Reason</th><th scope="col">Changed by</th></tr></thead><tbody>
         ${att.map(([id,o])=>`<tr>${td('Employee', `<span class="medium">${esc(name(id))}</span>`, 'pay-rt-main')}${td('Recorded', o.from==null?'Not recorded':String(o.from),'num tnum')}${td('Used', String(o.lop),'num tnum')}${td('Reason', `<span class="small">${esc(o.reason)}</span>`)}${td('Changed by', `<span class="small">${esc(who(o.by))}</span><div class="xs muted">${fmtDT(o.at)}</div>`)}</tr>`).join('')}
-      </tbody></table></div>`:'<p class="small muted" style="margin:0">None. Every figure matches the attendance import.</p>'}</div>
+      </tbody></table></div>`:'<p class="small muted" style="margin:0">None. Every figure matches login and lock tracking.</p>'}</div>
       <div class="col gap12"><h3 class="section-t">One-off salary changes <span class="pr-count tnum">${adj.length}</span></h3>${adj.length?`<div class="tbl-wrap"><table class="tbl pay-rt"><thead><tr><th scope="col">Employee</th><th scope="col">Change</th><th scope="col" class="num">Amount</th><th scope="col">Reason</th><th scope="col">Added by</th></tr></thead><tbody>
         ${adj.map(a=>`<tr>${td('Employee', `<span class="medium">${esc(name(a.emp))}</span>`, 'pay-rt-main')}${td('Change', `<span class="small">${esc(a.label)}</span><div class="xs muted">${a.kind==='deduction'?'Deduction':a.kind==='bonus'?'Bonus':'Allowance'}</div>`)}${td('Amount', `<span class="tnum">${a.kind==='deduction'?'−':'+'}${inr(a.amount)}</span>`,'num')}${td('Reason', `<span class="small">${esc(a.reason)}</span>`)}${td('Added by', `<span class="small">${esc(who(a.by))}</span><div class="xs muted">${fmtDT(a.at)}</div>`)}</tr>`).join('')}
       </tbody></table></div>`:'<p class="small muted" style="margin:0">None.</p>'}</div>`;
@@ -993,6 +998,12 @@ ACT.payCreate = () => {
     go(runHref(r.id));
   }
 };
+ACT.payLopEdit = id => {
+  S.ui.pay.lopEdit = S.ui.pay.lopEdit || {};
+  S.ui.pay.lopEdit[id] = true;
+  render();
+  const el = document.getElementById('pay-lop-'+id); if(el) el.focus();
+};
 ACT.payStep = n => {
   const r = curRun(); if(!r) return;
   S.ui.pay.focus = null; S.ui.pay.subErr = '';
@@ -1151,7 +1162,7 @@ function ensurePayroll(){
   P.seal(S.data.payroll);
   S.settings.payroll = S.settings.payroll || {};
   if(!P.user(S.data.payroll, S.settings.payroll.actor)) S.settings.payroll = { actor:'u-ganesh' };
-  const base = { q:'', group:'all', status:'all', reportTab:'overview', reportRun:'', tab:'summary', viewV:'', eq:'', psq:'', psRun:'', lr:'all', lp:'all', lt:'all', cur:'', focus:null, rev:'', note:'', ack:false, finAck:false, newf:null, in:{} };
+  const base = { q:'', group:'all', status:'all', reportTab:'overview', reportRun:'', tab:'summary', viewV:'', eq:'', psq:'', psRun:'', lr:'all', lp:'all', lt:'all', cur:'', focus:null, rev:'', note:'', ack:false, finAck:false, newf:null, in:{}, lopEdit:{} };
   S.ui.pay = Object.assign(base, S.ui.pay||{});
   S.ui.nestsOpen = S.ui.nestsOpen || {};
   if(S.ui.nestsOpen.payroll==null) S.ui.nestsOpen.payroll = true;

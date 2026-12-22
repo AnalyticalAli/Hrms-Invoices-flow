@@ -318,6 +318,15 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .seg .cnt{min-width:18px;height:18px;padding:0 5px;border-radius:5px;background:#E4E7EC;color:var(--text-3);font-size:11px;display:grid;place-items:center}
 .seg button[aria-checked="true"] .cnt{background:var(--primary-soft);color:var(--primary)}
 .select{height:36px;padding:0 34px 0 12px;border:1px solid var(--border-2);border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238A94A6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;appearance:none;-webkit-appearance:none;font-size:13.5px;color:var(--text-2);max-width:100%}
+.vd-drop-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-width:148px;max-width:100%;height:32px;padding:0 10px;border:1px solid var(--border-2);border-radius:8px;background:#fff;color:var(--text-2);font-size:13px}
+.vd-drop-btn:hover,.vd-drop-btn[aria-expanded="true"]{border-color:var(--primary);color:var(--text)}
+.vd-drop-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+.vd-drop-pop{position:fixed;z-index:70;width:280px;max-width:calc(100vw - 16px);padding:8px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:var(--sh-pop)}
+.vd-drop-pop .search{max-width:none;width:100%;margin-bottom:6px}
+.vd-drop-list{display:flex;flex-direction:column;gap:2px;max-height:220px;overflow:auto}
+.vd-drop-list button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;min-height:36px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left}
+.vd-drop-list button:hover,.vd-drop-list button:focus-visible{background:var(--surface-3)}
+.vd-drop-empty{padding:8px;color:var(--muted);font-size:13px}
 .chips{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:0 20px 12px}
 .chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 4px 0 10px;border-radius:13px;background:var(--primary-soft);color:var(--primary-d);font-size:12.5px;font-weight:500;border:0}
 .chip button{width:20px;height:20px;border-radius:50%;border:0;background:transparent;color:inherit;display:grid;place-items:center}
@@ -1689,6 +1698,7 @@ body[data-side="drawer"] .app,body[data-side="hidden"] .app{padding:0;gap:0}
 <link rel="stylesheet" href="payroll.css?v=7">
 <link rel="stylesheet" href="payroll-flow.css?v=3">
 <link rel="stylesheet" href="scripts/timesheets.css">
+<link rel="stylesheet" href="scripts/attendance.css">
 </head>
 <body>
 <a class="skip" href="#view">Skip to content</a>
@@ -1835,7 +1845,42 @@ const MANAGERS = [
   { id:'IM4', name:'Elena Brooks' }
 ];
 const CLIENT_MANAGER = { C1:'IM1', C2:'IM2', C3:'IM3', C4:'IM4' };
-const CYCLE_LABEL = { weekly:'Weekly', biweekly:'Biweekly', monthly:'Monthly', yearly:'Yearly', custom:'Custom' };
+const CYCLE_LABEL = { weekly:'Weekly', biweekly:'Biweekly', monthly:'Monthly', yearly:'Yearly', custom:'Custom', fiscal445:'4-4-5 fiscal' };
+const CYCLE_HINT = { weekly:'Every 7 days', biweekly:'Every 14 days', monthly:'1st – last day', yearly:'Once per year', custom:'e.g. 22nd – 21st', fiscal445:'4, 4 and 5 week periods' };
+const CYCLE_TYPES = ['weekly','biweekly','monthly','yearly','custom','fiscal445'];
+const FISCAL_DEFAULT_START = '2026-02-01';
+const FISCAL_WEEKS = { '445':[4,4,5,4,4,5,4,4,5,4,4,5], '454':[4,5,4,4,5,4,4,5,4,4,5,4], '544':[5,4,4,5,4,4,5,4,4,5,4,4] };
+function fiscalPattern(rule){ return FISCAL_WEEKS[rule && rule.pattern] ? rule.pattern : '445'; }
+function fiscalYearStartOn(fyStart, yearOffset){
+  const base = PD(fyStart || FISCAL_DEFAULT_START), want = base.getUTCDay();
+  const target = new Date(Date.UTC(base.getUTCFullYear()+yearOffset, base.getUTCMonth(), base.getUTCDate()));
+  let delta = want - target.getUTCDay();
+  if(delta>3) delta -= 7; if(delta<-3) delta += 7;
+  target.setUTCDate(target.getUTCDate()+delta);
+  return ISO(target);
+}
+function genFiscalPeriods(rule, from, to){
+  const out = [], fyStart = rule.fyStart || FISCAL_DEFAULT_START, baseYear = PD(fyStart).getUTCFullYear();
+  const lens0 = FISCAL_WEEKS[fiscalPattern(rule)];
+  const fromY = PD(from).getUTCFullYear(), toY = PD(to).getUTCFullYear();
+  for(let y=fromY-1; y<=toY+1; y++){
+    const start = fiscalYearStartOn(fyStart, y-baseYear), next = fiscalYearStartOn(fyStart, y-baseYear+1);
+    const lens = lens0.slice(); if(Math.round(diffDays(start, next)/7)===53) lens[11] += 1;
+    let cursor = start;
+    lens.forEach((w,i)=>{
+      const pStart = cursor, pEnd = addDays(cursor, w*7-1); cursor = addDays(pEnd, 1);
+      if(pEnd>=from && pStart<=to) out.push({ start:pStart, end:pEnd, n:i+1, fy:PD(start).getUTCFullYear(), weeks:w });
+    });
+  }
+  return out;
+}
+function billingRule(src){
+  const type = src && src.type, rule = { type };
+  if(type==='custom') rule.day = +src.day||1;
+  if(type==='weekly'||type==='biweekly') rule.anchor = src.anchor||TODAY;
+  if(type==='fiscal445'){ rule.pattern = fiscalPattern(src); rule.fyStart = src.fyStart||FISCAL_DEFAULT_START; }
+  return rule;
+}
 
 function seed(){
   const clients = [
@@ -2022,11 +2067,17 @@ function genPeriods(rule, from=WINDOW.from, to=WINDOW.to){
     for(let s=rule.anchor||from; s<=to; s=addDays(s,step)){ const e = addDays(s,step-1); if(e>=from) out.push({ start:s, end:e }); }
   } else if(rule.type==='yearly'){
     const y = PD(from).getUTCFullYear(); out.push({ start:y+'-01-01', end:y+'-12-31' });
+  } else if(rule.type==='fiscal445'){
+    return genFiscalPeriods(rule, from, to);
   }
   return out;
 }
 function periodLabel(p, rule){
   if(rule && rule.type==='monthly'){ const d = PD(p.start); return MON[d.getUTCMonth()]+' '+d.getUTCFullYear(); }
+  if(rule && rule.type==='fiscal445'){
+    const tag = p.n ? 'P'+p.n+(p.fy?' FY'+p.fy:'') : 'Fiscal period';
+    return tag+' · '+fmtDs(p.start)+' – '+fmtD(p.end);
+  }
   const a = PD(p.start), b = PD(p.end);
   return a.getUTCDate()+' '+MON[a.getUTCMonth()]+' – '+b.getUTCDate()+' '+MON[b.getUTCMonth()]+' '+b.getUTCFullYear();
 }
@@ -2037,6 +2088,7 @@ function ruleText(rule){
   if(rule.type==='biweekly') return 'Biweekly · every 2 weeks from '+fmtD(rule.anchor)+' ('+dow(rule.anchor)+')';
   if(rule.type==='weekly') return 'Weekly · every '+dow(rule.anchor)+' from '+fmtD(rule.anchor);
   if(rule.type==='yearly') return 'Yearly · 1 Jan to 31 Dec';
+  if(rule.type==='fiscal445') return fiscalPattern(rule).split('').join('-')+' fiscal · year starts '+fmtD(rule.fyStart||FISCAL_DEFAULT_START)+' ('+dow(rule.fyStart||FISCAL_DEFAULT_START)+')';
   return rule.type;
 }
 function ord(n){ const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
@@ -2058,7 +2110,7 @@ function newBatch(){ return { step:1, client:'', period:'', sel:{}, tmpl:{}, fil
 function defaultUI(){
   return { sideUser:null, sideOpen:false, notif:false, menu:null, groupsClosed:{ employees:true, attendance:true, timeoff:true, tasks:true, timesheets:true, performance:true, payroll:true, recruitment:true, billing:true }, nestsOpen:{ invoicing:true, payroll:true },
     inv:{ q:'', quick:'all', status:'', pay:'', dueFilter:'', client:'', entity:'', period:'', page:0, sel:{} },
-    vd:{ consultant:'', period:'', ref:'', file:null, err:'', tried:false, up:null, filter:'all', replace:null },
+    vd:{ consultant:'', period:'', vendor:'', ref:'', file:null, err:'', tried:false, up:null, filter:'all', replace:null, pick:null },
     att:{ filter:'all', showAll:false, expanded:{}, sel:{} },
     ts:{ q:'', status:'action', page:0, who:'' },
     ver:{ tab:'attention' }, cons:{ q:'', status:'active' }, cli:{ q:'' }, pl:{ q:'', filter:'all' }, cal:{ client:'all' },
@@ -2074,7 +2126,7 @@ function load(){
       s.ui.nestsOpen = Object.assign({}, base.nestsOpen, (s.ui && s.ui.nestsOpen) || {});
       /* Merge new settings/data defaults so older sessions never break. */
       const dflt = defaultUI();
-      s.ui.inv = Object.assign({}, dflt.inv, s.ui.inv||{}); s.ui.vd = Object.assign({}, dflt.vd, s.ui.vd||{}, { up:null, file:null, replace:null });
+      s.ui.inv = Object.assign({}, dflt.inv, s.ui.inv||{}); s.ui.vd = Object.assign({}, dflt.vd, s.ui.vd||{}, { up:null, file:null, replace:null, pick:null });
       s.ui.ts = Object.assign({}, dflt.ts, s.ui.ts||{});
       s.settings = Object.assign({ numFormat:'prefix', simulateFailure:false }, s.settings||{});
       s.settings.reminders = Object.assign(clone(REM_DEFAULT), s.settings.reminders||{}); s.settings.reminders.channels = Object.assign({ email:true, inApp:true }, s.settings.reminders.channels||{});
@@ -2843,6 +2895,8 @@ function renderTop(){
     ? `<a href="#/payroll" class="hide-sm">Payroll</a>`
     : m[0]==='Timesheets'
     ? `<a href="#/employee-time" class="hide-sm">Timesheets</a>`
+    : m[0]==='Attendance'
+    ? `<a href="#/attendance" class="hide-sm">Attendance</a>`
     : `<a href="#/overview" class="hide-sm">Invoices</a>${sep}<span class="hide-sm">${esc(m[0])}</span>`;
   document.getElementById('topbar').innerHTML = `
     <button type="button" class="icon-btn" data-act="toggleSide" aria-label="Toggle navigation" title="Toggle navigation">${ic('panel',18)}</button>
@@ -3921,7 +3975,7 @@ function vPlacements(){
 function vCalendars(){
   const f = S.ui.cal, list = S.data.periods.filter(p=>(f.client==='all'||p.client===f.client) && p.start<=addDays(TODAY,14)).sort((a,b)=>b.end.localeCompare(a.end)||a.client.localeCompare(b.client));
   return `<div class="page">
-    ${pageHead('Billing calendars','Each client has one recurrence rule. Billing periods are generated from it automatically — no manual entry each month.', btn('Add or change billing rule',{act:'openRule',cls:'btn-primary',icon:'plus'}))}
+    ${pageHead('Billing calendars','Each client has one recurrence rule, including the US 4-4-5 fiscal calendar. Billing periods are generated from it automatically — no manual entry each month.', btn('Add or change billing rule',{act:'openRule',cls:'btn-primary',icon:'plus'}))}
     ${flowStrip('setup')}
     <section class="grid g-3">${S.data.clients.map(c=>{ const nxt = S.data.periods.filter(p=>p.client===c.id && p.start>TODAY).sort((a,b)=>a.start.localeCompare(b.start))[0]; const curp = S.data.periods.find(p=>p.client===c.id && p.start<=TODAY && p.end>=TODAY);
       return `<div class="rule-card"><div class="row"><span class="medium grow">${esc(c.name)}</span>${btn('Edit rule',{act:'openRule',a:c.id,cls:'btn-xs btn-ghost',icon:'edit'})}</div><span class="small">${esc(ruleText(c.rule))}</span>
@@ -4311,37 +4365,98 @@ function vdReplaceFile(id, file){
   const old = VD_BLOBS.get(id); if(old) URL.revokeObjectURL(old.url);
   VD_BLOBS.set(id, { file, url:URL.createObjectURL(file) });
   Object.assign(d, { fileName:file.name, ext:vdExt(file.name), size:file.size, uploaded:TODAY, by:'Ganesh', status:'Uploaded' });
+  if(S.ui.modal && S.ui.modal.type==='vdview' && S.ui.modal.id===id) S.ui.modal.f = { status:'Uploaded', note:d.note||'', tried:false };
   S.ui.vd.replace = null;
   toast('File replaced in this browser (simulated)','info'); render();
 }
+function vendorCoverage(){
+  return S.data.vendors.filter(v=>!v.direct).map(v=>{
+    const cons = S.data.consultants.filter(c=>c.vendor===v.id);
+    const activeCons = cons.filter(c=>c.status==='active');
+    const places = S.data.placements.filter(p=>cons.some(c=>c.id===p.consultant));
+    const activePlaces = places.filter(p=>p.end>=TODAY);
+    const docs = (S.data.vendorDocs||[]).filter(d=>d.vendor===v.id || cons.some(c=>c.id===d.consultant));
+    let label = 'Available', tone = 'success';
+    if(!activeCons.length){ label = 'No consultants'; tone = 'neutral'; }
+    else if(!activePlaces.length){ label = 'No active placement'; tone = 'warning'; }
+    return { v, cons, activeCons, places, activePlaces, docs, label, tone };
+  });
+}
+function vdDropItems(row, kind, q){
+  const s = (q||'').trim().toLowerCase();
+  if(kind==='cons') return row.activeCons.filter(c=>!s || (c.name+' '+(c.email||'')).toLowerCase().includes(s)).map(c=>({ id:c.id, label:c.name, sub:c.email||'Consultant', act:'openConsultant' }));
+  return row.activePlaces.filter(p=>!s || (p.id+' '+cl(p.client).name+' '+consOf(p).name).toLowerCase().includes(s)).map(p=>({ id:p.id, label:p.id+' · '+cl(p.client).name, sub:consOf(p).name, act:'openPlacement' }));
+}
+function vdDropCell(row, kind, vd){
+  const items = kind==='cons' ? row.activeCons : row.activePlaces;
+  if(!items.length) return '<span class="muted">None</span>';
+  const open = !!(vd.pick && vd.pick.id===row.v.id && vd.pick.kind===kind);
+  const label = kind==='cons' ? plural(items.length,'consultant') : plural(items.length,'placement');
+  return `<button type="button" class="vd-drop-btn" data-act="vdDrop" data-a="${esc(row.v.id)}" data-b="${kind}" aria-expanded="${open?'true':'false'}" aria-haspopup="listbox" aria-label="${esc(row.v.name+' '+label)}">${esc(label)}${ic('chevD',14,2)}</button>`;
+}
+function vdDropMenu(vd, coverage){
+  const pick = vd.pick; if(!pick) return '';
+  const row = coverage.find(r=>r.v.id===pick.id); if(!row) return '';
+  const items = vdDropItems(row, pick.kind, pick.q);
+  const noun = pick.kind==='cons' ? 'consultants' : 'placements';
+  return `<div class="vd-drop-pop" id="vd-drop-pop" data-pop="1" data-vd-dropmenu="1">
+    <label class="search">${ic('search',16)}<input id="vd-drop-q" type="search" data-model="ui.vd.pick.q" data-live="input" value="${esc(pick.q||'')}" placeholder="Search ${noun}" aria-label="Search ${esc(row.v.name)} ${noun}"></label>
+    <div class="vd-drop-list" role="listbox" aria-label="${esc(row.v.name)} ${noun}">${items.length?items.map(it=>`<button type="button" role="option" data-act="${it.act}" data-a="${esc(it.id)}"><span class="medium small">${esc(it.label)}</span><span class="xs muted">${esc(it.sub)}</span></button>`).join(''):`<div class="vd-drop-empty">No ${pick.kind==='cons'?'consultant':'placement'} matches that search.</div>`}</div>
+  </div>`;
+}
+function vdConsSelect(vd, cons){
+  const groups = [];
+  cons.forEach(c=>{
+    const v = ve(c.vendor), name = v&&!v.direct ? v.name : 'Vendor';
+    let g = groups.find(x=>x.name===name); if(!g){ g = { name, items:[] }; groups.push(g); }
+    g.items.push(c);
+  });
+  groups.sort((a,b)=>a.name.localeCompare(b.name));
+  return `<select class="select ${vd.tried&&!vd.consultant?'invalid':''}" id="vd-cons" data-model="ui.vd.consultant" data-live="change" ${vd.tried&&!vd.consultant?'aria-invalid="true"':''} style="width:100%">
+    <option value="">Select consultant…</option>
+    ${groups.map(g=>`<optgroup label="${esc(g.name)}">${g.items.map(c=>`<option value="${esc(c.id)}" ${c.id===vd.consultant?'selected':''}>${esc(c.name)}</option>`).join('')}</optgroup>`).join('')}
+  </select>`;
+}
 function vVendorDocs(){
-  const vd = S.ui.vd, docs = S.data.vendorDocs||[];
+  const vd = S.ui.vd, docs = S.data.vendorDocs||[], coverage = vendorCoverage();
   const cons = S.data.consultants.filter(c=>{ const v = ve(c.vendor); return c.status==='active' && v && !v.direct; });
   const periods = vd.consultant ? vdPeriods(vd.consultant) : [];
   const place = vd.consultant && vd.period ? vdPlacement(vd.consultant, vd.period) : null;
-  const vendor = place ? vendorOf(place) : (vd.consultant ? ve(co(vd.consultant).vendor) : null);
+  const vendor = place ? vendorOf(place) : (vd.consultant ? ve(co(vd.consultant).vendor) : (vd.vendor ? ve(vd.vendor) : null));
   const counts = { all:docs.length, Uploaded:0, 'Under review':0, Accepted:0, Returned:0 };
   docs.forEach(d=>{ if(counts[d.status]!=null) counts[d.status]++; });
   const list = docs.filter(d=>vd.filter==='all' || d.status===vd.filter);
+  const available = coverage.filter(r=>r.tone==='success').length;
   const uploading = vd.up!=null;
   return `<div class="page">
-    ${pageHead('Vendor invoice documents','Collect the sub-vendor’s invoice for a consultant, placement and billing period. Files stay in this browser — upload is simulated.', btn('Vendor payments',{act:'go',a:'#/vendor',icon:'out'}))}
+    ${pageHead('Vendor invoice documents','Open a vendor to see consultants, placements and invoices. Open an invoice for verification, reminders and payment.', btn('Vendor payments',{act:'go',a:'#/vendor',icon:'out'}))}
     ${flowStrip('vendor')}
-    ${alertBox('info','info','<span>PNG, JPG and PDF, up to 10 MB. Nothing is uploaded to a server. A preview is available only for files chosen in this session.</span>')}
-    <section class="card"><div class="card-head"><div class="col"><h2 class="card-title">Add a vendor invoice</h2><span class="card-sub">Required before the document is stored in the list below.</span></div></div>
+    <section class="card"><div class="card-head"><div class="col"><h2 class="card-title">Vendors</h2><span class="card-sub">${available} of ${coverage.length} vendors have an active consultant and placement. Open a consultant or placement list to search. Open a row for the full record.</span></div></div>
+      <div class="tbl-wrap"><table class="tbl" style="min-width:860px"><thead><tr><th>Vendor</th><th>Consultants</th><th>Active placements</th><th>Documents</th><th>Availability</th></tr></thead><tbody>
+        ${coverage.map(r=>`<tr class="clickable" data-row="openVendor" data-id="${r.v.id}" tabindex="0" aria-label="Open ${esc(r.v.name)}">
+          <td><span class="medium">${esc(r.v.name)}</span><div class="xs muted">${esc(r.v.invoiceEmail||r.v.email||'No invoice email')}</div></td>
+          <td class="small">${vdDropCell(r, 'cons', vd)}</td>
+          <td class="small">${vdDropCell(r, 'place', vd)}</td>
+          <td class="small">${r.docs.length?plural(r.docs.length,'document'):'<span class="muted">None stored</span>'}</td>
+          <td>${badge(r.label, r.tone)}</td>
+        </tr>`).join('')}
+      </tbody></table></div>
+      ${vdDropMenu(vd, coverage)}
+    </section>
+    <section class="card"><div class="card-head"><div class="col"><h2 class="card-title">Add a vendor invoice</h2><span class="card-sub">Choose the consultant and billing period. The placement is filled from those two.</span></div></div>
       <div class="card-body col gap12">
         ${formLegend()}
         <div class="drop" data-vd-drop="1" id="vd-zone">
           <input type="file" id="vd-file" hidden accept=".png,.jpg,.jpeg,.pdf" data-vd="new">
           <input type="file" id="vd-replace" hidden accept=".png,.jpg,.jpeg,.pdf" data-vd="replace">
           <span class="a-ic">${ic('upload',20,2)}</span>
-          <span class="grow"><span class="medium">${vd.file?esc(vd.file.name):'Drop a vendor invoice here'}</span><span class="xs muted" style="display:block">${vd.file?fmtSize(vd.file.size)+' · '+vd.file.ext.toUpperCase():'or choose a file. PNG, JPG, PDF · 10 MB'}</span></span>
+          <span class="grow"><span class="medium">${vd.file?esc(vd.file.name):'Drop a vendor invoice here'}</span><span class="xs muted" style="display:block">${vd.file?fmtSize(vd.file.size)+' · '+vd.file.ext.toUpperCase():'PNG, JPG or PDF · 10 MB'}</span></span>
           ${vd.file?btn('Remove file',{act:'vdClear',cls:'btn-sm'}):btn('Choose file',{act:'vdBrowse',cls:'btn-sm',icon:'file'})}
         </div>
         ${vd.err?`<span class="err">${ic('alertCircle',13,2)}${esc(vd.err)}</span>`:''}
         ${uploading?`<div class="bar" style="height:8px" role="progressbar" aria-valuenow="${vd.up}" aria-valuemin="0" aria-valuemax="100"><span style="width:${vd.up}%;background:var(--brand)"></span></div><span class="xs muted">Storing in this browser… ${vd.up}%</span>`:''}
         <div class="form-grid">
-          ${field('Consultant', sel('vd-cons','ui.vd.consultant',vd.consultant,[['','Select consultant…'],...cons.map(c=>[c.id,c.name])],{err:vd.tried&&!vd.consultant}), { for:'vd-cons', req:true, err:vd.tried&&!vd.consultant?'Select a consultant employed by a sub-vendor.':'' })}
+          ${field('Consultant', vdConsSelect(vd, cons), { for:'vd-cons', req:true, err:vd.tried&&!vd.consultant?'Select a consultant employed by a sub-vendor.':'' })}
           ${field('Billing period', sel('vd-per','ui.vd.period',vd.period,[['', vd.consultant?'Select a billing period…':'Select a consultant first'],...periods.map(p=>[p.id, p.label+' · '+cl(p.client).prefix])],{disabled:!vd.consultant,err:vd.tried&&vd.consultant&&!vd.period}), { for:'vd-per', req:true, err:vd.tried&&vd.consultant&&!vd.period?'Select the billing period.':'' })}
           ${field('Placement', `<input class="input" id="vd-pl" readonly value="${esc(place?place.id+' · '+cl(place.client).name:(vd.consultant&&vd.period?'No placement overlaps this period':'—'))}">`, { for:'vd-pl', help: vendor&&!vendor.direct?'Employer: '+esc(vendor.name):'Filled from the consultant and period.' })}
           ${field('Vendor invoice reference', inp('vd-ref','ui.vd.ref',vd.ref||'',{ph:'e.g. KTP-INV-2401',err:vd.tried&&!(vd.ref||'').trim()}), { for:'vd-ref', req:true, err:vd.tried&&!(vd.ref||'').trim()?'Enter the vendor’s invoice reference.':'' })}
@@ -4363,16 +4478,16 @@ function vVendorDocs(){
             file:`<span class="small">${esc(d.fileName)}<div class="xs muted">${esc((d.ext||'').toUpperCase())} · ${fmtSize(d.size)}</div></span>`,
             ref:`<span class="small mono">${esc(d.ref||'—')}</span>`,
             uploaded:`<span class="small nowrap">${fmtD(d.uploaded)}<div class="xs muted">${esc(d.by||'')}</div></span>`,
-            status:`${sel('vd-st-'+d.id,'data.vendorDocs.#'+d.id+'.status',d.status,['Uploaded','Under review','Accepted','Returned'],{style:'width:auto',aria:'Review status for '+(d.ref||d.fileName)})}${d.status==='Returned'?`<div style="margin-top:6px">${inp('vdn-'+d.id,'data.vendorDocs.#'+d.id+'.note',d.note||'',{ph:'Why it was returned',live:'change'})}</div>`:''}`,
-            actions:`<div class="actions">${btn('View',{act:'vdView',a:d.id,cls:'btn-xs',icon:'eye'})}${btn('Replace',{act:'vdReplace',a:d.id,cls:'btn-xs',icon:'refresh'})}${btn('Remove',{act:'vdRemove',a:d.id,cls:'btn-xs btn-ghost',icon:'trash',aria:'Remove '+d.fileName})}</div>`
+            status:badge(d.status, VD_TONE[d.status]||'neutral'),
+            actions:`<div class="actions">${btn('Review',{act:'vdView',a:d.id,cls:'btn-xs',icon:'eye'})}</div>`
           };
           if(!useDt) return Object.values(cells).map(h=>`<td>${h}</td>`).join('');
           return DT.resolve(tid).layout.order.map(id=>DT.resolve(tid).layout.visible[id]===false?'':`<td data-col="${id}">${cells[id]||''}</td>`).join('');
         };
         const heads=useDt?DT.th(tid,'consultant','Consultant')+DT.th(tid,'vendor','Vendor')+DT.th(tid,'placement','Placement')+DT.th(tid,'period','Billing period')+DT.th(tid,'file','File')+DT.th(tid,'ref','Reference')+DT.th(tid,'uploaded','Uploaded')+DT.th(tid,'status','Status')+DT.th(tid,'actions','Action','right')
           :'<th>Consultant</th><th>Vendor</th><th>Placement</th><th>Billing period</th><th>File</th><th>Reference</th><th>Uploaded</th><th>Status</th><th class="right">Action</th>';
-        return `${useDt?DT.wrapOpen(tid):'<div class="tbl-wrap"><table class="tbl" style="min-width:1100px">'}${`<thead><tr>${heads}</tr></thead><tbody>${list.map(d=>`<tr>${row(d)}</tr>`).join('')}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}`;
-      })():emptyState(vd.filter==='all'?'No vendor invoices yet':'Nothing in this status','Store a vendor invoice above, or switch the status filter.','','neutral')}
+        return `${useDt?DT.wrapOpen(tid):'<div class="tbl-wrap"><table class="tbl" style="min-width:1100px">'}${`<thead><tr>${heads}</tr></thead><tbody>${list.map(d=>`<tr class="clickable" data-row="vdView" data-id="${d.id}" tabindex="0" aria-label="Review ${esc(d.ref||d.fileName)}">${row(d)}</tr>`).join('')}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}`;
+      })():emptyState(vd.filter==='all'?'No vendor invoices yet':'Nothing in this status', vd.filter==='all'?'Store a vendor invoice above.':'Switch the status filter to see other documents.','','neutral')}
     </section>
   </div>`;
 }
@@ -4454,6 +4569,7 @@ function dInvoice(d){
     ${group('Payment reminders', i.status==='sent'?`${schToggle}${btn(sch?'Edit':'Set reminders',{act:'openSchedule',a:i.id,cls:'btn-xs',icon:'clock'})}`:'', i.status!=='sent'
       ? `<p class="small muted" style="margin:0">Available after the invoice is sent.</p>`
       : `<p class="small" style="margin:0">${esc((i.payments||[]).length&&!sch?'Off':scheduleLabel(i))}</p>${remindNote?`<p class="xs muted" style="margin:4px 0 0">${esc(remindNote)}</p>`:''}${remindDates}`)}
+    ${(()=>{ const doc = vendorDocFor(i.placement, i.period); return po?group('Vendor invoice', doc?badge(doc.status, VD_TONE[doc.status]||'neutral'):badge('Not stored','neutral'), doc?`${kv([['Reference', esc(doc.ref||'—')],['File', esc(doc.fileName)],['Uploaded', fmtD(doc.uploaded)+' · '+esc(doc.by||'—')],['Note', esc(doc.note||'—')]])}<div style="margin-top:12px">${btn('Review vendor invoice',{act:'vdView',a:doc.id,cls:'btn-xs',icon:'eye'})}</div>`:`<p class="small muted" style="margin:0">No vendor invoice is stored for this placement and period.</p>`):''; })()}
     ${po?group('Vendor payout', badge(po.vps, PO_TONE[po.vps])+(po.status!=='Paid'?badge(po.status, PO_TONE[po.status]):''), `${po.payMissing&&!po.rec?`<p class="small" style="margin:0 0 10px">${esc(PAY_ERR)}</p>`:''}${kv([
       ['Vendor', esc(po.vendor.name)],
       ['Payable', po.expected!=null?`${money(po.expected)} <span class="muted small">(${hrs(i.hours)} × ${money(p.pay)})</span>`:'<span class="diff">Pay rate missing</span>'],
@@ -4498,10 +4614,12 @@ function dClient(d){
       ${field('Billing address', inp('cf-addr','ui.drawer.f.address',f.address), { for:'cf-addr', cls:'span2' })}
     </div></fieldset>
     <fieldset class="fieldset"><legend>Billing rules</legend>
-      <div class="field"><span class="lbl-txt">Billing cycle <span class="req">*</span></span><div class="radio-cards" role="radiogroup" aria-label="Billing cycle">${['weekly','biweekly','monthly','yearly','custom'].map(v=>`<label class="radio-card"><input type="radio" name="cf-cycle" value="${v}" data-model="ui.drawer.f.rule.type" data-live="change" ${f.rule.type===v?'checked':''}><span class="col"><span class="medium">${CYCLE_LABEL[v]}</span><span class="xs muted">${{weekly:'Every 7 days',biweekly:'Every 14 days',monthly:'1st – last day',yearly:'Once per year',custom:'e.g. 22nd – 21st'}[v]}</span></span></label>`).join('')}</div></div>
+      <div class="field"><span class="lbl-txt">Billing cycle <span class="req">*</span></span><div class="radio-cards" role="radiogroup" aria-label="Billing cycle">${CYCLE_TYPES.map(v=>`<label class="radio-card"><input type="radio" name="cf-cycle" value="${v}" data-model="ui.drawer.f.rule.type" data-live="change" ${f.rule.type===v?'checked':''}><span class="col"><span class="medium">${CYCLE_LABEL[v]}</span><span class="xs muted">${CYCLE_HINT[v]}</span></span></label>`).join('')}</div></div>
       <div class="form-grid">
         ${f.rule.type==='custom'?field('Period starts on day', inp('cf-day','ui.drawer.f.rule.day',f.rule.day||1,{type:'number',min:1,max:28,live:'change',attrs:'data-num'}), { for:'cf-day', req:true, help:'Period ends the day before, next month' }):''}
         ${f.rule.type==='weekly'||f.rule.type==='biweekly'?field('First period starts', inp('cf-anc','ui.drawer.f.rule.anchor',f.rule.anchor||TODAY,{type:'date',live:'change'}), { for:'cf-anc', req:true }):''}
+        ${f.rule.type==='fiscal445'?field('Week pattern', sel('cf-pat','ui.drawer.f.rule.pattern',f.rule.pattern||'445',[['445','4-4-5 · long period at quarter end'],['454','4-5-4 · US retail calendar'],['544','5-4-4 · long period at quarter start']]), { for:'cf-pat', req:true, help:'Each quarter is 13 weeks. A 53rd week is added to the last period when needed.' }):''}
+        ${f.rule.type==='fiscal445'?field('Fiscal year starts', inp('cf-fy','ui.drawer.f.rule.fyStart',f.rule.fyStart||FISCAL_DEFAULT_START,{type:'date',live:'change'}), { for:'cf-fy', req:true, help:'US calendars usually start on the Sunday nearest 1 February. Later years keep this weekday.' }):''}
         ${field('Payment terms', sel('cf-terms','ui.drawer.f.terms',String(f.terms),[['30','Net 30'],['45','Net 45'],['60','Net 60'],['other','Other…']]), { for:'cf-terms', req:true, help:'Due date = invoice date + terms' })}
         ${f.terms==='other'?field('Specify terms', inp('cf-tot','ui.drawer.f.termsOther',f.termsOther,{ph:'e.g. Net 90, or 15th of following month',err:t&&!f.termsOther}), { for:'cf-tot', req:true, err:t&&!f.termsOther?'Describe the payment terms.':'' }):''}
         ${field('Invoice number prefix', inp('cf-pre','ui.drawer.f.prefix',f.prefix,{err:prefixErr,live:'change',attrs:'maxlength="6" style="text-transform:uppercase"'}), { for:'cf-pre', req:true, err:prefixErr, help: f.prefix?'Example: '+esc((f.prefix||'').toUpperCase())+'-1026-001':'' })}
@@ -4595,8 +4713,8 @@ function dPlacement(d){
     ${termsBlock(f,c,'ui.drawer.f',t,'pd-terms')}
     <span class="help">Client defaults: ${esc(ruleText(c.rule))} · ${esc(termsText(c))}. Assignment-level requirements are recorded below; client and placement data stay connected. <a data-act="openClient" data-a="${c.id}">Edit client defaults</a></span>
     <fieldset class="fieldset"><legend>Billing and controls</legend><div class="form-grid g3">
-      ${field('Invoice frequency', sel('pd-freq','ui.drawer.f.invoiceFrequency',f.invoiceFrequency||c.rule.type,[['weekly','Weekly'],['biweekly','Biweekly'],['monthly','Monthly'],['custom','Custom'],['client','Use client rule']]), { for:'pd-freq' })}
-      ${field('Timesheet cycle', sel('pd-cycle','ui.drawer.f.timesheetCycle',f.timesheetCycle||c.rule.type,[['weekly','Weekly'],['biweekly','Biweekly'],['monthly','Monthly'],['custom','Custom']]), { for:'pd-cycle' })}
+      ${field('Invoice frequency', sel('pd-freq','ui.drawer.f.invoiceFrequency',f.invoiceFrequency||c.rule.type,[['weekly','Weekly'],['biweekly','Biweekly'],['monthly','Monthly'],['custom','Custom'],['fiscal445','4-4-5 fiscal'],['client','Use client rule']]), { for:'pd-freq' })}
+      ${field('Timesheet cycle', sel('pd-cycle','ui.drawer.f.timesheetCycle',f.timesheetCycle||c.rule.type,[['weekly','Weekly'],['biweekly','Biweekly'],['monthly','Monthly'],['custom','Custom'],['fiscal445','4-4-5 fiscal']]), { for:'pd-cycle' })}
       ${field('Invoice / billing start date', inp('pd-bs','ui.drawer.f.billingStart',f.billingStart||f.start,{type:'date'}), { for:'pd-bs' })}
       ${field('Purchase order number', inp('pd-po','ui.drawer.f.poNumber',f.poNumber||c.poNumber||''), { for:'pd-po' })}
       ${field('PO expiry date', inp('pd-poe','ui.drawer.f.poExpiry',f.poExpiry||'',{type:'date'}), { for:'pd-poe' })}
@@ -4616,7 +4734,40 @@ function dPlacement(d){
   </div>
   <div class="drawer-foot">${btn('Cancel',{act:'closeDrawer'})}${btn('Open consultant',{act:'openConsultant',a:con.id,cls:'btn-ghost'})}${I.length?btn('Move to new client',{act:'openMovePlacement',a:p.id,cls:'btn-ghost',icon:'arrowR'}):''}<span class="grow"></span>${btn('Save placement',{act:'savePlacement',cls:'btn-primary',icon:'check'})}</div>`;
 }
-const DRAWERS = { inv:dInvoice, client:dClient, consultant:dConsultant, placement:dPlacement };
+function vendorInvoices(vendorId){
+  return S.data.invoices.filter(i=>{ const p = pl(i.placement), c = p && co(p.consultant); return c && c.vendor===vendorId; })
+    .sort((a,b)=>((pe(b.period)||{}).end||'').localeCompare((pe(a.period)||{}).end||''));
+}
+function vendorDocFor(placementId, periodId){
+  return (S.data.vendorDocs||[]).find(d=>d.placement===placementId && d.period===periodId) || null;
+}
+function dVendor(d){
+  const row = vendorCoverage().find(r=>r.v.id===d.id); if(!row) return '';
+  const v = row.v, invoices = vendorInvoices(v.id);
+  const group = (title, body) => `<section class="box"><h3 class="section-t" style="margin:0 0 12px">${title}</h3>${body}</section>`;
+  return `${dhead(esc(v.name), `${esc(v.invoiceEmail||v.email||'No invoice email')} · Net ${v.terms}`, badge(row.label, row.tone))}
+  <div class="drawer-body" id="drawer-body" data-keep-scroll>
+    ${group('Vendor', kv([
+      ['Availability', badge(row.label, row.tone)],
+      ['Invoice email', esc(v.invoiceEmail||v.email||'—')],
+      ['Payment terms', 'Net '+v.terms],
+      ['Active consultants', row.activeCons.length?esc(row.activeCons.map(c=>c.name).join(', ')):'None'],
+      ['Active placements', row.activePlaces.length?row.activePlaces.map(p=>`<a data-act="openPlacement" data-a="${p.id}">${esc(p.id)}</a> · ${esc(consOf(p).name)} · ${esc(cl(p.client).name)}`).join('<br>'):'None']
+    ]))}
+    ${group('Stored invoices', row.docs.length
+      ? `<div class="col" style="gap:10px">${row.docs.map(doc=>{ const c = co(doc.consultant), per = pe(doc.period); return `<div class="row wrap" style="gap:8px;align-items:flex-start"><span class="col grow"><span class="medium small">${esc(doc.ref||doc.fileName)}</span><span class="xs muted">${esc(c?c.name:'—')} · ${esc(per?per.label:doc.period)}</span></span>${badge(doc.status, VD_TONE[doc.status]||'neutral')}${btn('Review',{act:'vdView',a:doc.id,cls:'btn-xs',icon:'eye'})}</div>`; }).join('')}</div>`
+      : `<p class="small muted" style="margin:0">No vendor invoice stored for this company yet.</p>`)}
+    ${group('Client invoices', invoices.length
+      ? `<div class="col" style="gap:12px">${invoices.map(i=>{ const p = pl(i.placement), po = payoutInfo(i), doc = vendorDocFor(i.placement, i.period);
+          return `<div class="row wrap" style="gap:8px;border-top:1px solid var(--row);padding-top:10px;align-items:flex-start">
+            <span class="col grow"><a data-act="openInv" data-a="${i.id}" class="medium">${esc(invNo(i))}</a><span class="xs muted">${esc(consOf(p).name)} · ${esc(pe(i.period).label)} · ${money(invTotal(i))}</span><span class="xs muted">${esc(i.status==='sent'?payStatus(i):WF[i.status][0])}${po?` · ${esc(po.vps)}`:''}${doc?` · vendor invoice ${esc(doc.status)}`:' · no vendor invoice stored'}</span></span>
+            ${wfBadge(i)}${btn('Open',{act:'openInv',a:i.id,cls:'btn-xs'})}
+          </div>`; }).join('')}</div>`
+      : `<p class="small muted" style="margin:0">No client invoice has been created for this vendor yet. Invoices appear after Create invoices.</p>`)}
+  </div>
+  <div class="drawer-foot"><span class="grow"></span>${btn('Close',{act:'closeDrawer',cls:'btn-primary'})}</div>`;
+}
+const DRAWERS = { inv:dInvoice, client:dClient, consultant:dConsultant, placement:dPlacement, vendor:dVendor };
 
 /* 10.5 Audit verification (Screen 13) */
 function fixHTML(x, i, m){
@@ -4954,15 +5105,17 @@ function mPreview(m){
 
 /* 10.12 Billing rule (Billing calendars) */
 function mRule(m){
-  const f = m.f, c = cl(f.client), prev = f.type ? genPeriods(Object.assign({}, f, { day:+f.day||1 }), TODAY, addDays(TODAY,150)).slice(0,4) : [];
+  const f = m.f, c = cl(f.client), prev = f.type ? genPeriods(Object.assign({}, f, { day:+f.day||1 }), TODAY, addDays(TODAY, f.type==='fiscal445'?220:150)).slice(0, f.type==='fiscal445'?6:4) : [];
   const dErr = f.tried && f.type==='custom' && !(+f.day>=1 && +f.day<=28);
   return `${head('Billing rule', 'Configure once; periods are generated automatically.')}
   <div class="modal-body">
     ${field('Client', sel('rl-c','ui.modal.f.client',f.client,[['','Select client…'],...S.data.clients.map(x=>[x.id,x.name])]), { for:'rl-c', req:true })}
     ${c?alertBox('neutral','info',`<span>Current rule: <b>${esc(ruleText(c.rule))}</b>. Saving replaces it for future periods. Periods that already have invoices are kept unchanged.</span>`):''}
-    <div class="field"><span class="lbl-txt">Frequency <span class="req">*</span></span><div class="radio-cards">${['weekly','biweekly','monthly','yearly','custom'].map(v=>`<label class="radio-card"><input type="radio" name="rl-t" value="${v}" data-model="ui.modal.f.type" data-live="change" ${f.type===v?'checked':''}><span class="medium">${CYCLE_LABEL[v]}</span></label>`).join('')}</div></div>
+    <div class="field"><span class="lbl-txt">Frequency <span class="req">*</span></span><div class="radio-cards">${CYCLE_TYPES.map(v=>`<label class="radio-card"><input type="radio" name="rl-t" value="${v}" data-model="ui.modal.f.type" data-live="change" ${f.type===v?'checked':''}><span class="col"><span class="medium">${CYCLE_LABEL[v]}</span><span class="xs muted">${CYCLE_HINT[v]}</span></span></label>`).join('')}</div></div>
     ${f.type==='custom'?field('Period starts on day of month', inp('rl-d','ui.modal.f.day',f.day,{type:'number',min:1,max:28,live:'change',err:dErr}), { for:'rl-d', req:true, err:dErr?'Choose a day from 1 to 28.':'', help:'Ends the day before in the following month — e.g. 22nd to 21st' }):''}
     ${f.type==='weekly'||f.type==='biweekly'?field('First period starts', inp('rl-a','ui.modal.f.anchor',f.anchor,{type:'date',live:'change'}), { for:'rl-a', req:true }):''}
+    ${f.type==='fiscal445'?field('Week pattern', sel('rl-pat','ui.modal.f.pattern',f.pattern||'445',[['445','4-4-5 · long period at quarter end'],['454','4-5-4 · US retail calendar'],['544','5-4-4 · long period at quarter start']]), { for:'rl-pat', req:true, help:'US fiscal calendar: four quarters of 13 weeks. Periods stay on the same weekday. A 53rd week is added to the last period when the next year starts 53 weeks later.' }):''}
+    ${f.type==='fiscal445'?field('Fiscal year starts', inp('rl-fy','ui.modal.f.fyStart',f.fyStart||FISCAL_DEFAULT_START,{type:'date',live:'change',err:f.tried&&!f.fyStart}), { for:'rl-fy', req:true, err:f.tried&&!f.fyStart?'Choose the fiscal year start date.':'', help:'Default is 1 February 2026, a Sunday. Later years start on the same weekday nearest this date.' }):''}
     <div class="box soft"><div class="xs muted" style="margin-bottom:8px">Preview — next periods this rule will generate</div><div class="mini-periods">${prev.map(p=>`<span>${esc(periodLabel(p,f))} · ${workdays(p.start,p.end)*8} h</span>`).join('')||'<span>Select a frequency</span>'}</div></div>
   </div>
   <div class="modal-foot"><span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn('Save rule',{act:'saveRule',cls:'btn-primary',disabled:!f.client||!f.type})}</div>`;
@@ -5201,13 +5354,24 @@ function mProgress(m){
 }
 function mVdView(m){
   const d = (S.data.vendorDocs||[]).find(x=>x.id===m.id); if(!d) return '';
+  const f = m.f || { status:d.status, note:d.note||'' };
   const blob = VD_BLOBS.get(d.id), c = co(d.consultant), p = pl(d.placement), per = pe(d.period), v = ve(d.vendor)||(c?ve(c.vendor):null);
+  const inv = p && per ? invFor(p.id, per.id) : null, po = inv ? payoutInfo(inv) : null;
+  const noteErr = f.tried && f.status==='Returned' && !String(f.note||'').trim();
   const preview = blob ? (d.ext==='pdf' ? `<iframe src="${blob.url}" title="${esc(d.fileName)}" style="width:100%;height:420px;border:1px solid var(--border);border-radius:10px"></iframe>` : `<img src="${blob.url}" alt="${esc(d.fileName)}" style="max-width:100%;border-radius:10px">`) : `<p class="small muted" style="margin:0">Preview is available for files chosen in this session. This record keeps the file name, size and review status.</p>`;
-  return `${head(esc(d.fileName), esc((v&&!v.direct?v.name:'Vendor')+' · '+d.ref))}
+  return `${head(esc(d.fileName), esc((v&&!v.direct?v.name:'Vendor')+' · '+(d.ref||'No reference')))}
   <div class="modal-body" data-keep-scroll>${preview}
-    ${kv([['Consultant',esc(c?c.name:'—')],['Placement',esc(p?p.id:'—')],['Billing period',esc(per?per.label:d.period)],['Uploaded',fmtD(d.uploaded)+' · '+esc(d.by||'—')],['Status',badge(d.status, VD_TONE[d.status]||'neutral')],['Note',esc(d.note||'—')]])}
+    ${kv([['Vendor',esc(v&&!v.direct?v.name:'—')],['Consultant',esc(c?c.name:'—')],['Placement',p?`<a data-act="openPlacement" data-a="${p.id}">${esc(p.id)}</a>`:'—'],['Billing period',esc(per?per.label:d.period)],['Uploaded',fmtD(d.uploaded)+' · '+esc(d.by||'—')]])}
+    <div class="form-grid" style="margin-top:14px">
+      ${field('Review status', sel('vd-rev-st','ui.modal.f.status',f.status,['Uploaded','Under review','Accepted','Returned'],{live:'change'}), { for:'vd-rev-st', req:true })}
+      ${field('Review note', ta('vd-rev-note','ui.modal.f.note',f.note||'',{ph:f.status==='Returned'?'Why this invoice was returned':'Optional note',rows:2,err:noteErr}), { for:'vd-rev-note', req:f.status==='Returned', err:noteErr?'Add a reason before returning the invoice.':'' })}
+    </div>
+    ${inv?`<div class="box" style="margin-top:14px"><div class="row wrap" style="gap:8px;margin-bottom:10px"><h3 class="section-t grow" style="margin:0">Client invoice ${esc(invNo(inv))}</h3>${wfBadge(inv)}</div>
+      ${kv([['Consultant',esc(consOf(pl(inv.placement)).name)],['Amount',money(invTotal(inv))],['Client payment',inv.status==='sent'?payStatus(inv):'Not sent'],['Vendor payout',po?po.vps:'—'],['Reminders',inv.status==='sent'?esc(scheduleLabel(inv)):'Available after the invoice is sent']])}
+      <div class="row wrap" style="gap:6px;margin-top:12px">${btn('Open invoice',{act:'openInv',a:inv.id,cls:'btn-xs',icon:'eye'})}${btn('Verification',{act:'openAudit',a:inv.id,cls:'btn-xs',icon:'shield'})}${inv.status==='sent'?btn(scheduleOf(inv)?'Edit reminders':'Set reminders',{act:'openSchedule',a:inv.id,cls:'btn-xs',icon:'clock'}):''}${inv.status==='sent'&&balance(inv)>0?btn('Record payment',{act:'openPayment',a:inv.id,cls:'btn-xs',icon:'inn'}):''}${po&&(!po.rec||po.partial)?btn(po.partial?'Record remaining':'Record payout',{act:'openPayout',a:inv.id,cls:'btn-xs',icon:'out'}):''}</div>
+    </div>`:`<p class="small muted">No client invoice exists yet for this placement and period. Create the invoice first, then payment, reminders and verification open from that record.</p>`}
   </div>
-  <div class="modal-foot"><span class="grow"></span>${btn('Close',{act:'closeModal',cls:'btn-primary'})}</div>`;
+  <div class="modal-foot"><input type="file" id="vd-replace" hidden accept=".png,.jpg,.jpeg,.pdf" data-vd="replace">${btn('Replace file',{act:'vdReplace',a:d.id,cls:'btn-sm',icon:'refresh'})}${btn('Remove',{act:'vdRemove',a:d.id,cls:'btn-sm btn-ghost',icon:'trash'})}<span class="grow"></span>${btn('Cancel',{act:'closeModal'})}${btn('Save review',{act:'vdSaveReview',cls:'btn-primary',icon:'check'})}</div>`;
 }
 function mEditInv(m){
   const i = iv(m.id); if(!i) return '';
@@ -5460,8 +5624,15 @@ function onRoute(){
     HASH = '#/employee-time'; try{ history.replaceState(null, '', HASH); }catch(e){}
     ROUTE = parseHash();
   }
+  if(ROUTE.path==='module' && p.name==='Attendance' && VIEWS.attendance){
+    HASH = '#/attendance'; try{ history.replaceState(null, '', HASH); }catch(e){}
+    ROUTE = parseHash();
+  }
   if(ROUTE.path.startsWith('employee-time')){
     S.ui.nestsOpen.timesheets = true;
+    document.title = `${META[ROUTE.path][1]} · APT CORE HRMS`;
+  } else if(ROUTE.path==='attendance' || ROUTE.path==='attendance-team'){
+    S.ui.nestsOpen.attendance = true;
     document.title = `${META[ROUTE.path][1]} · APT CORE HRMS`;
   } else if(document.title.endsWith(' · APT CORE HRMS')) document.title = 'APT CORE HRMS Invoicing';
   S.ui.drawer = null; S.ui.modal = null; S.ui.menu = null; S.ui.notif = null;
@@ -5501,7 +5672,18 @@ function positionMenu(){
   const left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8));
   menu.style.top = top + 'px'; menu.style.left = left + 'px';
 }
-document.addEventListener('scroll', e => { if(S.ui.menu && !(e.target.closest && e.target.closest('.menu'))){ S.ui.menu = null; render(); } }, true);
+function positionVdDrop(){
+  const pop = document.getElementById('vd-drop-pop'); if(!pop || !S.ui.vd || !S.ui.vd.pick) return;
+  const trig = document.querySelector(`[data-act="vdDrop"][data-a="${CSS.escape(S.ui.vd.pick.id)}"][data-b="${CSS.escape(S.ui.vd.pick.kind)}"]`); if(!trig) return;
+  const r = trig.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, gap = 4;
+  let top = r.bottom + gap; if(top + h > innerHeight - 8 && r.top - gap - h >= 8) top = r.top - gap - h; top = Math.max(8, Math.min(top, innerHeight - h - 8));
+  const left = Math.max(8, Math.min(r.left, innerWidth - w - 8));
+  pop.style.top = top + 'px'; pop.style.left = left + 'px';
+}
+document.addEventListener('scroll', e => {
+  if(S.ui.menu && !(e.target.closest && e.target.closest('.menu'))){ S.ui.menu = null; render(); }
+  if(S.ui.vd && S.ui.vd.pick && !(e.target.closest && e.target.closest('[data-vd-dropmenu]'))){ S.ui.vd.pick = null; render(); }
+}, true);
 function render(){
   if(RENDERING){ RENDER_AGAIN = true; return; }
   RENDERING = true;
@@ -5519,7 +5701,7 @@ function renderNow(){
   document.querySelectorAll('[data-keep-scroll-x][id]').forEach(el=>{ horizontal[el.id] = el.scrollLeft; });
   renderSide(); renderTop();
   document.getElementById('view').innerHTML = (VIEWS[ROUTE.path]||vOverview)();
-  renderOverlay(); applySideMode(); positionMenu(); kokonutAfter();
+  renderOverlay(); applySideMode(); positionMenu(); positionVdDrop(); kokonutAfter();
   Object.entries(scrolls).forEach(([id,t])=>{ const el = document.getElementById(id); if(el) el.scrollTop = t; });
   Object.entries(horizontal).forEach(([id,x])=>{ const el = document.getElementById(id); if(el) el.scrollLeft = x; });
   if(S.ui._focus){
@@ -5555,7 +5737,7 @@ function log(i, text){ i.log.push({ at:TODAY, who:'Ganesh', text }); }
 let CONFIRM_FN = null;
 function confirmBox(title, body, ok, tone, fn){ S.ui.confirm = { title, body, ok, tone }; CONFIRM_FN = fn; S.ui._focus = 'confirm'; render(); }
 function openModal(m, stack){ const cur = S.ui.modal; if(stack && cur) m.prev = cur; S.ui.modal = m; S.ui._focus = 'modal'; S.ui.menu = null; S.ui.notif = false; render(); }
-function openDrawer(d){ S.ui.modal = null; S.ui.drawer = d; S.ui._focus = 'drawer'; S.ui.menu = null; render(); }
+function openDrawer(d){ S.ui.modal = null; S.ui.drawer = d; S.ui._focus = 'drawer'; S.ui.menu = null; if(S.ui.vd) S.ui.vd.pick = null; render(); }
 
 /* Path-based model binding: "ui.inv.q", "ui.batch.rows.PL-103.#r-x.hours" ("#id" finds an array item by id). */
 function setPath(path, val){
@@ -5588,8 +5770,9 @@ function modelHooks(path, val){
   /* Type switch updates subject/body only — keep To/CC/BCC/extra the user already chose. */
   if(m && m.type==='email' && path==='ui.modal.f.type') Object.assign(m.f, emailDefaults(iv(m.id), val));
   if(m && m.type==='email' && path==='ui.modal.f.from') m.f.bcc = 'accounts@'+ENTITIES[val].from.split('@')[1];
-  if(m && m.type==='rule' && path==='ui.modal.f.client'){ const c = cl(val); if(c) Object.assign(m.f, { type:c.rule.type, day:c.rule.day||22, anchor:c.rule.anchor||TODAY }); }
-  if(path==='ui.drawer.f.rule.type'){ const r = S.ui.drawer.f.rule; if(val==='custom' && !r.day) r.day = 22; if((val==='weekly'||val==='biweekly') && !r.anchor) r.anchor = TODAY; }
+  if(m && m.type==='rule' && path==='ui.modal.f.client'){ const c = cl(val); if(c) Object.assign(m.f, { type:c.rule.type, day:c.rule.day||22, anchor:c.rule.anchor||TODAY, pattern:c.rule.pattern||'445', fyStart:c.rule.fyStart||FISCAL_DEFAULT_START }); }
+  if(path==='ui.drawer.f.rule.type'){ const r = S.ui.drawer.f.rule; if(val==='custom' && !r.day) r.day = 22; if((val==='weekly'||val==='biweekly') && !r.anchor) r.anchor = TODAY; if(val==='fiscal445'){ r.pattern = r.pattern||'445'; r.fyStart = r.fyStart||FISCAL_DEFAULT_START; } }
+  if(path==='ui.modal.f.type' && m && m.type==='rule' && val==='fiscal445'){ m.f.pattern = m.f.pattern||'445'; m.f.fyStart = m.f.fyStart||FISCAL_DEFAULT_START; }
   if(path==='settings.numFormat') toast('Invoice numbers now use the '+(val==='mmyy'?'MM/YY':'client prefix')+' format','info');
 }
 
@@ -5680,6 +5863,14 @@ ACT.copyRef = ref => { const done = () => { const el = document.getElementById('
 
 /* Openers */
 ACT.openInv = id => openDrawer({ type:'inv', id });
+ACT.openVendor = id => { if(ve(id)) openDrawer({ type:'vendor', id }); };
+ACT.vdDrop = (id, kind) => {
+  const cur = S.ui.vd.pick;
+  if(cur && cur.id===id && cur.kind===kind){ S.ui.vd.pick = null; render(); return; }
+  S.ui.vd.pick = { id, kind, q:'' };
+  render();
+  const el = document.getElementById('vd-drop-q'); if(el) el.focus();
+};
 ACT.openClient = id => { const c = id==='new' ? { name:'', address:'', prefix:'', rule:{type:'monthly'}, terms:'45', termsOther:'', tsDueDate:TODAY, po:'none', poNumber:'', recipients:[{ email:'', label:'Accounts payable', name:'', role:'to', primary:true }], contact:{ name:'', email:'', phone:'', phoneOk:false } } : clone(cl(id)); c.terms = String(c.terms); if(!c.tsDueDate) c.tsDueDate = addDays(TODAY, c.tsDueDays!=null ? +c.tsDueDays : 2); delete c.tsDueDays; openDrawer({ type:'client', id, f:c }); };
 ACT.openConsultant = id => { const c = co(id); openDrawer({ type:'consultant', id, f:{ name:c.name, email:c.email, phone:c.phone, vendor:c.vendor } }); };
 ACT.openPlacement = id => { if(!id) return; const p = pl(id); openDrawer({ type:'placement', id, f:{ ...p, title:p.title, start:p.start, end:p.end, bill:p.bill||'', ot:p.ot||'', pay:p.pay||'', entity:p.entity||'TS', tsFormat:p.tsFormat||'', termsOn:!!p.termsOverride, termsDays:p.termsOverride?String(p.termsOverride):'' } }); };
@@ -5693,7 +5884,7 @@ ACT.openPayout = id => { const i = iv(id), p = payoutInfo(i); const left = p.pay
 ACT.openOverride = id => { const i = iv(id); openModal({ type:'override', id, f:{ entity:i.entity==='TS'?'AP':'TS', reason:'', tried:false } }); };
 ACT.openOnboard = () => openModal({ type:'onboard', f:{ termsOn:false, termsDays:'', name:'', email:'', phone:'', vendor:'V0', vOtherName:'', vOtherEmail:'', client:'', implementationManager:'', title:'', start:'', end:'', bill:'', ot:'', pay:'', placementType:'recurring', workLocation:'', scheduledStart:'', scheduledEnd:'', billRateUnit:'hourly', payRateUnit:'hourly', currency:'USD', rateEffectiveDate:'', perDiemAmount:'', perDiemType:'', overhead:'', invoiceFrequency:'', timesheetCycle:'', billingStartDate:'', poNumber:'', poExpiryDate:'', taxTerms:'', rateApprovalStatus:'pending', timesheetApprovalRequired:'yes', overtimeHolidayRules:'', reimbursableExpenseRules:'', clientInvoiceInstructions:'', contractReference:'', entity:'TS', tsFormat:'', tsOther:'', tried:false } });
 ACT.openPreview = id => openModal({ type:'preview', id, f:{} }, true);
-ACT.openRule = id => { const c = id ? cl(id) : null; openModal({ type:'rule', f:{ client:id||'', type:c?c.rule.type:'', day:c&&c.rule.day||22, anchor:c&&c.rule.anchor||TODAY, tried:false } }); };
+ACT.openRule = id => { const c = id ? cl(id) : null; openModal({ type:'rule', f:{ client:id||'', type:c?c.rule.type:'', day:c&&c.rule.day||22, anchor:c&&c.rule.anchor||TODAY, pattern:c&&c.rule.pattern||'445', fyStart:c&&c.rule.fyStart||FISCAL_DEFAULT_START, tried:false } }); };
 ACT.openNotes = tab => openModal({ type:'notes', f:{ tab:tab||'screens' } }, true);
 ACT.notesOpen = (act, arg) => { S.ui.modal = null; if(act==='go') go(arg); else ACT[act](arg); };
 ACT.closeDrawer = () => { S.ui._restore = S.ui._opener; S.ui.drawer = null; render(); };
@@ -6075,10 +6266,10 @@ ACT.setPrimary = k => { S.ui.drawer.f.recipients.forEach((r,j)=>{ r.primary = j=
 ACT.saveClient = () => {
   const d = S.ui.drawer, f = d.f; f.tried = true; f.prefix = (f.prefix||'').toUpperCase().trim();
   const tsDueOk = !!(f.tsDueDate && /^\d{4}-\d{2}-\d{2}$/.test(f.tsDueDate));
-  const bad = !f.name.trim() || !/^[A-Z0-9]{2,6}$/.test(f.prefix) || S.data.clients.some(c=>c.prefix===f.prefix && c.id!==d.id) || !f.recipients.some(r=>EMAIL_RE.test((r.email||'').trim())) || recipientErrors(f.recipients,true).some(Boolean) || ((f.contact.email||'').trim() && !EMAIL_RE.test(f.contact.email.trim())) || (f.terms==='other' && !(f.termsOther||'').trim()) || (f.rule.type==='custom' && !(+f.rule.day>=1 && +f.rule.day<=28)) || !tsDueOk;
+  const bad = !f.name.trim() || !/^[A-Z0-9]{2,6}$/.test(f.prefix) || S.data.clients.some(c=>c.prefix===f.prefix && c.id!==d.id) || !f.recipients.some(r=>EMAIL_RE.test((r.email||'').trim())) || recipientErrors(f.recipients,true).some(Boolean) || ((f.contact.email||'').trim() && !EMAIL_RE.test(f.contact.email.trim())) || (f.terms==='other' && !(f.termsOther||'').trim()) || (f.rule.type==='custom' && !(+f.rule.day>=1 && +f.rule.day<=28)) || (f.rule.type==='fiscal445' && !f.rule.fyStart) || !f.rule.type || !tsDueOk;
   if(bad){ render(); toast('Check the highlighted fields.','danger'); return; }
   const rec = f.recipients.filter(r=>(r.email||'').trim()).map(r=>({ email:r.email.trim(), label:(r.label||'').trim(), name:(r.name||'').trim(), role:r.primary?'to':(r.role||''), primary:!!r.primary })); if(!rec.some(r=>r.primary)){ rec[0].primary = true; rec[0].role = 'to'; }
-  const rule = { type:f.rule.type }; if(rule.type==='custom') rule.day = +f.rule.day; if(rule.type==='weekly'||rule.type==='biweekly') rule.anchor = f.rule.anchor||TODAY;
+  const rule = billingRule(f.rule);
   const data = { name:f.name.trim(), address:f.address, prefix:f.prefix, rule, terms: f.terms==='other' ? 'other' : +f.terms, termsOther:f.termsOther||'', tsDueDate:f.tsDueDate, po:f.po, poNumber:f.po==='none'?'':f.poNumber, recipients:rec, contact:f.contact };
   let c;
   if(d.id==='new'){ c = Object.assign({ id:'C'+(S.data.clients.length+1), status:'active' }, data); S.data.clients.push(c); regenPeriods(c); }
@@ -6132,8 +6323,8 @@ ACT.saveOnboard = () => {
 };
 ACT.saveRule = () => {
   const m = S.ui.modal, f = m.f, c = cl(f.client); f.tried = true;
-  if(!c || !f.type || (f.type==='custom' && !(+f.day>=1 && +f.day<=28))){ render(); return; }
-  const rule = { type:f.type }; if(f.type==='custom') rule.day = +f.day; if(f.type==='weekly'||f.type==='biweekly') rule.anchor = f.anchor||TODAY;
+  if(!c || !f.type || (f.type==='custom' && !(+f.day>=1 && +f.day<=28)) || (f.type==='fiscal445' && !f.fyStart)){ render(); return; }
+  const rule = billingRule(f);
   c.rule = rule; regenPeriods(c); S.ui.modal = null; toast(`Billing rule saved for ${c.name} — periods regenerated`); render();
 };
 function commitSummary(f, status, snap){
@@ -6223,11 +6414,19 @@ ACT.sendProgressNow = id => {
 ACT.deleteSummary = id => confirmBox('Delete this summary?', 'The history row is removed from this browser session.', 'Delete', 'danger', () => { S.data.summaries = (S.data.summaries||[]).filter(s=>s.id!==id); toast('Summary deleted','info'); });
 ACT.vdBrowse = () => { const el = document.getElementById('vd-file'); if(el) el.click(); };
 ACT.vdClear = () => { VD_PENDING = null; S.ui.vd.file = null; S.ui.vd.err = ''; render(); };
-ACT.vdReplace = id => { S.ui.vd.replace = id; const el = document.getElementById('vd-replace'); if(el) el.click(); };
-ACT.vdView = id => openModal({ type:'vdview', id }, true);
+ACT.vdReplace = id => { S.ui.vd.replace = id; const nodes = document.querySelectorAll('#vd-replace'); const el = nodes[nodes.length-1]; if(el) el.click(); };
+ACT.vdView = id => { const d = (S.data.vendorDocs||[]).find(x=>x.id===id); if(!d) return; openModal({ type:'vdview', id, f:{ status:d.status, note:d.note||'', tried:false } }, true); };
+ACT.vdSaveReview = () => {
+  const m = S.ui.modal; if(!m || m.type!=='vdview' || !m.f) return;
+  const d = (S.data.vendorDocs||[]).find(x=>x.id===m.id); if(!d) return;
+  m.f.tried = true;
+  if(m.f.status==='Returned' && !String(m.f.note||'').trim()){ render(); return; }
+  d.status = m.f.status; d.note = String(m.f.note||'').trim();
+  S.ui.modal = null; toast('Vendor invoice review saved'); render();
+};
 ACT.vdRemove = id => confirmBox('Remove this vendor invoice?', 'The record is deleted from this session. Nothing is sent to a server.', 'Remove', 'danger', () => {
   const b = VD_BLOBS.get(id); if(b){ URL.revokeObjectURL(b.url); VD_BLOBS.delete(id); }
-  S.data.vendorDocs = (S.data.vendorDocs||[]).filter(d=>d.id!==id); toast('Vendor invoice removed','info');
+  S.data.vendorDocs = (S.data.vendorDocs||[]).filter(d=>d.id!==id); S.ui.modal = null; toast('Vendor invoice removed','info');
 });
 ACT.vdUpload = () => {
   const vd = S.ui.vd; vd.tried = true;
@@ -6350,6 +6549,7 @@ document.addEventListener('keydown',e=>{if(!(ROUTE&&ROUTE.path==='templates'&&TB
 /* ---------- 13. Event wiring ---------- */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');
+  if(S.ui.vd && S.ui.vd.pick && !(e.target.closest && e.target.closest('[data-vd-dropmenu],[data-act="vdDrop"]'))){ S.ui.vd.pick = null; if(!t && !e.target.closest('tr[data-row]')){ render(); return; } }
   if(!e.target.closest('[data-pop]') && (S.ui.menu || S.ui.notif)){ S.ui.menu = null; S.ui.notif = false; if(!t){ render(); return; } }
   if(!t){
     const row = e.target.closest('tr[data-row]');
@@ -6383,6 +6583,7 @@ document.addEventListener('drop', e => { const z = e.target.closest('[data-drop]
 document.addEventListener('keydown', e => {
   if(e.key==='Escape'){
     if(S.ui.confirm) ACT.confirmNo(); else if(S.ui.modal) ACT.closeModal(); else if(S.ui.drawer) ACT.closeDrawer();
+    else if(S.ui.vd && S.ui.vd.pick){ S.ui.vd.pick = null; render(); }
     else if(S.ui.menu || S.ui.notif){ S.ui.menu = null; S.ui.notif = false; render(); } else if(S.ui.sideOpen){ S.ui.sideOpen = false; render(); }
     return;
   }
@@ -7055,9 +7256,11 @@ document.documentElement.lang = 'en';
 })();
 </script>
 <script src="scripts/payroll-core.js?v=2"></script>
-<script src="scripts/payroll.js?v=14"></script>
+<script src="scripts/payroll.js?v=15"></script>
 <script src="scripts/timesheet-core.js"></script>
 <script src="scripts/timesheets.js"></script>
 <script src="scripts/timesheet-review.js"></script>
+<script src="scripts/attendance-core.js"></script>
+<script src="scripts/attendance.js"></script>
 </body>
 </html>

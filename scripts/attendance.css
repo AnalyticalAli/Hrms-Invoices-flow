@@ -1,0 +1,36 @@
+/* Attendance — login and lock tracking. Uses the shell tokens. */
+.att-page { gap: 16px; }
+.att-page .page-head { align-items: center; }
+.att-role { min-width: 220px; max-width: 100%; }
+.att-role .field { gap: 4px; }
+.att-clock {
+  display: grid; gap: 16px; padding: 20px;
+  border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface);
+}
+.att-clock-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.att-clock h2, .att-panel h2 { margin: 0; }
+.att-clock p, .att-panel p { margin: 4px 0 0; color: var(--text-2); }
+.att-clock-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.att-times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.att-times div { min-width: 0; padding: 12px; border: 1px solid var(--divider); border-radius: var(--r-md); background: var(--surface-2); }
+.att-times dt { font-size: 12px; color: var(--text-2); }
+.att-times dd { margin: 4px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.att-metrics {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  margin: 0; border: 1px solid var(--border); background: var(--surface); border-radius: var(--r-lg); overflow: hidden;
+}
+.att-metrics > div { min-width: 0; padding: 14px 16px; }
+.att-metrics > div + div { border-inline-start: 1px solid var(--divider); }
+.att-metrics dt { font-size: 12px; color: var(--text-2); }
+.att-metrics dd { margin: 4px 0 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.att-panel { overflow: hidden; }
+.att-panelhead, .att-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px;
+}
+.att-toolbar { padding-top: 0; }
+.att-table-scroll { max-width: 100%; overflow: auto; }
+.att-status { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 720px) {
+  .att-times { grid-template-columns: 1fr; }
+  .att-page .page-head > .row { flex-direction: column; align-items: flex-start; }
+}
