@@ -1450,6 +1450,121 @@ input[type=checkbox]:not(.tb-switch):focus-visible,input[type=radio]:focus-visib
   .placement-modal{width:calc(100vw - 16px);max-height:calc(100vh - 16px);border-radius:16px}
 }
 
+/* Vendor popup — same shell as the placement popup, tabs switch panels */
+.vendor-modal{width:min(1080px,calc(100vw - 32px))}
+.vm-head{padding:20px 24px 12px;gap:16px}
+.vm-head h2{font-size:22px;letter-spacing:-.025em}
+.vm-avatar{width:52px;height:52px;border-radius:14px}
+.vm-tabs{padding:0 16px;gap:4px}
+.vm-tabs .pm-tab{height:44px;padding:0 12px;font-size:13.5px}
+.vm-tabs .pm-tab:hover{color:var(--text)}
+.vm-tabs .pm-tab:focus-visible{outline:2px solid var(--primary);outline-offset:-4px;border-radius:8px}
+.vm-count{min-width:20px;height:18px;padding:0 6px;border-radius:9px;background:var(--surface-3);color:var(--muted);font-size:11.5px;font-weight:600;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
+.pm-tab[aria-selected="true"] .vm-count,.vm-tabs .pm-tab[aria-current="true"] .vm-count{background:var(--primary-soft);color:var(--primary)}
+.vm-tabs .pm-tab[aria-current="true"]{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+.vm-tabs .pm-tab{transition:color .15s,border-color .15s}
+.vm-sec{display:flex;flex-direction:column;gap:14px;scroll-margin-top:12px}
+.vm-body{padding:16px 20px 20px;gap:14px;background:var(--surface-2)}
+.vm-card{padding:16px 18px;border-radius:14px}
+.vm-card-h{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.vm-card-h h3{font-size:15px;font-weight:650;letter-spacing:-.01em}
+.vm-card-h p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.vm-card-h .pm-ic{width:32px;height:32px;border-radius:9px}
+.vm-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.vm-stat{display:flex;align-items:center;gap:16px;width:100%;padding:16px 18px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);text-align:left;transition:border-color .15s,box-shadow .15s}
+.vm-stat > svg{margin-left:auto;color:var(--faint);transition:transform .2s cubic-bezier(.23,1,.32,1),color .15s}
+.vm-stat b{font-size:26px;font-weight:650;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.vm-stat .col > span{font-size:13px;color:var(--muted);margin-top:2px}
+.vm-stat-ic{width:48px;height:48px;border-radius:12px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;flex:none}
+@media (hover:hover){.vm-stat:hover{border-color:var(--primary-soft-h);box-shadow:0 6px 16px -10px rgb(3 119 218 / .35)}.vm-stat:hover > svg{color:var(--primary);transform:translateX(2px)}}
+.vm-stat:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.vm-kv{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px 16px;align-items:center;font-size:13.5px}
+.vm-kv > span,.vm-kv > label{color:var(--muted);font-size:13px}
+.vm-val{overflow-wrap:anywhere;color:var(--text)}
+.vm-kv .input,.vm-kv .select{height:34px;width:100%}
+.vm-chip{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:var(--primary-soft);color:var(--primary-d);font-size:12.5px;font-weight:600}
+.vm-about p{margin:0;font-size:13.5px;line-height:1.55;color:var(--text-2);max-width:62ch;text-wrap:pretty}
+.vm-link{display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding:0;border:0;background:none;color:var(--primary);font-size:13px;font-weight:600}
+.vm-link svg{transition:transform .2s cubic-bezier(.23,1,.32,1)}
+@media (hover:hover){.vm-link:hover svg{transform:translateX(3px)}}
+.vm-link:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:4px}
+.vm-tools{display:flex;align-items:center;gap:8px;margin-left:auto}
+.vm-search{width:240px;max-width:100%}
+.vm-on{border-color:var(--primary);color:var(--primary);background:var(--primary-soft)}
+.vm-tbl{border:1px solid var(--border);border-radius:10px}
+.vm-tbl .tbl th{background:var(--surface-2)}
+.vm-tbl .tbl td{vertical-align:middle}
+.vm-tbl .tbl tr:last-child td{border-bottom:0}
+.mono-num{font-variant-numeric:tabular-nums}
+.vm-tbl .tbl{width:100%;min-width:620px}
+.vm-tbl .tbl th,.vm-tbl .tbl td{padding-left:12px;padding-right:12px;white-space:normal}
+.vm-tbl .tbl td.nowrap{white-space:nowrap}
+.vm-tbl .tbl th:first-child,.vm-tbl .tbl td:first-child{padding-left:16px}
+.vm-tbl .tbl th:last-child,.vm-tbl .tbl td:last-child{padding-right:16px}
+.vm-th-sub{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+.vm-split{display:inline-flex;align-items:stretch;height:28px;border:1px solid var(--border-2);border-radius:8px;background:var(--surface)}
+.vm-split > button{border:0;background:transparent;color:var(--text-2);font-size:12.5px;font-weight:500;padding:0 12px;border-radius:7px 0 0 7px}
+.vm-split > .vm-split-more{padding:0 7px;border-left:1px solid var(--border-2);border-radius:0 7px 7px 0;display:grid;place-items:center}
+@media (hover:hover){.vm-split > button:hover{background:var(--surface-3);color:var(--text)}}
+.vm-split > button:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.vm-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:12px;font-size:12.5px;color:var(--muted)}
+.vm-pages{display:flex;align-items:center;gap:4px}
+.vm-pages button{min-width:30px;height:30px;padding:0 6px;border:1px solid var(--border-2);border-radius:8px;background:var(--surface);color:var(--text-2);font-size:12.5px;font-weight:500;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.vm-pages button[aria-current="page"]{background:var(--primary);border-color:var(--primary);color:#fff}
+.vm-pages button:disabled{opacity:.45;cursor:not-allowed}
+@media (hover:hover){.vm-pages button:not(:disabled):not([aria-current]):hover{border-color:var(--primary);color:var(--primary)}}
+.vm-gap{padding:0 2px;color:var(--faint)}
+.vm-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:24px 16px;border-radius:12px;background:var(--surface-2);text-align:center;font-size:13px;color:var(--muted)}
+.vm-empty b{font-size:14px;font-weight:600;color:var(--text)}
+.vm-empty .btn{margin-top:6px}
+.vm-empty-ic{width:40px;height:40px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;margin-bottom:4px}
+/* Vendor & consultant records slide in from the right with the same content */
+.drawer.vm-side{width:min(820px,calc(100vw - 40px));overflow:hidden}
+/* Consultant popup — shares the vendor popup parts */
+.vm-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.vm-cols > * + *{border-left:1px solid var(--divider);padding-left:24px}
+.vm-cols > :first-child{padding-right:24px}
+.vm-dl{margin:0;display:flex;flex-direction:column;gap:12px}
+.vm-dl dt{font-size:12.5px;color:var(--muted)}
+.vm-dl dd{margin:2px 0 0;font-size:14px;color:var(--text)}
+.vm-kv-stack{grid-template-columns:minmax(0,1fr);gap:4px}
+.vm-kv-stack > label:not(:first-child){margin-top:10px}
+.vm-kv .req{color:var(--danger)}
+.vm-inline{padding:0;border:0;background:none;color:var(--primary);font:inherit;font-weight:500;text-align:left}
+@media (hover:hover){.vm-inline:hover{text-decoration:underline;text-underline-offset:3px}}
+.vm-inline:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:3px}
+.vm-flag{display:flex;align-items:center;gap:6px;margin:14px 0 0;font-size:12.5px;color:var(--warning)}
+.vm-link-chip{margin:0;height:28px;padding:0 10px;border-radius:999px;background:var(--primary-soft);font-size:12.5px}
+.vm-pl-list{display:flex;flex-direction:column;gap:8px}
+.vm-pl{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(0,1.2fr) minmax(0,.9fr) auto;align-items:center;gap:16px;padding:12px 16px;border-radius:10px;background:var(--primary-soft)}
+.vm-pl > * + *:not(.vm-pl-st){border-left:1px solid rgb(3 119 218 / .14);padding-left:16px}
+.vm-pl-id{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vm-pl-id .vm-inline{font-size:15px;font-weight:600}
+.vm-pl-id span{font-size:12.5px;color:var(--text-3)}
+.vm-pl-meta{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text)}
+.vm-pl-meta svg{color:var(--text-3);flex:none}
+.vm-pl-st{justify-self:end}
+@media (max-width:820px){
+  .vm-cols{grid-template-columns:minmax(0,1fr);gap:12px}
+  .vm-cols > * + *{border-left:0;padding-left:0;border-top:1px solid var(--divider);padding-top:12px}
+  .vm-cols > :first-child{padding-right:0}
+  .vm-pl{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+  .vm-pl > * + *:not(.vm-pl-st){border-left:0;padding-left:0}
+  .vm-pl-st{grid-column:2;grid-row:1}
+}
+@media (max-width:820px){
+  .vendor-modal{width:calc(100vw - 16px)}
+  .drawer.vm-side{width:100vw;border-radius:0}
+  .vm-head{padding:16px 16px 10px}
+  .vm-avatar{width:44px;height:44px}
+  .vm-stats{grid-template-columns:minmax(0,1fr)}
+  .vm-kv{grid-template-columns:minmax(0,1fr);gap:4px}
+  .vm-kv > span,.vm-kv > label{margin-top:8px}
+  .vm-tools{margin-left:0;width:100%}
+  .vm-search{flex:1;width:auto}
+  .vm-body{padding:12px}
+}
+
 /* Toasts / alerts */
 .toasts{top:auto;bottom:max(16px,env(safe-area-inset-bottom,0px));left:auto;right:max(16px,env(safe-area-inset-right,0px));transform:none;align-items:flex-end;width:max-content;max-width:min(360px,calc(100vw - 32px));gap:8px}
 .toast{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 8px 8px 12px;font-size:13px;line-height:1.35;box-shadow:var(--hu-overlay-shadow);width:auto;max-width:100%;align-items:center;gap:8px}
@@ -4566,7 +4681,7 @@ function renderOverlay(){
   document.getElementById('modal').inert = timeOverlay && !!cf;
   document.getElementById('overlay').innerHTML = d ? (d.type==='placement'
     ? `<div class="pm-layer"><div class="drawer-wrap" data-act="closeDrawer"></div><div class="placement-modal" role="dialog" aria-modal="${m||cf?'false':'true'}" aria-labelledby="dr-title" data-trap="drawer">${dPlacement(d)}</div></div>`
-    : `<div class="drawer-wrap" data-act="closeDrawer"></div><aside class="drawer" role="dialog" aria-modal="${m||cf?'false':'true'}" aria-labelledby="dr-title" data-trap="drawer">${(DRAWERS[d.type]||(()=>''))(d)}</aside>`) : '';
+    : `<div class="drawer-wrap" data-act="closeDrawer"></div><aside class="drawer${VM_TYPES.includes(d.type)?' vendor-modal vm-side':''}" role="dialog" aria-modal="${m||cf?'false':'true'}" aria-labelledby="dr-title" data-trap="drawer">${(DRAWERS[d.type]||(()=>''))(d)}</aside>`) : '';
   document.getElementById('modal').innerHTML = m ? `<div class="backdrop" data-act="backdrop"><div class="modal ${MODAL_SIZE[m.type]||''}" role="dialog" aria-modal="true" aria-labelledby="md-title" data-trap="modal">${(MODALS[m.type]||(()=>''))(m)}</div></div>` : '';
   document.getElementById('confirm').innerHTML = cf ? `<div class="backdrop top" data-act="backdrop"><div class="modal sm" role="alertdialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby="cf-body" data-trap="confirm">
       <div class="modal-head"><span class="lr-ic ${cf.tone==='danger'?'danger':'info'}">${ic(cf.tone==='danger'?'alert':'help',16)}</span><div class="grow"><h2 id="cf-title">${esc(cf.title)}</h2></div></div>
@@ -4715,23 +4830,70 @@ function dClient(d){
 
 /* 10.3 Consultant drawer (person-level) */
 function dConsultant(d){
-  const c = co(d.id), f = d.f, v = ve(f.vendor), P = S.data.placements.filter(p=>p.consultant===c.id), I = S.data.invoices.filter(i=>P.some(p=>p.id===i.placement));
-  return `${dhead(esc(c.name), 'Consultant record — personal and employer details only', `<div class="row" style="margin-top:6px">${c.status==='active'?badge('Active','success'):badge('Inactive','neutral')}</div>`)}
-  <div class="drawer-body" id="drawer-body" data-keep-scroll>
-    <fieldset class="fieldset"><legend>Personal details</legend><div class="form-grid">
-      ${field('Full name', inp('cd-n','ui.drawer.f.name',f.name), { for:'cd-n', req:true, cls:'span2' })}
-      ${field('Email', inp('cd-e','ui.drawer.f.email',f.email,{type:'email'}), { for:'cd-e' })}
-      ${field('Phone', inp('cd-p','ui.drawer.f.phone',f.phone), { for:'cd-p' })}
-    </div></fieldset>
-    <fieldset class="fieldset"><legend>Employed by</legend>
-      ${field('', sel('cd-v','ui.drawer.f.vendor',f.vendor,S.data.vendors.map(x=>[x.id,x.name]),{aria:'Employed by'}), {})}
-      ${v.direct?'<span class="help">Paid through payroll — no sub-vendor payout.</span>':`${kv([['Contact person',esc(v.contact||'—')],['Contact email',esc(v.contactEmail||'—')],['Phone',esc(v.phone||'—')],['Invoice / remittance email',esc(v.invoiceEmail||'—')],['Payout terms','Net '+v.terms],['Contact this employer?',v.contactPref==='no'?badge('No — do not contact','warning','nodot'):badge('Yes','success','nodot')]])}<div>${btn('Edit employer',{act:'openEmployer',a:v.id,cls:'btn-xs',icon:'edit'})}</div>`}
-    </fieldset>
-    <div class="col gap12"><div class="row"><h3 class="section-t grow">${ic('link',16)}Placements</h3></div>
-      ${P.map(p=>{ const [s,t] = plStatus(p); return `<button type="button" class="box row" style="text-align:left;width:100%" data-act="openPlacement" data-a="${p.id}"><span class="col grow"><span class="medium">${esc(cl(p.client).name)} <span class="muted small">· ${esc(p.id)}</span></span><span class="xs muted">${esc(p.title)} · ${fmtD(p.start)} – ${fmtD(p.end)} · ${p.bill?money(p.bill)+'/hr':'no bill rate'}</span></span>${badge(s,t)}${ic('chevR',16)}</button>`; }).join('')||'<p class="small muted">No placements.</p>'}</div>
-    <div class="col gap12"><h3 class="section-t">${ic('receipt',16)}Invoices (${I.length})</h3>${I.slice(-5).reverse().map(i=>`<div class="row small" style="border-top:1px solid var(--row);padding-top:8px"><a data-act="openInv" data-a="${i.id}" class="medium grow">${esc(invNo(i))}</a><span class="tnum">${money(invTotal(i))}</span>${wfBadge(i)}</div>`).join('')||'<p class="small muted">None yet.</p>'}</div>
+  const c = co(d.id); if(!c) return '';
+  const f = d.f, tab = d.tab||'overview', v = ve(c.vendor), fv = ve(f.vendor)||v;
+  if(d._q!==d.q){ d._q = d.q; d.page = 0; }
+  const P = S.data.placements.filter(p=>p.consultant===c.id).sort((a,b)=>b.start.localeCompare(a.start));
+  const active = P.filter(p=>p.end>=TODAY);
+  const I = S.data.invoices.filter(i=>P.some(p=>p.id===i.placement)).sort((a,b)=>((pe(b.period)||{}).end||'').localeCompare((pe(a.period)||{}).end||''));
+  const first = P.length ? P.map(p=>p.start).sort()[0] : c.added;
+  const dirty = f.name.trim()!==c.name || (f.email||'').trim()!==(c.email||'') || (f.phone||'').trim()!==(c.phone||'') || f.vendor!==c.vendor;
+  const nameErr = f.tried && !f.name.trim(), emailErr = f.tried && (f.email||'').trim() && !EMAIL_RE.test(f.email.trim());
+  const dash = x => x ? esc(x) : '<span class="muted">—</span>';
+  const tabs = [['overview','Overview','user'],['placements','Placements','briefcase'],['invoices','Invoices','file']];
+  const counts = { placements:P.length, invoices:I.length };
+  const personal = d.edit
+    ? `<div class="vm-cols">
+        <div class="vm-kv vm-kv-stack">
+          <label for="cd-n">Full name <span class="req" aria-hidden="true">*</span></label><div>${inp('cd-n','ui.drawer.f.name',f.name,{live:'input',err:nameErr,req:true})}${nameErr?'<p class="pm-err" id="cd-n-err">Enter the consultant’s name.</p>':''}</div>
+          <label for="cd-e">Email</label><div>${inp('cd-e','ui.drawer.f.email',f.email,{type:'email',live:'input',err:emailErr})}${emailErr?'<p class="pm-err" id="cd-e-err">Enter a valid email address.</p>':''}</div>
+        </div>
+        <div class="vm-kv vm-kv-stack">
+          <label for="cd-p">Phone</label><div>${inp('cd-p','ui.drawer.f.phone',f.phone,{live:'input',ph:'Optional'})}</div>
+          <label for="cd-v">Employed by</label><div>${sel('cd-v','ui.drawer.f.vendor',f.vendor,S.data.vendors.map(x=>[x.id,x.name]))}</div>
+        </div>
+      </div>`
+    : `<div class="vm-cols">
+        <dl class="vm-dl"><div><dt>Full name</dt><dd>${esc(c.name)}</dd></div><div><dt>Email</dt><dd class="vm-val">${dash(c.email)}</dd></div></dl>
+        <dl class="vm-dl"><div><dt>Phone</dt><dd>${dash(c.phone)}</dd></div></dl>
+      </div>`;
+  const employer = fv.direct
+    ? `<p class="small muted" style="margin:0">Paid through payroll. There is no sub-vendor payout for this consultant.</p>`
+    : `<div class="vm-cols">
+        <dl class="vm-dl"><div><dt>Employer</dt><dd><button type="button" class="vm-inline" data-act="openVendor" data-a="${fv.id}">${esc(fv.name)}</button></dd></div><div><dt>Contact person</dt><dd>${dash(fv.contact)}</dd></div><div><dt>Payout terms</dt><dd>Net ${fv.terms}</dd></div></dl>
+        <dl class="vm-dl"><div><dt>Contact email</dt><dd class="vm-val">${dash(fv.contactEmail)}</dd></div><div><dt>Phone</dt><dd>${dash(fv.phone)}</dd></div><div><dt>Invoice / remittance email</dt><dd class="vm-val">${dash(fv.invoiceEmail)}</dd></div></dl>
+      </div>${fv.contactPref==='no'?`<p class="vm-flag">${ic('alert',14,2)}Do not contact this employer directly.</p>`:''}`;
+  const plRow = p => { const [st,tone] = plStatus(p); return `<div class="vm-pl">
+      <div class="vm-pl-id"><button type="button" class="vm-inline mono-num" data-act="openPlacement" data-a="${p.id}">${esc(p.id)}</button><span>${esc(cl(p.client).name)} · ${esc(p.title||'Consultant')}</span></div>
+      <span class="vm-pl-meta">${ic('calendar',15,2)}${fmtD(p.start)} – ${fmtD(p.end)}</span>
+      <span class="vm-pl-meta tnum">${ic('cash',15,2)}${p.bill?money(p.bill)+'/hr':'No bill rate'}</span>
+      <span class="vm-pl-st">${badge(st,tone)}</span>
+    </div>`; };
+  const placementsCard = `<section class="pm-card vm-card">${vmCardHead('briefcase','Placements', P.length ? `${plural(active.length,'running placement')} · ${plural(P.length,'placement')} in total, newest first` : 'Every placement for this consultant')}
+      ${P.length?`<div class="vm-pl-list">${P.map(plRow).join('')}</div>`:vmEmpty('briefcase','No placements yet','Placements for this consultant appear here once one is created.')}</section>`;
+  const invOpts = { name:c.name, sub:'Invoices raised by APT for this consultant', vendorId:fv.direct?null:fv.id, showCons:false, tabKey:'invoices', emptyText:'Invoices appear here once this consultant’s hours are billed.' };
+  const overview = `
+    <section class="pm-card vm-card">${vmCardHead('user','Personal details','Basic information about the consultant', d.edit?btn('Cancel edit',{act:'cdEdit',cls:'btn-sm btn-ghost'}):btn('Edit details',{act:'cdEdit',cls:'btn-sm',icon:'edit'}))}${personal}</section>
+    <section class="pm-card vm-card">${vmCardHead('building','Employer details','Company information and contact details', fv.direct?'':btn('Edit employer',{act:'openEmployer',a:fv.id,cls:'btn-sm',icon:'edit'}))}${employer}</section>
+`;
+  const body = vmSec('overview', overview) + vmSec('placements', placementsCard) + vmSec('invoices', vmInvoicesCard(d, I, Object.assign({ size:5 }, invOpts)));
+  return `<div class="pm-head vm-head">
+    <span class="pm-avatar vm-avatar">${ic('user',24,2)}</span>
+    <div class="grow">
+      <h2 id="dr-title">${esc(c.name)}</h2>
+      <div class="pm-sub">Consultant ID ${esc(c.id)}${first?` · Active since ${fmtD(first)}`:''}</div>
+      <div class="pm-status">${c.status==='active'?badge('Active','success'):badge('Inactive','neutral')}</div>
+    </div>
+    <button type="button" class="kebab" data-act="closeDrawer" aria-label="Close ${esc(c.name)}">${ic('x',18,2)}</button>
   </div>
-  <div class="drawer-foot">${btn('Close',{act:'closeDrawer'})}<span class="grow"></span>${btn('Save changes',{act:'saveConsultant',cls:'btn-primary',icon:'check'})}</div>`;
+  ${vmNav(c.name, tabs, counts, tab)}
+  <div class="pm-body vm-body" id="drawer-body" data-keep-scroll>${body}</div>
+  <div class="pm-foot">
+    ${btn('Close',{act:'closeDrawer'})}
+    <span class="grow"></span>
+    ${d.edit&&!dirty?'<span class="xs muted">Change a detail to save.</span>':''}
+    ${btn('Save changes',{act:'saveConsultant',cls:'btn-primary',icon:'check',disabled:!d.edit||!dirty,title:d.edit?'':'Select Edit details to change this consultant.'})}
+  </div>`;
 }
 
 /* 10.4 Placement popup (Screen 07 detail) */
@@ -4883,31 +5045,160 @@ function vendorInvoices(vendorId){
 function vendorDocFor(placementId, periodId){
   return (S.data.vendorDocs||[]).find(d=>d.placement===placementId && d.period===periodId) || null;
 }
+/* Vendor popup — tabbed record opened from Vendor invoice documents */
+const VM_TYPES = ['vendor','consultant'];
+let VM_SPY_LOCK = 0;
+/* One scrolling page: the tabs jump to a section, and the section in view lights up its tab. */
+function vmNav(name, tabs, counts, cur){
+  return `<nav class="pm-tabs vm-tabs" aria-label="${esc(name)} sections">${tabs.map(([id,label,icon])=>`<button type="button" class="pm-tab" id="vm-tab-${id}" aria-current="${cur===id?'true':'false'}" aria-controls="vm-sec-${id}" data-act="vmTab" data-a="${id}">${ic(icon,15,2)}${label}${counts[id]!=null?`<span class="vm-count">${counts[id]}</span>`:''}</button>`).join('')}</nav>`;
+}
+function vmSec(id, html){ return `<div class="vm-sec" id="vm-sec-${id}" data-sec="${id}">${html}</div>`; }
+/* Room under the last section so every section can scroll to the top of the popup. */
+function vmPad(){
+  const body = document.querySelector('.vendor-modal #drawer-body'); if(!body) return;
+  const last = body.querySelector('.vm-sec:last-child'); if(!last) return;
+  body.style.paddingBottom = '';
+  const base = parseFloat(getComputedStyle(body).paddingBottom) || 0, need = body.clientHeight - last.offsetHeight - 12;
+  if(need > base) body.style.paddingBottom = need + 'px';
+}
+function vmMarkTab(key){ document.querySelectorAll('.vm-tabs .pm-tab').forEach(b=>b.setAttribute('aria-current', b.dataset.a===key ? 'true' : 'false')); }
+function vmSpy(body){
+  const d = S.ui.drawer; if(!d || !VM_TYPES.includes(d.type) || Date.now()<VM_SPY_LOCK) return;
+  const secs = [...body.querySelectorAll('[data-sec]')]; if(!secs.length) return;
+  const top = body.getBoundingClientRect().top; let cur = secs[0].dataset.sec;
+  secs.forEach(x=>{ if(x.getBoundingClientRect().top - top <= 56) cur = x.dataset.sec; });
+  if(cur!==d.tab){ d.tab = cur; vmMarkTab(cur); }
+}
+document.addEventListener('scroll', e => { const t = e.target; if(t && t.id==='drawer-body' && t.closest && t.closest('.vendor-modal')) vmSpy(t); }, true);
+const VM_FILTERS = [['all','All invoices'],['unpaid','Awaiting payment'],['paid','Paid'],['notsent','Not sent yet']];
+function vmPayBadge(i){
+  const s = payStatus(i);
+  if(!s) return '<span class="xs muted">Not sent</span>';
+  return badge(s==='Not Paid'?'Pending':s, s==='Paid'?'success':s==='Partially Paid'?'info':'warning');
+}
+function vmInvoiceList(d, all){
+  const q = String(d.q||'').trim().toLowerCase(), f = d.filter||'all';
+  return all.filter(i=>{
+    const ps = payStatus(i);
+    if(f==='unpaid' && !(ps && ps!=='Paid')) return false;
+    if(f==='paid' && ps!=='Paid') return false;
+    if(f==='notsent' && i.status==='sent') return false;
+    if(!q) return true;
+    const p = pl(i.placement), per = pe(i.period);
+    return (invNo(i)+' '+consOf(p).name+' '+(per?per.label:'')+' '+cl(i.client).name).toLowerCase().includes(q);
+  });
+}
+function vmPager(total, page, size){
+  const pages = Math.max(1, Math.ceil(total/size)), p = Math.min(page, pages-1), from = total ? p*size+1 : 0, to = Math.min(total, p*size+size);
+  const nums = Array.from({length:pages},(_,n)=>n).filter(n=>pages<=5 || n===0 || n===pages-1 || Math.abs(n-p)<=1);
+  let last = -1, html = '';
+  nums.forEach(n=>{ if(n-last>1) html += '<span class="vm-gap" aria-hidden="true">…</span>'; html += `<button type="button" data-act="vmPage" data-a="${n}" ${n===p?'aria-current="page"':''} aria-label="Page ${n+1}">${n+1}</button>`; last = n; });
+  return `<div class="vm-pager"><span>${total?`Showing ${from}–${to} of ${plural(total,'invoice')}`:'No invoices'}</span>${pages>1?`<nav class="vm-pages" aria-label="Client invoice pages"><button type="button" data-act="vmPage" data-a="${p-1}" ${p===0?'disabled':''} aria-label="Previous page">${ic('chevL',14,2)}</button>${html}<button type="button" data-act="vmPage" data-a="${p+1}" ${p>=pages-1?'disabled':''} aria-label="Next page">${ic('chevR',14,2)}</button></nav>`:''}</div>`;
+}
+function vmCardHead(icon, title, sub, side=''){
+  return `<div class="vm-card-h"><span class="pm-ic">${ic(icon,16,2)}</span><div class="grow"><h3>${title}</h3>${sub?`<p>${sub}</p>`:''}</div>${side}</div>`;
+}
+function vmClientInvoices(d, v, size){
+  return vmInvoicesCard(d, vendorInvoices(v.id), { size, name:v.name, sub:'Invoices raised by APT for this vendor’s consultants', vendorId:v.id, showCons:true });
+}
+function vmInvoicesCard(d, all, o){
+  const size = o.size, compact = !!o.compact, list = compact ? all : vmInvoiceList(d, all);
+  const pages = Math.max(1, Math.ceil(list.length/size)); if(!compact && (d.page||0)>pages-1) d.page = pages-1;
+  const page = compact ? 0 : d.page||0, shown = list.slice(page*size, page*size+size);
+  const fOpen = S.ui.menu==='vm-filter', fCur = VM_FILTERS.find(x=>x[0]===(d.filter||'all'));
+  const tools = compact ? (all.length>size?`<button type="button" class="vm-link vm-link-chip" data-act="vmTab" data-a="${o.tabKey||'client'}">View all ${all.length} invoices${ic('arrowR',14,2)}</button>`:'') : all.length ? `<div class="vm-tools">
+      <label class="search vm-search">${ic('search',15)}<input id="vm-q" type="search" data-model="ui.drawer.q" data-live="input" value="${esc(d.q||'')}" placeholder="Search invoices…" aria-label="Search ${esc(o.name)} client invoices"></label>
+      <div class="rel" data-pop="1"><button type="button" class="btn btn-sm ${d.filter&&d.filter!=='all'?'vm-on':''}" data-act="toggleMenu" data-a="vm-filter" aria-haspopup="menu" aria-expanded="${fOpen}">${ic('filter',15,2)}<span>${d.filter&&d.filter!=='all'?esc(fCur[1]):'Filter'}</span></button>${fOpen?`<div class="menu" role="menu" style="width:220px">${VM_FILTERS.map(([k,l])=>`<button type="button" role="menuitemradio" aria-checked="${(d.filter||'all')===k}" data-act="vmFilter" data-a="${k}">${ic((d.filter||'all')===k?'check':'filter',15,2)}<span class="grow">${l}</span></button>`).join('')}</div>`:''}</div>
+    </div>` : '';
+  const row = i => {
+    const p = pl(i.placement), per = pe(i.period), doc = vendorDocFor(i.placement, i.period), id = 'vm-'+i.id, open = S.ui.menu===id;
+    const items = [
+      { label:'Open invoice', act:'openPreview', a:i.id, icon:'file' },
+      { label:'Open placement', act:'openPlacement', a:p.id, icon:'briefcase' },
+      doc ? { label:'Review vendor invoice', act:'vdView', a:doc.id, icon:'eye' } : null
+    ].filter(Boolean);
+    return `<tr>
+      <td class="nowrap"><a class="medium mono-num" data-act="openPreview" data-a="${i.id}">${esc(invNo(i))}</a></td>
+      ${o.showCons?`<td>${esc(consOf(p).name)}</td>`:`<td>${esc(cl(i.client).name)}</td>`}
+      <td>${per?vmRange(per.label):'—'}</td>
+      <td class="right tnum nowrap">${money(invTotal(i))}</td>
+      <td>${wfBadge(i)}</td>
+      <td>${vmPayBadge(i)}</td>
+      <td class="right"><div class="rel vm-split" data-pop="1"><button type="button" data-act="openPreview" data-a="${i.id}">View</button><button type="button" class="vm-split-more" data-act="toggleMenu" data-a="${id}" aria-haspopup="menu" aria-expanded="${open}" aria-label="More actions for ${esc(invNo(i))}">${ic('chevD',14,2)}</button>${open?`<div class="menu" role="menu" style="width:230px">${items.map(it=>`<button type="button" role="menuitem" data-act="${it.act}" data-a="${esc(it.a)}" ${it.b!=null?`data-b="${esc(it.b)}"`:''}>${ic(it.icon,15)}<span class="grow">${esc(it.label)}</span></button>`).join('')}</div>`:''}</div></td>
+    </tr>`;
+  };
+  const body = !all.length
+    ? vmEmpty('file','No client invoices yet', o.emptyText||'Invoices for this vendor’s consultants appear here after Create invoices.')
+    : !list.length
+      ? vmEmpty('search','No invoices match','Clear the search or change the filter to see the other invoices.', btn('Clear search and filter',{act:'vmClear',cls:'btn-sm'}))
+      : `<div class="tbl-wrap vm-tbl" data-keep-scroll-x><table class="tbl vm-inv-tbl"><thead><tr><th>Invoice #</th><th>${o.showCons?'Consultant':'Client'}</th><th>Period</th><th class="right">Amount</th><th>Status</th><th>Payment</th><th class="right">Action</th></tr></thead><tbody>${shown.map(row).join('')}</tbody></table></div>${compact?'':vmPager(list.length, page, size)}`;
+  return `<section class="pm-card vm-card">${vmCardHead('file','Client invoices',o.sub, tools)}${body}</section>`;
+}
+/* "22 Nov – 21 Dec 2026" may wrap at the dash only, never inside a date. */
+function vmRange(label){ const parts = String(label).split(' – '); return parts.length===2 ? `<span class="nowrap">${esc(parts[0])} –</span> <span class="nowrap">${esc(parts[1])}</span>` : `<span class="nowrap">${esc(label)}</span>`; }
+function vmEmpty(icon, title, body, action=''){
+  return `<div class="vm-empty"><span class="vm-empty-ic">${ic(icon,18,2)}</span><b>${esc(title)}</b><span>${esc(body)}</span>${action}</div>`;
+}
+function vmPlacements(row){
+  const list = row.activePlaces;
+  const body = !list.length
+    ? vmEmpty('briefcase','No active placements','None of this vendor’s consultants is on a running placement today.')
+    : `<div class="tbl-wrap vm-tbl" data-keep-scroll-x><table class="tbl vm-pl-tbl"><thead><tr><th>Placement</th><th>Consultant</th><th>Client</th><th>Dates</th><th class="right">Rates <span class="vm-th-sub">bill / pay</span></th><th>Status</th></tr></thead><tbody>${list.map(p=>`<tr><td><a class="medium mono-num" data-act="openPlacement" data-a="${p.id}" aria-label="Open placement ${esc(p.id)}">${esc(p.id)}</a></td><td><a data-act="openConsultant" data-a="${p.consultant}">${esc(consOf(p).name)}</a></td><td>${esc(cl(p.client).name)}</td><td><span class="nowrap">${fmtD(p.start)} –</span> <span class="nowrap">${fmtD(p.end)}</span></td><td class="right tnum"><span class="nowrap">${p.bill?money(p.bill):'—'}</span><div class="xs muted nowrap">${p.pay?money(p.pay):'—'} /hr</div></td><td>${badge(...plStatus(p))}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<section class="pm-card vm-card">${vmCardHead('briefcase','Active placements',`${plural(list.length,'running placement')} across ${plural(row.activeCons.length,'active consultant')}`)}${body}</section>`;
+}
 function dVendor(d){
   const row = vendorCoverage().find(r=>r.v.id===d.id); if(!row) return '';
-  const v = row.v, invoices = vendorInvoices(v.id);
-  const group = (title, body) => `<section class="box"><h3 class="section-t" style="margin:0 0 12px">${title}</h3>${body}</section>`;
-  return `${dhead(esc(v.name), `${esc(v.invoiceEmail||v.email||'No invoice email')} · Net ${v.terms}`, badge(row.label, row.tone))}
-  <div class="drawer-body" id="drawer-body" data-keep-scroll>
-    ${group('Vendor', kv([
-      ['Availability', badge(row.label, row.tone)],
-      ['Invoice email', esc(v.invoiceEmail||v.email||'—')],
-      ['Payment terms', 'Net '+v.terms],
-      ['Active consultants', row.activeCons.length?esc(row.activeCons.map(c=>c.name).join(', ')):'None'],
-      ['Active placements', row.activePlaces.length?row.activePlaces.map(p=>`<a data-act="openPlacement" data-a="${p.id}">${esc(p.id)}</a> · ${esc(consOf(p).name)} · ${esc(cl(p.client).name)}`).join('<br>'):'None']
-    ]))}
-    ${group('Stored invoices', row.docs.length
-      ? `<div class="col" style="gap:10px">${row.docs.map(doc=>{ const c = co(doc.consultant), per = pe(doc.period); return `<div class="row wrap" style="gap:8px;align-items:flex-start"><span class="col grow"><span class="medium small">${esc(doc.ref||doc.fileName)}</span><span class="xs muted">${esc(c?c.name:'—')} · ${esc(per?per.label:doc.period)}</span></span>${badge(doc.status, VD_TONE[doc.status]||'neutral')}${btn('Review',{act:'vdView',a:doc.id,cls:'btn-xs',icon:'eye'})}</div>`; }).join('')}</div>`
-      : `<p class="small muted" style="margin:0">No vendor invoice stored for this company yet.</p>`)}
-    ${group('Client invoices', invoices.length
-      ? `<div class="col" style="gap:12px">${invoices.map(i=>{ const p = pl(i.placement), po = payoutInfo(i), doc = vendorDocFor(i.placement, i.period);
-          return `<div class="row wrap" style="gap:8px;border-top:1px solid var(--row);padding-top:10px;align-items:flex-start">
-            <span class="col grow"><a data-act="openInv" data-a="${i.id}" class="medium">${esc(invNo(i))}</a><span class="xs muted">${esc(consOf(p).name)} · ${esc(pe(i.period).label)} · ${money(invTotal(i))}</span><span class="xs muted">${esc(i.status==='sent'?payStatus(i):WF[i.status][0])}${po?` · ${esc(po.vps)}`:''}${doc?` · vendor invoice ${esc(doc.status)}`:' · no vendor invoice stored'}</span></span>
-            ${wfBadge(i)}${btn('Open',{act:'openInv',a:i.id,cls:'btn-xs'})}
-          </div>`; }).join('')}</div>`
-      : `<p class="small muted" style="margin:0">No client invoice has been created for this vendor yet. Invoices appear after Create invoices.</p>`)}
+  const v = row.v, f = d.f, tab = d.tab||'overview', invoices = vendorInvoices(v.id);
+  if(d._q!==d.q){ d._q = d.q; d.page = 0; }
+  const email = v.invoiceEmail||v.email||'';
+  const dirty = (f.email||'').trim()!==email || +f.terms!==+v.terms;
+  const emailErr = f.tried && !EMAIL_RE.test((f.email||'').trim());
+  const clients = [...new Set(row.activePlaces.map(p=>cl(p.client).name))];
+  const tabs = [['overview','Vendor overview','briefcase'],['placements','Active placements','users'],['client','Client invoices','file']];
+  const counts = { placements:row.activePlaces.length, client:invoices.length };
+  const stat = (icon, n, label, to) => `<button type="button" class="vm-stat" data-act="vmTab" data-a="${to}"><span class="vm-stat-ic">${ic(icon,20,2)}</span><span class="col"><b>${n}</b><span>${label}</span></span>${ic('chevR',16,2)}</button>`;
+  const about = row.activeCons.length
+    ? `${esc(v.name)} supplies ${plural(row.activeCons.length,'active consultant')}${clients.length?` placed at ${esc(clients.slice(0,3).join(', '))}${clients.length>3?` and ${clients.length-3} more`:''}`:''}. Vendor invoices go to ${esc(email||'no address yet')} and are paid on Net ${v.terms}.`
+    : `${esc(v.name)} has no active consultants right now. Past invoices and stored vendor invoices stay available here.`;
+  const details = d.edit
+    ? `<div class="vm-kv">
+        <label for="vm-email">Vendor email</label><div>${inp('vm-email','ui.drawer.f.email',f.email,{type:'email',live:'input',err:emailErr})}${emailErr?'<p class="pm-err" id="vm-email-err" style="margin:4px 0 0">Enter a valid email address.</p>':''}</div>
+        <label for="vm-terms">Payment terms</label><div>${sel('vm-terms','ui.drawer.f.terms',String(f.terms),[['15','Net 15'],['30','Net 30'],['45','Net 45'],['60','Net 60']])}</div>
+        <span>Availability</span><div>${badge(row.label,row.tone)}</div>
+      </div>`
+    : `<div class="vm-kv">
+        <span>Vendor email</span><div class="vm-val">${email?esc(email):'<span class="muted">Not set</span>'}</div>
+        <span>Payment terms</span><div><span class="vm-chip">Net ${v.terms}</span></div>
+        <span>Availability</span><div>${badge(row.label,row.tone)}</div>
+      </div>`;
+  const overview = `
+    <div class="vm-stats">
+      ${stat('users', row.activeCons.length, 'Active consultants', 'placements')}
+      ${stat('file', invoices.length, 'Client invoices', 'client')}
+    </div>
+    <div class="pm-split">
+      <section class="pm-card vm-card">${vmCardHead('building','Vendor details','', d.edit?btn('Cancel edit',{act:'vmEdit',cls:'btn-sm btn-ghost'}):btn('Edit',{act:'vmEdit',cls:'btn-sm',icon:'edit'}))}${details}</section>
+      <section class="pm-card vm-card vm-about">${vmCardHead('users','About this vendor','')}<p>${about}</p><button type="button" class="vm-link" data-act="vmTab" data-a="placements">View active placements${ic('arrowR',14,2)}</button></section>
+    </div>
+`;
+  const body = vmSec('overview', overview) + vmSec('placements', vmPlacements(row)) + vmSec('client', vmClientInvoices(d, v, 5));
+  return `<div class="pm-head vm-head">
+    <span class="pm-avatar vm-avatar">${ic('building',22,2)}</span>
+    <div class="grow">
+      <h2 id="dr-title">${esc(v.name)}</h2>
+      <div class="pm-sub">${esc(email||'No invoice email')} · Net ${v.terms}</div>
+      <div class="pm-status">${badge(row.label, row.tone)}</div>
+    </div>
+    <button type="button" class="kebab" data-act="closeDrawer" aria-label="Close ${esc(v.name)}">${ic('x',18,2)}</button>
   </div>
-  <div class="drawer-foot"><span class="grow"></span>${btn('Close',{act:'closeDrawer',cls:'btn-primary'})}</div>`;
+  ${vmNav(v.name, tabs, counts, tab)}
+  <div class="pm-body vm-body" id="drawer-body" data-keep-scroll>${body}</div>
+  <div class="pm-foot">
+    ${btn('Close',{act:'closeDrawer'})}
+    <span class="grow"></span>
+    ${d.edit&&!dirty?'<span class="xs muted">Change the email or terms to save.</span>':''}
+    ${btn('Save changes',{act:'vmSave',cls:'btn-primary',icon:'check',disabled:!d.edit||!dirty,title:d.edit?'':'Select Edit in Vendor details to change this vendor.'})}
+  </div>`;
 }
 const DRAWERS = { inv:dInvoice, client:dClient, consultant:dConsultant, placement:dPlacement, vendor:dVendor };
 
@@ -5822,9 +6113,23 @@ function positionVdDrop(){
   const left = Math.max(8, Math.min(r.left, innerWidth - w - 8));
   pop.style.top = top + 'px'; pop.style.left = left + 'px';
 }
+/* Smooth scrolling keeps firing scroll events after the wheel stops, so a popover opened mid-glide would close at once.
+   Follow the trigger instead, and close only once the trigger has left the visible area. */
+function popTriggerGone(trig){
+  if(!trig || !trig.isConnected) return true;
+  const r = trig.getBoundingClientRect();
+  return r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth;
+}
 document.addEventListener('scroll', e => {
-  if(S.ui.menu && !(e.target.closest && e.target.closest('.menu'))){ S.ui.menu = null; render(); }
-  if(S.ui.vd && S.ui.vd.pick && !(e.target.closest && e.target.closest('[data-vd-dropmenu]'))){ S.ui.vd.pick = null; render(); }
+  const inside = sel => e.target.closest && e.target.closest(sel);
+  if(S.ui.menu && !inside('.menu')){
+    const menu = document.querySelector('.menu'), trig = menu && menu.parentElement.querySelector('[data-act="toggleMenu"]');
+    if(popTriggerGone(trig)){ S.ui.menu = null; render(); } else positionMenu();
+  }
+  if(S.ui.vd && S.ui.vd.pick && !inside('[data-vd-dropmenu]')){
+    const pk = S.ui.vd.pick, trig = document.querySelector(`[data-act="vdDrop"][data-a="${CSS.escape(pk.id)}"][data-b="${CSS.escape(pk.kind)}"]`);
+    if(popTriggerGone(trig)){ S.ui.vd.pick = null; render(); } else positionVdDrop();
+  }
 }, true);
 function render(){
   if(RENDERING){ RENDER_AGAIN = true; return; }
@@ -5843,12 +6148,13 @@ function renderNow(){
   document.querySelectorAll('[data-keep-scroll-x][id]').forEach(el=>{ horizontal[el.id] = el.scrollLeft; });
   renderSide(); renderTop();
   document.getElementById('view').innerHTML = (VIEWS[ROUTE.path]||vOverview)();
-  renderOverlay(); applySideMode(); positionMenu(); positionVdDrop(); kokonutAfter();
+  renderOverlay(); applySideMode(); positionMenu(); positionVdDrop(); kokonutAfter(); vmPad();
   Object.entries(scrolls).forEach(([id,t])=>{ const el = document.getElementById(id); if(el) el.scrollTop = t; });
   Object.entries(horizontal).forEach(([id,x])=>{ const el = document.getElementById(id); if(el) el.scrollLeft = x; });
+  if(S.ui._drawerScroll!=null){ const el = document.getElementById('drawer-body'); if(el) el.scrollTop = S.ui._drawerScroll; S.ui._drawerScroll = null; }
   if(S.ui._focus){
     const box = document.querySelector(`[data-trap="${S.ui._focus}"]`), kind = S.ui._focus; S.ui._focus = null;
-    if(box){ let f; if(kind==='confirm') f = box.querySelector(S.ui.confirm && S.ui.confirm.tone==='danger' ? '#cf-cancel' : '#cf-ok'); else f = box.querySelector('input:not([disabled]):not([type=hidden]):not([type=checkbox]):not([type=radio]):not([readonly]),select:not([disabled]),textarea') || box.querySelector('button:not([disabled])'); (f||box).focus({ preventScroll:true }); }
+    if(box){ let f; if(kind==='confirm') f = box.querySelector(S.ui.confirm && S.ui.confirm.tone==='danger' ? '#cf-cancel' : '#cf-ok'); else f = box.querySelector('.vm-tabs [aria-current="true"]') || box.querySelector('input:not([disabled]):not([type=hidden]):not([type=checkbox]):not([type=radio]):not([readonly]),select:not([disabled]),textarea') || box.querySelector('button:not([disabled])'); (f||box).focus({ preventScroll:true }); }
   } else if(S.ui._restore){
     const r = S.ui._restore; S.ui._restore = null;
     const el = document.querySelector(`[data-act="${r.act}"]${r.a!=null?`[data-a="${CSS.escape(r.a)}"]`:''}`) || document.querySelector(`[data-id="${CSS.escape(r.a||'')}"]`);
@@ -5877,9 +6183,34 @@ function toast(msg, tone='success', action){
 function notify(text, tone='info', goTo='#/overview'){ S.data.notifications.unshift({ id:uid('N'), date:TODAY, text, tone, unread:true, go:goTo }); }
 function log(i, text){ i.log.push({ at:TODAY, who:'Ganesh', text }); }
 let CONFIRM_FN = null;
+/* The enter animation hides the popup for a moment, which drops focus to <body>. Put it back once visible. */
+function focusPopup(box){
+  if(!box || !box.isConnected || box.contains(document.activeElement) || S.ui.modal || S.ui.confirm) return;
+  const f = box.querySelector('[role="tab"][aria-selected="true"], .vm-tabs [aria-current="true"]') || box.querySelector('button:not([disabled])');
+  (f||box).focus({ preventScroll:true });
+}
+/* Arrow keys: popup tabs (roving focus) and the vendor table's consultant / placement list. */
+document.addEventListener('keydown', e => {
+  const t = e.target; if(!t || !t.closest) return;
+  const tab = t.closest('.vm-tabs .pm-tab');
+  if(tab && ['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){
+    const tabs = [...tab.parentElement.querySelectorAll('.pm-tab')], i = tabs.indexOf(tab);
+    const n = e.key==='Home' ? 0 : e.key==='End' ? tabs.length-1 : (i + (e.key==='ArrowRight'?1:-1) + tabs.length) % tabs.length;
+    e.preventDefault(); ACT.vmTab(tabs[n].dataset.a); return;
+  }
+  const pop = t.closest('#vd-drop-pop');
+  if(pop && (e.key==='ArrowDown' || e.key==='ArrowUp')){
+    const opts = [...pop.querySelectorAll('[role="option"]')]; if(!opts.length) return;
+    const i = opts.indexOf(t.closest('[role="option"]'));
+    e.preventDefault();
+    if(i<0){ if(e.key==='ArrowDown') opts[0].focus(); return; }
+    const n = i + (e.key==='ArrowDown'?1:-1);
+    if(n<0) pop.querySelector('#vd-drop-q').focus(); else opts[Math.min(n, opts.length-1)].focus();
+  }
+});
 function confirmBox(title, body, ok, tone, fn){ S.ui.confirm = { title, body, ok, tone }; CONFIRM_FN = fn; S.ui._focus = 'confirm'; render(); }
 function openModal(m, stack){ const cur = S.ui.modal; if(stack && cur) m.prev = cur; S.ui.modal = m; S.ui._focus = 'modal'; S.ui.menu = null; S.ui.notif = false; render(); }
-function openDrawer(d){ S.ui.modal = null; S.ui.drawer = d; S.ui._focus = 'drawer'; S.ui.menu = null; if(S.ui.vd) S.ui.vd.pick = null; render(); }
+function openDrawer(d){ const cur = S.ui.drawer; if(cur && VM_TYPES.includes(cur.type) && !(cur.type===d.type && cur.id===d.id) && !d.prev){ cur.edit = false; d.prev = cur; const b = document.getElementById('drawer-body'); cur._scroll = b ? b.scrollTop : 0; } if(cur) S.ui._drawerScroll = 0; S.ui.modal = null; S.ui.drawer = d; S.ui._focus = 'drawer'; S.ui.menu = null; if(S.ui.vd) S.ui.vd.pick = null; render(); }
 
 /* Path-based model binding: "ui.inv.q", "ui.batch.rows.PL-103.#r-x.hours" ("#id" finds an array item by id). */
 function setPath(path, val){
@@ -6005,7 +6336,40 @@ ACT.copyRef = ref => { const done = () => { const el = document.getElementById('
 
 /* Openers */
 ACT.openInv = id => openDrawer({ type:'inv', id });
-ACT.openVendor = id => { if(ve(id)) openDrawer({ type:'vendor', id }); };
+ACT.openVendor = id => { const v = ve(id); if(v) openDrawer({ type:'vendor', id, tab:'overview', edit:false, q:'', filter:'all', page:0, f:{ email:v.invoiceEmail||v.email||'', terms:String(v.terms||30), tried:false } }); };
+ACT.vmTab = key => {
+  const d = S.ui.drawer; if(!d || !VM_TYPES.includes(d.type)) return;
+  d.tab = key; if(S.ui.menu){ S.ui.menu = null; render(); }
+  vmMarkTab(key); VM_SPY_LOCK = Date.now() + 900;
+  const body = document.getElementById('drawer-body'), el = document.getElementById('vm-sec-'+key);
+  if(body && el){
+    const y = el.previousElementSibling ? body.scrollTop + el.getBoundingClientRect().top - body.getBoundingClientRect().top - 12 : 0;
+    body.scrollTo({ top:Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  const t = document.getElementById('vm-tab-'+key); if(t) t.focus({ preventScroll:true });
+};
+ACT.vmPage = n => { const d = S.ui.drawer; if(!d || !VM_TYPES.includes(d.type)) return; d.page = Math.max(0, +n||0); render(); };
+ACT.vmFilter = k => { const d = S.ui.drawer; if(!d || !VM_TYPES.includes(d.type)) return; d.filter = k; d.page = 0; S.ui.menu = null; render(); };
+ACT.vmClear = () => { const d = S.ui.drawer; if(!d || !VM_TYPES.includes(d.type)) return; d.q = ''; d.filter = 'all'; d.page = 0; render(); };
+ACT.vmEdit = () => { const d = S.ui.drawer; if(!d || d.type!=='vendor') return; const v = ve(d.id); d.edit = !d.edit; d.f = { email:v.invoiceEmail||v.email||'', terms:String(v.terms||30), tried:false }; render(); if(d.edit){ const el = document.getElementById('vm-email'); if(el) el.focus(); } };
+ACT.vmSave = () => {
+  const d = S.ui.drawer; if(!d || d.type!=='vendor' || !d.edit) return;
+  const v = ve(d.id), f = d.f, email = (f.email||'').trim(); f.tried = true;
+  if(!EMAIL_RE.test(email)){ render(); toast('Enter a valid vendor email.','danger'); return; }
+  Object.assign(v, { invoiceEmail:email, terms:+f.terms||30 }); if(!v.email) v.email = email;
+  d.edit = false; f.tried = false; save(); toast(`${v.name} saved — invoices go to ${email} on Net ${v.terms}.`,'success'); render();
+};
+ACT.vmUpload = (vendorId, consultantId) => {
+  const row = vendorCoverage().find(r=>r.v.id===vendorId); if(!row) return;
+  const vd = S.ui.vd, cons = consultantId && co(consultantId) ? consultantId : (row.activeCons[0]||{}).id || '';
+  Object.assign(vd, { vendor:vendorId, consultant:cons, period:'', tried:false, err:'' });
+  S.ui.menu = null; S.ui.drawer = null; S.ui._restore = null;
+  if(ROUTE.path!=='vendordocs'){ go('#/vendordocs'); }
+  render();
+  const zone = document.getElementById('vd-zone'); if(zone) zone.scrollIntoView({ block:'center', behavior:'smooth' });
+  ACT.vdBrowse();
+  if(!cons) toast(`${row.v.name} has no active consultant. Choose one in the form.`,'info');
+};
 ACT.vdDrop = (id, kind) => {
   const cur = S.ui.vd.pick;
   if(cur && cur.id===id && cur.kind===kind){ S.ui.vd.pick = null; render(); return; }
@@ -6014,7 +6378,8 @@ ACT.vdDrop = (id, kind) => {
   const el = document.getElementById('vd-drop-q'); if(el) el.focus();
 };
 ACT.openClient = id => { const c = id==='new' ? { name:'', address:'', prefix:'', rule:{type:'monthly'}, terms:'45', termsOther:'', tsDueDate:TODAY, po:'none', poNumber:'', recipients:[{ email:'', label:'Accounts payable', name:'', role:'to', primary:true }], contact:{ name:'', email:'', phone:'', phoneOk:false } } : clone(cl(id)); c.terms = String(c.terms); if(!c.tsDueDate) c.tsDueDate = addDays(TODAY, c.tsDueDays!=null ? +c.tsDueDays : 2); delete c.tsDueDays; openDrawer({ type:'client', id, f:c }); };
-ACT.openConsultant = id => { const c = co(id); openDrawer({ type:'consultant', id, f:{ name:c.name, email:c.email, phone:c.phone, vendor:c.vendor } }); };
+ACT.openConsultant = id => { const c = co(id); if(!c) return; openDrawer({ type:'consultant', id, tab:'overview', edit:false, q:'', filter:'all', page:0, f:{ name:c.name, email:c.email||'', phone:c.phone||'', vendor:c.vendor, tried:false } }); };
+ACT.cdEdit = () => { const d = S.ui.drawer; if(!d || d.type!=='consultant') return; const c = co(d.id); d.edit = !d.edit; d.f = { name:c.name, email:c.email||'', phone:c.phone||'', vendor:c.vendor, tried:false }; render(); if(d.edit){ const el = document.getElementById('cd-n'); if(el) el.focus(); } };
 ACT.openPlacement = id => { if(!id) return; const p = pl(id); openDrawer({ type:'placement', id, tab:'engage', f:{ ...p, title:p.title, start:p.start, end:p.end, bill:p.bill||'', ot:p.ot||'', pay:p.pay||'', entity:p.entity||'TS', tsFormat:p.tsFormat||'', termsOn:!!p.termsOverride, termsDays:p.termsOverride?String(p.termsOverride):'' } }); };
 ACT.pmTab = key => { const d = S.ui.drawer; if(!d || d.type!=='placement') return; d.tab = key; render(); const body = document.getElementById('drawer-body'), el = document.getElementById('pm-'+key); if(body && el) body.scrollTop += el.getBoundingClientRect().top - body.getBoundingClientRect().top - 8; };
 ACT.openAudit = id => openModal({ type:'audit', id, f:{ remark:'', hours:null, po:'' } });
@@ -6030,7 +6395,18 @@ ACT.openPreview = id => openModal({ type:'preview', id, f:{} }, true);
 ACT.openRule = id => { const c = id ? cl(id) : null; openModal({ type:'rule', f:{ client:id||'', type:c?c.rule.type:'', day:c&&c.rule.day||22, anchor:c&&c.rule.anchor||TODAY, pattern:c&&c.rule.pattern||'445', fyStart:c&&c.rule.fyStart||FISCAL_DEFAULT_START, tried:false } }); };
 ACT.openNotes = tab => openModal({ type:'notes', f:{ tab:tab||'screens' } }, true);
 ACT.notesOpen = (act, arg) => { S.ui.modal = null; if(act==='go') go(arg); else ACT[act](arg); };
-ACT.closeDrawer = () => { S.ui._restore = S.ui._opener; S.ui.drawer = null; render(); };
+function drawerDirty(){
+  const d = S.ui.drawer; if(!d || !d.edit || !d.f) return false;
+  if(d.type==='vendor'){ const v = ve(d.id); return !!v && ((d.f.email||'').trim()!==(v.invoiceEmail||v.email||'') || +d.f.terms!==+v.terms); }
+  if(d.type==='consultant'){ const c = co(d.id); return !!c && (d.f.name.trim()!==c.name || (d.f.email||'').trim()!==(c.email||'') || (d.f.phone||'').trim()!==(c.phone||'') || d.f.vendor!==c.vendor); }
+  return false;
+}
+ACT.closeDrawer = () => {
+  const d = S.ui.drawer;
+  if(drawerDirty()){ confirmBox('Discard your changes?', 'You edited '+(d.type==='vendor'?'this vendor':'this consultant')+' but have not saved. Closing now throws those edits away.', 'Discard changes', 'danger', () => { d.edit = false; ACT.closeDrawer(); }); return; }
+  if(d && d.prev){ S.ui.drawer = d.prev; S.ui._drawerScroll = d.prev._scroll||0; S.ui._focus = 'drawer'; render(); return; }
+  S.ui._restore = S.ui._opener; S.ui.drawer = null; render();
+};
 ACT.closeModal = () => { const m = S.ui.modal; S.ui.modal = m && m.prev ? m.prev : null; if(!S.ui.modal) S.ui._restore = S.ui._opener; render(); };
 ACT.backdrop = (a,b,el,e) => { if(e.target!==el) return; if(S.ui.confirm) ACT.confirmNo(); else ACT.closeModal(); };
 ACT.confirmYes = () => { const fn = CONFIRM_FN; S.ui.confirm = null; CONFIRM_FN = null; if(fn) fn(); render(); };
@@ -6419,7 +6795,15 @@ ACT.saveClient = () => {
   else { c = cl(d.id); const ruleChanged = JSON.stringify(c.rule)!==JSON.stringify(rule); Object.assign(c, data); delete c.tsDueDays; if(ruleChanged) regenPeriods(c); }
   S.ui.drawer = null; toast(`${c.name} saved${d.id==='new'?' — billing periods generated':''}`); render();
 };
-ACT.saveConsultant = () => { const d = S.ui.drawer, c = co(d.id); if(!d.f.name.trim()){ toast('Name is required','danger'); return; } Object.assign(c, { name:d.f.name.trim(), email:d.f.email, phone:d.f.phone, vendor:d.f.vendor }); S.ui.drawer = null; toast(`${c.name} updated`); render(); };
+ACT.saveConsultant = () => {
+  const d = S.ui.drawer; if(!d || d.type!=='consultant' || !d.edit) return;
+  const c = co(d.id), f = d.f, email = (f.email||'').trim(); f.tried = true;
+  if(!f.name.trim() || (email && !EMAIL_RE.test(email))){ render(); toast('Check the highlighted fields.','danger'); return; }
+  const moved = f.vendor!==c.vendor ? ve(f.vendor) : null;
+  Object.assign(c, { name:f.name.trim(), email, phone:(f.phone||'').trim(), vendor:f.vendor });
+  d.edit = false; f.tried = false; save();
+  toast(`${c.name} updated${moved?` — now employed by ${moved.name}`:''}.`,'success'); render();
+};
 ACT.toggleConsultant = id => { const c = co(id); if(c.status==='active') confirmBox(`Deactivate ${esc(c.name)}?`, 'The consultant is hidden from active lists. Existing invoices and placements are kept.', 'Deactivate', 'danger', ()=>{ c.status = 'inactive'; toast(`${c.name} deactivated`,'info'); }); else { c.status = 'active'; toast(`${c.name} reactivated`); render(); } };
 ACT.savePlacement = () => {
   const d = S.ui.drawer, f = d.f, p = pl(d.id); f.tried = true;
@@ -6433,7 +6817,7 @@ ACT.savePlacement = () => {
   /* Existing invoices keep the terms they were created with — snapshot before the override changes. */
   S.data.invoices.filter(x=>x.placement===p.id && !x.terms).forEach(x=>{ const t0 = effTerms(p); x.terms = t0.text; x.termsDays = t0.days; x.termsSource = t0.source; });
   Object.assign(p, { termsOverride:f.termsOn?+f.termsDays:null, title:f.title, implementationManager:f.implementationManager||'', start:f.start, end:f.end, bill:+f.bill||null, ot:+f.ot||0, pay:+f.pay||null, entity:f.entity, tsFormat:f.tsFormat, placementType:f.placementType||'recurring', location:f.location||'', actualStart:f.actualStart||f.start, actualEnd:f.actualEnd||'', billUnit:f.billUnit||'hourly', payUnit:f.payUnit||'hourly', currency:f.currency||'USD', rateEffective:f.rateEffective||f.start, perDiem:+f.perDiem||0, perDiemType:f.perDiemType||'daily', overhead:+f.overhead||0, invoiceFrequency:f.invoiceFrequency||cl(p.client).rule.type, timesheetCycle:f.timesheetCycle||cl(p.client).rule.type, billingStart:f.billingStart||f.start, poNumber:f.poNumber||'', poExpiry:f.poExpiry||'', taxTerms:f.taxTerms||'', rateApproval:f.rateApproval||'pending', tsApproval:f.tsApproval||'required', overtimeRules:f.overtimeRules||'', expenseRules:f.expenseRules||'', invoiceInstructions:f.invoiceInstructions||'', contractRef:f.contractRef||'', documents:f.documents||'' });
-  const iss = plIssues(p); S.ui.drawer = null;
+  const iss = plIssues(p); S.ui.drawer = d.prev || null;
   const moved = p.client!==fromClient ? ` Client changed from ${cl(fromClient).name} to ${cl(p.client).name}.` : '';
   toast(iss.length ? `${p.id} saved — still missing ${iss.join(', ').toLowerCase()}.${moved}` : `${p.id} saved — billable${rateChanged?'. New rate applies to future invoices.':''}${moved?'.'+moved:''}`, iss.length?'info':'success'); render();
 };
@@ -6749,7 +7133,7 @@ document.addEventListener('keydown', e => {
   }
 });
 let resizeT = null;
-window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(()=>{ const was = document.body.dataset.side; applySideMode(); positionMenu(); if(was!==document.body.dataset.side) render(); }, 120); });
+window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(()=>{ const was = document.body.dataset.side; applySideMode(); positionMenu(); vmPad(); if(was!==document.body.dataset.side) render(); }, 120); });
 window.addEventListener('hashchange', () => { try{ if(location.hash && location.hash!==HASH){ HASH = location.hash; onRoute(); } }catch(e){} });
 
 
@@ -7297,10 +7681,10 @@ document.documentElement.lang = 'en';
       if(dk && dk !== lastDrawer && !lastDrawer){
         const modal = $('.placement-modal'), el = modal || $('.drawer'), wr = $('.drawer-wrap');
         if(modal){
-          if(RM) G.fromTo([modal, wr], { autoAlpha:0 }, { autoAlpha:1, duration:.18, clearProps:'opacity,visibility' });
-          else { G.fromTo(modal, { autoAlpha:0, scale:.96, y:10 }, { autoAlpha:1, scale:1, y:0, duration:.28, ease:EASE, clearProps:'opacity,visibility,transform' }); G.fromTo(wr, { autoAlpha:0 }, { autoAlpha:1, duration:.22, clearProps:'opacity,visibility' }); }
-        } else if(RM){ G.fromTo([el, wr], { autoAlpha:0 }, { autoAlpha:1, duration:.18, clearProps:'opacity,visibility' }); }
-        else { G.fromTo(el, { xPercent:100 }, { xPercent:0, duration:.42, ease:EASE, clearProps:'transform' }); G.fromTo(wr, { autoAlpha:0 }, { autoAlpha:1, duration:.25, clearProps:'opacity,visibility' }); }
+          if(RM) G.fromTo([modal, wr], { autoAlpha:0 }, { autoAlpha:1, duration:.18, clearProps:'opacity,visibility', onComplete:()=>focusPopup(modal) });
+          else { G.fromTo(modal, { autoAlpha:0, scale:.96, y:10 }, { autoAlpha:1, scale:1, y:0, duration:.28, ease:EASE, clearProps:'opacity,visibility,transform', onComplete:()=>focusPopup(modal) }); G.fromTo(wr, { autoAlpha:0 }, { autoAlpha:1, duration:.22, clearProps:'opacity,visibility' }); }
+        } else if(RM){ G.fromTo([el, wr], { autoAlpha:0 }, { autoAlpha:1, duration:.18, clearProps:'opacity,visibility', onComplete:()=>focusPopup(el) }); }
+        else { G.fromTo(el, { xPercent:100 }, { xPercent:0, duration:.42, ease:EASE, clearProps:'transform', onComplete:()=>focusPopup(el) }); G.fromTo(wr, { autoAlpha:0 }, { autoAlpha:1, duration:.25, clearProps:'opacity,visibility' }); }
       }
       if(mk && mk !== lastModal){
         const el = $('#modal .modal'), bd = $('#modal .backdrop');
@@ -7339,7 +7723,7 @@ document.documentElement.lang = 'en';
       plan.steps.forEach(([t, v]) => tl.to(t, v, 0));
     };
   }
-  wrapExit('closeDrawer', () => { const modal = $('.placement-modal'), el = modal || $('.drawer'), wr = $('.drawer-wrap'); if(!el || S.ui.modal || S.ui.confirm) return null;
+  wrapExit('closeDrawer', () => { const modal = $('.placement-modal'), el = modal || $('.drawer'), wr = $('.drawer-wrap'); if(!el || S.ui.modal || S.ui.confirm || drawerDirty() || (S.ui.drawer && S.ui.drawer.prev)) return null;
     if(modal) return { els:[modal, wr], steps:[[modal, { autoAlpha:0, scale:.97, y:8, duration:.16, ease:'power1.out' }], [wr, { autoAlpha:0, duration:.18, ease:'none' }]] };
     return { els:[el, wr], steps:[[el, { xPercent:100, duration:.24, ease:'power2.in' }], [wr, { autoAlpha:0, duration:.2, ease:'none' }]] }; });
   wrapExit('closeModal', () => { const m = S.ui.modal; if(!m || m.prev) return null; const el = $('#modal .modal'), bd = $('#modal .backdrop'); if(!el) return null;
