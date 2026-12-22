@@ -1388,6 +1388,68 @@ input[type=checkbox]:not(.tb-switch):focus-visible,input[type=radio]:focus-visib
 .drawer-head{padding:18px 20px;border-bottom-color:var(--divider)}
 .drawer-foot{background:var(--surface-2);border-top-color:var(--divider)}
 
+/* Placement popup — compact overview matching the improved consultant record */
+.pm-layer{position:fixed;inset:0;z-index:71;display:grid;place-items:center;padding:16px}
+.pm-layer .drawer-wrap{position:absolute;inset:0;z-index:0}
+.placement-modal{position:relative;z-index:1;width:min(980px,calc(100vw - 32px));max-height:calc(100vh - 32px);background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:0 24px 64px -20px rgb(0 0 0 / .28);display:flex;flex-direction:column;overflow:hidden}
+.pm-head{display:flex;align-items:flex-start;gap:12px;padding:18px 20px 10px;flex:none}
+.pm-avatar{width:40px;height:40px;border-radius:12px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;flex:none}
+.pm-head h2{font-size:18px;font-weight:650;letter-spacing:-.02em;line-height:1.25}
+.pm-sub{margin-top:2px;font-size:13px;color:var(--muted)}
+.pm-status{margin-top:8px}
+.pm-tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--divider);overflow-x:auto;flex:none;min-height:42px}
+.pm-tab{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 10px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font-size:13px;font-weight:500;white-space:nowrap}
+.pm-tab[aria-selected="true"]{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+.pm-body{flex:1;min-height:0;overflow:auto;padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px;background:var(--surface);overscroll-behavior:contain}
+.pm-banner{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:500}
+.pm-banner.ok{background:var(--success-bg);color:var(--success);border:1px solid var(--success-line)}
+.pm-banner.bad{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-line)}
+.pm-card{border:1px solid var(--border);border-radius:14px;padding:14px 16px;background:var(--surface)}
+.pm-card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.pm-card-h h3{font-size:14px;font-weight:650;letter-spacing:-.01em}
+.pm-card-h p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.pm-ic{width:28px;height:28px;border-radius:8px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;flex:none}
+.pm-eng{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px}
+.pm-pair{display:grid;grid-template-columns:minmax(108px,.85fr) minmax(0,1.15fr);align-items:center;gap:8px;min-width:0}
+.pm-lbl{font-size:12.5px;color:var(--muted)}
+.pm-pair .input,.pm-pair .select,.pm-stack .input,.pm-stack .select,.pm-check .input,.pm-check .select{height:32px;border-radius:8px;background:var(--surface-2);border-color:transparent;font-size:13px;font-weight:500}
+.pm-pair .input:focus,.pm-pair .select:focus,.pm-stack .input:focus,.pm-stack .select:focus,.pm-check .input:focus,.pm-check .select:focus{background:var(--surface);border-color:var(--primary)}
+.pm-pair .input.invalid,.pm-stack .input.invalid{border-color:var(--danger-solid);background:var(--danger-bg)}
+.pm-bill{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.9fr);gap:8px 0}
+.pm-rates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;padding-right:16px}
+.pm-side{border-left:1px solid var(--divider);padding-left:16px;display:flex;flex-direction:column;gap:12px}
+.pm-stack{display:flex;flex-direction:column;gap:5px;min-width:0}
+.pm-stack label,.pm-check label{font-size:12px;color:var(--muted);font-weight:500}
+.pm-split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pm-terms-copy{margin:0 0 10px;font-size:13px;color:var(--text-3)}
+.pm-override{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)}
+.pm-check{display:grid;grid-template-columns:18px minmax(0,1fr) minmax(92px,.9fr);gap:8px;align-items:center;min-height:34px}
+.pm-check .ok{color:var(--success-solid)}
+.pm-check .wait{color:var(--warning-solid)}
+.pm-check .bad{color:var(--danger-solid)}
+.pm-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pm-metric{padding:8px 0}
+.pm-metric span{display:block;font-size:12px;color:var(--muted)}
+.pm-metric b{display:block;margin-top:4px;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+.pm-note{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--primary-soft);color:var(--primary-d);font-size:12px}
+.pm-inv{width:100%;border-collapse:collapse;font-size:12.5px}
+.pm-inv th{text-align:left;font-weight:500;color:var(--muted);padding:0 6px 8px;border-bottom:1px solid var(--divider)}
+.pm-inv td{padding:8px 6px;border-bottom:1px solid var(--row);vertical-align:middle}
+.pm-inv tr:last-child td{border-bottom:0}
+.pm-more{margin-top:12px;border-top:1px solid var(--divider);padding-top:10px}
+.pm-more summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--text-2)}
+.pm-more .form-grid{margin-top:10px}
+.pm-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--divider);background:var(--surface);flex:none}
+.pm-foot .btn-danger{border-color:transparent;background:transparent}
+.pm-err{grid-column:1/-1;font-size:12px;color:var(--danger)}
+@media (max-width:820px){
+  .pm-eng,.pm-bill,.pm-split,.pm-rates,.pm-metrics{grid-template-columns:minmax(0,1fr)}
+  .pm-rates{padding-right:0}
+  .pm-side{border-left:0;border-top:1px solid var(--divider);padding:12px 0 0}
+  .pm-pair{grid-template-columns:minmax(0,1fr)}
+  .placement-modal{width:calc(100vw - 16px);max-height:calc(100vh - 16px);border-radius:16px}
+}
+
 /* Toasts / alerts */
 .toasts{top:auto;bottom:max(16px,env(safe-area-inset-bottom,0px));left:auto;right:max(16px,env(safe-area-inset-right,0px));transform:none;align-items:flex-end;width:max-content;max-width:min(360px,calc(100vw - 32px));gap:8px}
 .toast{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 8px 8px 12px;font-size:13px;line-height:1.35;box-shadow:var(--hu-overlay-shadow);width:auto;max-width:100%;align-items:center;gap:8px}
@@ -4502,7 +4564,9 @@ function renderOverlay(){
   document.querySelector('.skip').inert = timeOverlay;
   document.getElementById('overlay').inert = timeOverlay && !!(m || cf);
   document.getElementById('modal').inert = timeOverlay && !!cf;
-  document.getElementById('overlay').innerHTML = d ? `<div class="drawer-wrap" data-act="closeDrawer"></div><aside class="drawer" role="dialog" aria-modal="${m||cf?'false':'true'}" aria-labelledby="dr-title" data-trap="drawer">${(DRAWERS[d.type]||(()=>''))(d)}</aside>` : '';
+  document.getElementById('overlay').innerHTML = d ? (d.type==='placement'
+    ? `<div class="pm-layer"><div class="drawer-wrap" data-act="closeDrawer"></div><div class="placement-modal" role="dialog" aria-modal="${m||cf?'false':'true'}" aria-labelledby="dr-title" data-trap="drawer">${dPlacement(d)}</div></div>`
+    : `<div class="drawer-wrap" data-act="closeDrawer"></div><aside class="drawer" role="dialog" aria-modal="${m||cf?'false':'true'}" aria-labelledby="dr-title" data-trap="drawer">${(DRAWERS[d.type]||(()=>''))(d)}</aside>`) : '';
   document.getElementById('modal').innerHTML = m ? `<div class="backdrop" data-act="backdrop"><div class="modal ${MODAL_SIZE[m.type]||''}" role="dialog" aria-modal="true" aria-labelledby="md-title" data-trap="modal">${(MODALS[m.type]||(()=>''))(m)}</div></div>` : '';
   document.getElementById('confirm').innerHTML = cf ? `<div class="backdrop top" data-act="backdrop"><div class="modal sm" role="alertdialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby="cf-body" data-trap="confirm">
       <div class="modal-head"><span class="lr-ic ${cf.tone==='danger'?'danger':'info'}">${ic(cf.tone==='danger'?'alert':'help',16)}</span><div class="grow"><h2 id="cf-title">${esc(cf.title)}</h2></div></div>
@@ -4670,69 +4734,147 @@ function dConsultant(d){
   <div class="drawer-foot">${btn('Close',{act:'closeDrawer'})}<span class="grow"></span>${btn('Save changes',{act:'saveConsultant',cls:'btn-primary',icon:'check'})}</div>`;
 }
 
-/* 10.4 Placement drawer (Screen 07 detail) */
+/* 10.4 Placement popup (Screen 07 detail) */
+function pmHead(icon, title, sub){
+  return `<div class="pm-card-h"><div class="row" style="align-items:flex-start;gap:10px"><span class="pm-ic">${ic(icon,15,2)}</span><div><h3>${title}</h3>${sub?`<p>${sub}</p>`:''}</div></div></div>`;
+}
+function pmPair(label, control, req){
+  const id = (String(control).match(/\sid="([^"]+)"/)||[])[1];
+  return `<div class="pm-pair"><label class="pm-lbl"${id?` for="${id}"`:''}>${label}${req?' <span class="req" aria-hidden="true">*</span>':''}</label>${control}</div>`;
+}
+function pmStack(id, label, control, req){
+  return `<div class="pm-stack"><label for="${id}">${label}${req?' <span class="req" aria-hidden="true">*</span>':''}</label>${control}</div>`;
+}
 function dPlacement(d){
-  const p = pl(d.id), f = d.f, c = cl(p.client), con = consOf(p), v = vendorOf(p), mgr = im(f.implementationManager), iss = plIssues(Object.assign({}, p, f, { bill:+f.bill||null })), t = f.tried;
-  const I = S.data.invoices.filter(i=>i.placement===p.id);
+  const p = pl(d.id), f = d.f, I = S.data.invoices.filter(i=>i.placement===p.id).sort((a,b)=>((b.invDate||'')+(pe(b.period)||{}).end||'').localeCompare((a.invDate||'')+(pe(a.period)||{}).end||''));
+  const clientId = (!I.length && f.client) ? f.client : p.client, c = cl(clientId) || cl(p.client), con = consOf(p), v = vendorOf(p), mgr = im(f.implementationManager);
+  const iss = plIssues(Object.assign({}, p, f, { client:c.id, bill:+f.bill||null, pay:+f.pay||null })), t = f.tried;
   const dateErr = t && f.start && f.end && f.end<=f.start, payBad = !(+f.pay>0);
-  return `${dhead(esc(p.id)+' · '+esc(p.title||'Placement'), `${esc(con.name)} at ${esc(c.name)}${mgr?' · '+esc(mgr.name):''}`, `<div class="row wrap" style="margin-top:6px">${badge(...plStatus(p))}</div>`)}
-  <div class="drawer-body" id="drawer-body" data-keep-scroll>
-    ${formLegend()}
-    <div class="chain" aria-label="Relationship"><span class="node"><small>Consultant</small>${esc(con.name)}</span><span class="arr">${ic('arrowR',16)}</span><span class="node"><small>Employed by</small>${esc(v.direct?'Direct':v.name)}</span><span class="arr">${ic('arrowR',16)}</span><span class="node"><small>Placed at · billed to</small>${esc(c.name)}</span><span class="arr">${ic('arrowR',16)}</span><span class="node"><small>Invoice recipient</small>${esc((c.recipients.find(r=>r.primary)||{}).email||'—')}</span></div>
-    ${iss.length ? alertBox('danger','alert',`<b>Not billable — complete: ${esc(iss.join(', '))}</b><span>Invoices cannot be generated for this placement until these are set.</span>`) : alertBox('success','checkCircle','<span>This placement has everything needed for invoicing.</span>')}
-    <fieldset class="fieldset"><legend>Engagement</legend><div class="form-grid">
-      ${I.length
-        ? field('Client', `<input class="input" id="pd-cl" type="text" value="${esc(c.name)}" readonly aria-describedby="pd-cl-help">`, { for:'pd-cl', help:`<span id="pd-cl-help">Locked — ${plural(I.length,'invoice')} already billed to ${esc(c.name)}. If ${esc(con.name)} now works somewhere else, use <b>Move to new client</b> below.</span>` })
-        : field('Client', sel('pd-cl','ui.drawer.f.client',f.client||p.client,S.data.clients.map(x=>[x.id,x.name])), { for:'pd-cl', help:`You can change this until the first invoice is created. Client not listed? <a data-act="go" data-a="#/clients" href="#/clients">Add it in Clients</a>.` })}
-      ${field('Implementation manager', sel('pd-im','ui.drawer.f.implementationManager',f.implementationManager||'',managerOpts()), { for:'pd-im', help:'Who looks after this consultant at the client.' })}
-      ${field('Job title', inp('pd-t','ui.drawer.f.title',f.title), { for:'pd-t', cls:'span2' })}
-      ${field('Start date', inp('pd-s','ui.drawer.f.start',f.start,{type:'date'}), { for:'pd-s', req:true })}
-      ${field('Scheduled end date', inp('pd-e','ui.drawer.f.end',f.end,{type:'date',err:dateErr}), { for:'pd-e', req:true, err:dateErr?'End date must be after the start date.':'' })}
-      ${field('Placement type', sel('pd-type','ui.drawer.f.placementType',f.placementType||'recurring',[['recurring','Recurring revenue'],['nonrecurring','Non-recurring revenue']]), { for:'pd-type' })}
-      ${field('Work location / city', inp('pd-loc','ui.drawer.f.location',f.location||''), { for:'pd-loc' })}
-      ${field('Actual start date', inp('pd-as','ui.drawer.f.actualStart',f.actualStart||f.start,{type:'date'}), { for:'pd-as' })}
-      ${field('Actual end date', inp('pd-ae','ui.drawer.f.actualEnd',f.actualEnd||'' ,{type:'date'}), { for:'pd-ae' })}
-    </div></fieldset>
-    <fieldset class="fieldset"><legend>Billing settings — source of truth</legend><div class="form-grid g3">
-      ${field('Bill rate ($/hr)', inp('pd-b','ui.drawer.f.bill',f.bill,{type:'number',step:'0.01',min:0,live:'change'}), { for:'pd-b', req:true, help:'Required before billing' })}
-      ${field('Overtime rate ($/hr)', inp('pd-o','ui.drawer.f.ot',f.ot,{type:'number',step:'0.01',min:0}), { for:'pd-o' })}
-      ${field('Pay rate ($/hr)', inp('pd-p','ui.drawer.f.pay',f.pay,{type:'number',step:'0.01',min:0,live:'change',err:payBad,req:true}), { for:'pd-p', req:true, err:payBad?PAY_ERR:'', help: v.direct?'Paid via payroll':'Used for vendor payouts' })}
-      ${field('Bill rate unit', sel('pd-bu','ui.drawer.f.billUnit',f.billUnit||'hourly',[['hourly','Hourly'],['daily','Daily'],['monthly','Monthly'],['fixed','Fixed']]), { for:'pd-bu' })}
-      ${field('Pay rate unit', sel('pd-pu','ui.drawer.f.payUnit',f.payUnit||'hourly',[['hourly','Hourly'],['daily','Daily'],['monthly','Monthly'],['fixed','Fixed']]), { for:'pd-pu' })}
-      ${field('Currency', sel('pd-cur','ui.drawer.f.currency',f.currency||'USD',[['USD','USD — US dollar'],['INR','INR — Indian rupee'],['GBP','GBP — Pound sterling'],['EUR','EUR — Euro'],['CAD','CAD — Canadian dollar']]), { for:'pd-cur' })}
-      ${field('Effective date of rates', inp('pd-eff','ui.drawer.f.rateEffective',f.rateEffective||f.start,{type:'date'}), { for:'pd-eff' })}
-      ${field('Per diem amount', inp('pd-perdiem','ui.drawer.f.perDiem',f.perDiem||'',{type:'number',step:'0.01',min:0}), { for:'pd-perdiem' })}
-      ${field('Per diem type', sel('pd-perdiemtype','ui.drawer.f.perDiemType',f.perDiemType||'daily',[['daily','Daily'],['weekly','Weekly'],['monthly','Monthly'],['fixed','Fixed']]), { for:'pd-perdiemtype' })}
-      ${field('Overhead / expenses', inp('pd-oh','ui.drawer.f.overhead',f.overhead||'',{type:'number',step:'0.01',min:0}), { for:'pd-oh' })}
+  const tab = d.tab || 'engage';
+  const st = plStatus(Object.assign({}, p, f, { client:c.id, bill:+f.bill||null, pay:+f.pay||null }));
+  const inherited = termsText(c), termsOn = !!f.termsOn, termsDays = String(f.termsDays==null?'':f.termsDays), termsOk = ['15','30','45','60'].includes(termsDays);
+  const termsPreview = termsOn && termsOk ? 'Net '+termsDays : inherited;
+  const freq = f.invoiceFrequency || c.rule.type, cycle = f.timesheetCycle || c.rule.type;
+  const po = f.poNumber || c.poNumber || '', approval = f.rateApproval || 'pending';
+  const unitOpts = [['hourly','Hourly'],['daily','Daily'],['monthly','Monthly'],['fixed','Fixed']];
+  const cycleOpts = [['weekly','Weekly'],['biweekly','Biweekly'],['monthly','Monthly'],['custom','Custom'],['fiscal445','4-4-5 fiscal']];
+  const tabs = [['engage','Engagement','briefcase'],['billing','Billing Configuration','cash'],['terms','Payment Terms','receipt'],['approvals','Billing & Approvals','shield'],['summary','Financial Summary','pie'],['history','Invoice History','file']];
+  const check = (ok, label, control, wait) => `<div class="pm-check"><span class="${wait?'wait':ok?'ok':'bad'}" aria-hidden="true">${ic(wait?'clock':ok?'checkCircle':'alertCircle',15,2)}</span><label>${label}</label>${control}</div>`;
+  const metric = (label, val) => `<div class="pm-metric"><span>${label}</span><b>${val}</b></div>`;
+  const shown = I.slice(0, 4);
+  return `<div class="pm-head">
+    <span class="pm-avatar">${ic('user',18,2)}</span>
+    <div class="grow">
+      <h2 id="dr-title">${esc(p.id)} · ${esc(f.title||p.title||'Consultant')}</h2>
+      <div class="pm-sub">${esc(con.name)} at ${esc(c.name)}${mgr?' · '+esc(mgr.name):''}</div>
+      <div class="pm-status">${badge(...st)}</div>
     </div>
-    <div class="form-grid">
-      ${field('Invoicing entity & template', sel('pd-en','ui.drawer.f.entity',f.entity,[['TS',ENTITIES.TS.template],['AP',ENTITIES.AP.template]]), { for:'pd-en', req:true, help:'Sender identity, logo and PDF layout. Used when creating invoices.' })}
-      ${field('Timesheet format', sel('pd-ts','ui.drawer.f.tsFormat',f.tsFormat,[['','Select format…'],...TS_FORMATS.map(x=>[x,x])]), { for:'pd-ts', req:true, help:'Required before billing' })}
-    </div>
-    </fieldset>
-    ${termsBlock(f,c,'ui.drawer.f',t,'pd-terms')}
-    <span class="help">Client defaults: ${esc(ruleText(c.rule))} · ${esc(termsText(c))}. Assignment-level requirements are recorded below; client and placement data stay connected. <a data-act="openClient" data-a="${c.id}">Edit client defaults</a></span>
-    <fieldset class="fieldset"><legend>Billing and controls</legend><div class="form-grid g3">
-      ${field('Invoice frequency', sel('pd-freq','ui.drawer.f.invoiceFrequency',f.invoiceFrequency||c.rule.type,[['weekly','Weekly'],['biweekly','Biweekly'],['monthly','Monthly'],['custom','Custom'],['fiscal445','4-4-5 fiscal'],['client','Use client rule']]), { for:'pd-freq' })}
-      ${field('Timesheet cycle', sel('pd-cycle','ui.drawer.f.timesheetCycle',f.timesheetCycle||c.rule.type,[['weekly','Weekly'],['biweekly','Biweekly'],['monthly','Monthly'],['custom','Custom'],['fiscal445','4-4-5 fiscal']]), { for:'pd-cycle' })}
-      ${field('Invoice / billing start date', inp('pd-bs','ui.drawer.f.billingStart',f.billingStart||f.start,{type:'date'}), { for:'pd-bs' })}
-      ${field('Purchase order number', inp('pd-po','ui.drawer.f.poNumber',f.poNumber||c.poNumber||''), { for:'pd-po' })}
-      ${field('PO expiry date', inp('pd-poe','ui.drawer.f.poExpiry',f.poExpiry||'',{type:'date'}), { for:'pd-poe' })}
-      ${field('Tax terms / notes', inp('pd-tax','ui.drawer.f.taxTerms',f.taxTerms||''), { for:'pd-tax' })}
-      ${field('Rate approval', sel('pd-rateapproval','ui.drawer.f.rateApproval',f.rateApproval||'pending',[['pending','Pending'],['approved','Approved'],['rejected','Rejected']]), { for:'pd-rateapproval' })}
-      ${field('Timesheet approval', sel('pd-tsapproval','ui.drawer.f.tsApproval',f.tsApproval||'required',[['required','Required'],['notrequired','Not required']]), { for:'pd-tsapproval' })}
-    </div>
-    ${field('Overtime / holiday billing rules', ta('pd-oth','ui.drawer.f.overtimeRules',f.overtimeRules||'',{rows:2,ph:'Add agreed rules; do not assume a default.'}), { for:'pd-oth' })}
-    ${field('Reimbursable expense rules', ta('pd-exp','ui.drawer.f.expenseRules',f.expenseRules||'',{rows:2,ph:'Describe eligible expenses and approval requirements.'}), { for:'pd-exp' })}
-    ${field('Client-specific invoice instructions', ta('pd-instr','ui.drawer.f.invoiceInstructions',f.invoiceInstructions||'',{rows:2,ph:'Formatting, supporting documents or submission instructions.'}), { for:'pd-instr' })}
-    ${field('Contract / agreement reference', inp('pd-contract','ui.drawer.f.contractRef',f.contractRef||''), { for:'pd-contract' })}
-    ${field('Supporting document references', ta('pd-docs','ui.drawer.f.documents',f.documents||'',{rows:2,ph:'List linked contract, PO or approval files; attachments are simulated in this prototype.'}), { for:'pd-docs' })}
-    </fieldset>
-    <fieldset class="fieldset"><legend>Margin summary</legend><p class="small muted">Calculated values are intentionally not fabricated. Finance must confirm gross/net margin formulas and the treatment of per diem, overhead, taxes and expenses before these figures are enabled.</p><div class="form-grid g3">${field('Estimated revenue', inp('pd-rev','ui.drawer.f.estimatedRevenue',f.estimatedRevenue||'',{type:'number',ro:true}), { for:'pd-rev', help:'Awaiting approved calculation' })}${field('Estimated cost', inp('pd-cost','ui.drawer.f.estimatedCost',f.estimatedCost||'',{type:'number',ro:true}), { for:'pd-cost', help:'Awaiting approved calculation' })}${field('Gross / net margin', inp('pd-margin','ui.drawer.f.marginSummary',f.marginSummary||'Pending Finance rules',{ro:true}), { for:'pd-margin' })}</div></fieldset>
-    ${I.length?alertBox('neutral','info',`<span>Rate or template changes apply to invoices generated after you save. The ${plural(I.length,'existing invoice')} keep${I.length===1?'s':''} the values they were created with.</span>`):''}
-    <div class="col gap12"><h3 class="section-t">${ic('receipt',16)}Invoices for this placement</h3>${I.map(i=>`<div class="row small" style="border-top:1px solid var(--row);padding-top:8px"><a data-act="openInv" data-a="${i.id}" class="medium grow">${esc(invNo(i))}</a><span class="muted">${esc(pe(i.period).label)}</span><span class="tnum">${money(invTotal(i))}</span>${wfBadge(i)}</div>`).join('')||'<p class="small muted">None yet.</p>'}</div>
+    <button type="button" class="kebab" data-act="closeDrawer" aria-label="Close placement">${ic('x',18,2)}</button>
   </div>
-  <div class="drawer-foot">${btn('Cancel',{act:'closeDrawer'})}${btn('Open consultant',{act:'openConsultant',a:con.id,cls:'btn-ghost'})}${I.length?btn('Move to new client',{act:'openMovePlacement',a:p.id,cls:'btn-ghost',icon:'arrowR'}):''}<span class="grow"></span>${btn('Save placement',{act:'savePlacement',cls:'btn-primary',icon:'check'})}</div>`;
+  <div class="pm-tabs" role="tablist" aria-label="Placement sections">${tabs.map(([id,label,icon])=>`<button type="button" class="pm-tab" role="tab" aria-selected="${tab===id}" data-act="pmTab" data-a="${id}">${ic(icon,14,2)}${label}</button>`).join('')}</div>
+  <div class="pm-body" id="drawer-body" data-keep-scroll>
+    ${iss.length
+      ? `<div class="pm-banner bad" role="alert">${ic('alert',16,2)}<span>Not ready to invoice. Add ${esc(iss.join(', ').toLowerCase())}.</span></div>`
+      : `<div class="pm-banner ok">${ic('checkCircle',16,2)}<span>This placement has everything needed for invoicing.</span></div>`}
+    <section class="pm-card" id="pm-engage">
+      ${pmHead('briefcase','Engagement Details','Core information about the placement')}
+      <div class="pm-eng">
+        ${pmPair('Job Title', inp('pd-t','ui.drawer.f.title',f.title))}
+        ${pmPair('Implementation Manager', sel('pd-im','ui.drawer.f.implementationManager',f.implementationManager||'',managerOpts()))}
+        ${pmPair('Placement Type', sel('pd-type','ui.drawer.f.placementType',f.placementType||'recurring',[['recurring','Recurring revenue'],['nonrecurring','Non-recurring revenue']]))}
+        ${pmPair('Work Location / City', inp('pd-loc','ui.drawer.f.location',f.location||'',{ph:'City'}))}
+        ${pmPair('Start Date', inp('pd-s','ui.drawer.f.start',f.start,{type:'date',live:'change'}), true)}
+        ${pmPair('Scheduled End Date', inp('pd-e','ui.drawer.f.end',f.end,{type:'date',err:dateErr,live:'change'}), true)}
+        ${pmPair('Actual Start Date', inp('pd-as','ui.drawer.f.actualStart',f.actualStart||f.start,{type:'date'}))}
+        ${pmPair('Actual End Date', inp('pd-ae','ui.drawer.f.actualEnd',f.actualEnd||'',{type:'date'}))}
+        ${I.length
+          ? pmPair('Client', `<input class="input" id="pd-cl" type="text" value="${esc(c.name)}" readonly>`)
+          : pmPair('Client', sel('pd-cl','ui.drawer.f.client',f.client||p.client,S.data.clients.map(x=>[x.id,x.name])))}
+        ${pmPair('Consultant', `<input class="input" id="pd-con" type="text" value="${esc(con.name)}" readonly>`)}
+      </div>
+      ${dateErr?`<p class="pm-err">End date must be after the start date.</p>`:''}
+      ${I.length?`<p class="help" style="margin:10px 0 0">Client is locked because ${plural(I.length,'invoice')} already billed to ${esc(c.name)}. Use Move to New Client if ${esc(con.name)} now works somewhere else.</p>`:`<p class="help" style="margin:10px 0 0">Client can change until the first invoice. <a data-act="go" data-a="#/clients" href="#/clients">Add a client</a> if it is not listed.</p>`}
+    </section>
+    <section class="pm-card" id="pm-billing">
+      ${pmHead('cash','Billing Configuration','Rates, invoicing and timesheet details')}
+      <div class="pm-bill">
+        <div class="pm-rates">
+          ${pmStack('pd-b','Bill rate ($/hr)', inp('pd-b','ui.drawer.f.bill',f.bill,{type:'number',step:'0.01',min:0,live:'change'}), true)}
+          ${pmStack('pd-o','Overtime rate ($/hr)', inp('pd-o','ui.drawer.f.ot',f.ot,{type:'number',step:'0.01',min:0}))}
+          ${pmStack('pd-p','Pay rate ($/hr)', inp('pd-p','ui.drawer.f.pay',f.pay,{type:'number',step:'0.01',min:0,live:'change',err:payBad}), true)}
+          ${pmStack('pd-bu','Rate unit', sel('pd-bu','ui.drawer.f.billUnit',f.billUnit||'hourly',unitOpts))}
+          ${pmStack('pd-pu','Pay rate unit', sel('pd-pu','ui.drawer.f.payUnit',f.payUnit||'hourly',unitOpts))}
+          ${pmStack('pd-cur','Currency', sel('pd-cur','ui.drawer.f.currency',f.currency||'USD',[['USD','USD - US dollar'],['INR','INR - Indian rupee'],['GBP','GBP - Pound sterling'],['EUR','EUR - Euro'],['CAD','CAD - Canadian dollar']]))}
+          ${pmStack('pd-eff','Effective date of rates', inp('pd-eff','ui.drawer.f.rateEffective',f.rateEffective||f.start,{type:'date'}))}
+          ${pmStack('pd-perdiem','Per diem amount', inp('pd-perdiem','ui.drawer.f.perDiem',f.perDiem||'',{type:'number',step:'0.01',min:0,ph:'—'}))}
+          ${pmStack('pd-perdiemtype','Per diem type', sel('pd-perdiemtype','ui.drawer.f.perDiemType',f.perDiemType||'daily',unitOpts))}
+          ${pmStack('pd-oh','Overhead / expenses', inp('pd-oh','ui.drawer.f.overhead',f.overhead||'',{type:'number',step:'0.01',min:0,ph:'—'}))}
+        </div>
+        <div class="pm-side">
+          ${pmStack('pd-en','Invoicing entity & template', sel('pd-en','ui.drawer.f.entity',f.entity||'TS',[['TS',ENTITIES.TS.template],['AP',ENTITIES.AP.template]]), true)}
+          ${pmStack('pd-ts','Timesheet format', sel('pd-ts','ui.drawer.f.tsFormat',f.tsFormat||'',[['','Select format…'],...TS_FORMATS.map(x=>[x,x])]), true)}
+          <p class="help" style="margin:0">${v.direct?'Pay rate is used for payroll.':'Pay rate is used for vendor payouts.'}</p>
+        </div>
+      </div>
+      ${payBad?`<p class="pm-err">${esc(PAY_ERR)}</p>`:''}
+    </section>
+    <div class="pm-split">
+      <section class="pm-card" id="pm-terms">
+        ${pmHead('receipt','Payment Terms','Payment terms and overrides')}
+        <p class="pm-terms-copy">This placement inherits <b>${esc(inherited)}</b> from the client. An override applies only to invoices generated after you save.</p>
+        <label class="pm-override"><input type="checkbox" data-model="ui.drawer.f.termsOn" data-live="change" ${termsOn?'checked':''}><span class="col"><span class="medium">Override payment terms for this placement</span><span class="xs muted">The client record stays unchanged.</span></span></label>
+        <div class="row" style="justify-content:space-between;margin-top:12px;gap:12px">
+          <span class="small muted">Client Payment Terms</span>
+          <span class="medium">${esc(termsPreview)}</span>
+        </div>
+        ${termsOn?`<div style="margin-top:10px">${pmStack('pd-terms','Override terms', sel('pd-terms','ui.drawer.f.termsDays',termsDays,[['','Select…'],['15','Net 15'],['30','Net 30'],['45','Net 45'],['60','Net 60']],{err:t&&!termsOk}), true)}</div>${t&&!termsOk?'<p class="pm-err">Select Net 15, 30, 45 or 60.</p>':''}`:''}
+      </section>
+      <section class="pm-card" id="pm-approvals">
+        ${pmHead('shield','Billing & Approvals','Invoice templates and rules')}
+        ${check(!!freq, 'Invoice frequency', sel('pd-freq','ui.drawer.f.invoiceFrequency',freq,[...cycleOpts,['client','Use client rule']]))}
+        ${check(!!cycle, 'Timesheet cycle', sel('pd-cycle','ui.drawer.f.timesheetCycle',cycle,cycleOpts))}
+        ${check(c.po!=='required' || !!po, 'Purchase order number', inp('pd-po','ui.drawer.f.poNumber',po,{ph:'—'}))}
+        ${check(true, 'Tax terms', inp('pd-tax','ui.drawer.f.taxTerms',f.taxTerms||'',{ph:'—'}))}
+        ${check(approval==='approved', 'Approval', sel('pd-rateapproval','ui.drawer.f.rateApproval',approval,[['pending','Pending'],['approved','Approved'],['rejected','Rejected']]), approval==='pending')}
+        <details class="pm-more"><summary>More billing rules</summary>
+          <div class="form-grid">
+            ${field('Invoice / billing start date', inp('pd-bs','ui.drawer.f.billingStart',f.billingStart||f.start,{type:'date'}), { for:'pd-bs' })}
+            ${field('PO expiry date', inp('pd-poe','ui.drawer.f.poExpiry',f.poExpiry||'',{type:'date'}), { for:'pd-poe' })}
+            ${field('Timesheet approval', sel('pd-tsapproval','ui.drawer.f.tsApproval',f.tsApproval||'required',[['required','Required'],['notrequired','Not required']]), { for:'pd-tsapproval' })}
+            ${field('Contract / agreement reference', inp('pd-contract','ui.drawer.f.contractRef',f.contractRef||''), { for:'pd-contract' })}
+          </div>
+          ${field('Overtime / holiday billing rules', ta('pd-oth','ui.drawer.f.overtimeRules',f.overtimeRules||'',{rows:2,ph:'Add agreed rules; do not assume a default.'}), { for:'pd-oth' })}
+          ${field('Reimbursable expense rules', ta('pd-exp','ui.drawer.f.expenseRules',f.expenseRules||'',{rows:2,ph:'Describe eligible expenses and approval requirements.'}), { for:'pd-exp' })}
+          ${field('Client-specific invoice instructions', ta('pd-instr','ui.drawer.f.invoiceInstructions',f.invoiceInstructions||'',{rows:2,ph:'Formatting, supporting documents or submission instructions.'}), { for:'pd-instr' })}
+          ${field('Supporting document references', ta('pd-docs','ui.drawer.f.documents',f.documents||'',{rows:2,ph:'List linked contract, PO or approval files; attachments are simulated in this prototype.'}), { for:'pd-docs' })}
+          <p class="help">Client defaults: ${esc(ruleText(c.rule))} · ${esc(termsText(c))}. <a data-act="openClient" data-a="${c.id}">Edit client defaults</a></p>
+        </details>
+      </section>
+    </div>
+    <div class="pm-split">
+      <section class="pm-card" id="pm-summary">
+        ${pmHead('pie','Financial Summary','Estimated revenue, cost and margin')}
+        <div class="pm-metrics">
+          ${metric('Estimated Revenue', f.estimatedRevenue!=='' && f.estimatedRevenue!=null ? money(f.estimatedRevenue) : '—')}
+          ${metric('Estimated Cost', f.estimatedCost!=='' && f.estimatedCost!=null ? money(f.estimatedCost) : '—')}
+          ${metric('Gross / Net Margin', f.marginSummary || '—')}
+        </div>
+        <div class="pm-note">${ic('info',14,2)}<span>Calculations will appear once Finance rules are configured.</span></div>
+      </section>
+      <section class="pm-card" id="pm-history">
+        <div class="pm-card-h"><div class="row" style="align-items:flex-start;gap:10px"><span class="pm-ic">${ic('file',15,2)}</span><div><h3>Invoice History</h3><p>Previously generated invoices</p></div></div>${I.length?`<a class="small" data-act="go" data-a="#/invoices" href="#/invoices">View all invoices →</a>`:''}</div>
+        ${shown.length?`<table class="pm-inv"><thead><tr><th>Invoice #</th><th>Date</th><th class="right">Amount</th><th>Status</th></tr></thead><tbody>${shown.map(i=>`<tr><td><a data-act="openInv" data-a="${i.id}">${esc(invNo(i))}</a><div class="xs muted">${esc((pe(i.period)||{}).label||'')}</div></td><td class="nowrap">${fmtD(i.invDate||(pe(i.period)||{}).end)}</td><td class="right tnum">${money(invTotal(i))}</td><td>${wfBadge(i)}</td></tr>`).join('')}</tbody></table>`:'<p class="small muted" style="margin:0">No invoices for this placement yet.</p>'}
+        ${I.length?`<p class="help" style="margin:10px 0 0">Rate or template changes apply to invoices generated after you save. Existing invoices keep the values they were created with.</p>`:''}
+      </section>
+    </div>
+  </div>
+  <div class="pm-foot">
+    ${btn('Open Consultant',{act:'openConsultant',a:con.id,icon:'out'})}
+    ${I.length?btn('Move to New Client',{act:'openMovePlacement',a:p.id,cls:'btn-danger',icon:'arrowR'}):''}
+    <span class="grow"></span>
+    ${btn('Cancel',{act:'closeDrawer'})}
+    ${btn('Save Placement',{act:'savePlacement',cls:'btn-primary',icon:'check'})}
+  </div>`;
 }
 function vendorInvoices(vendorId){
   return S.data.invoices.filter(i=>{ const p = pl(i.placement), c = p && co(p.consultant); return c && c.vendor===vendorId; })
@@ -5873,7 +6015,8 @@ ACT.vdDrop = (id, kind) => {
 };
 ACT.openClient = id => { const c = id==='new' ? { name:'', address:'', prefix:'', rule:{type:'monthly'}, terms:'45', termsOther:'', tsDueDate:TODAY, po:'none', poNumber:'', recipients:[{ email:'', label:'Accounts payable', name:'', role:'to', primary:true }], contact:{ name:'', email:'', phone:'', phoneOk:false } } : clone(cl(id)); c.terms = String(c.terms); if(!c.tsDueDate) c.tsDueDate = addDays(TODAY, c.tsDueDays!=null ? +c.tsDueDays : 2); delete c.tsDueDays; openDrawer({ type:'client', id, f:c }); };
 ACT.openConsultant = id => { const c = co(id); openDrawer({ type:'consultant', id, f:{ name:c.name, email:c.email, phone:c.phone, vendor:c.vendor } }); };
-ACT.openPlacement = id => { if(!id) return; const p = pl(id); openDrawer({ type:'placement', id, f:{ ...p, title:p.title, start:p.start, end:p.end, bill:p.bill||'', ot:p.ot||'', pay:p.pay||'', entity:p.entity||'TS', tsFormat:p.tsFormat||'', termsOn:!!p.termsOverride, termsDays:p.termsOverride?String(p.termsOverride):'' } }); };
+ACT.openPlacement = id => { if(!id) return; const p = pl(id); openDrawer({ type:'placement', id, tab:'engage', f:{ ...p, title:p.title, start:p.start, end:p.end, bill:p.bill||'', ot:p.ot||'', pay:p.pay||'', entity:p.entity||'TS', tsFormat:p.tsFormat||'', termsOn:!!p.termsOverride, termsDays:p.termsOverride?String(p.termsOverride):'' } }); };
+ACT.pmTab = key => { const d = S.ui.drawer; if(!d || d.type!=='placement') return; d.tab = key; render(); const body = document.getElementById('drawer-body'), el = document.getElementById('pm-'+key); if(body && el) body.scrollTop += el.getBoundingClientRect().top - body.getBoundingClientRect().top - 8; };
 ACT.openAudit = id => openModal({ type:'audit', id, f:{ remark:'', hours:null, po:'' } });
 ACT.openEmail = (id, type) => { const i = iv(id); if(!canPerm('send')){ toast('Sending invoices is disabled for this role.','warning'); return; } const t = type==='thanks' && payStatus(i)==='Paid' ? 'thanks' : type==='reminder' && i.status==='sent' && balance(i)>0 ? 'reminder' : 'invoice';
   if(type==='thanks' && t!=='thanks'){ toast(i.status!=='sent'?'A payment thank-you is available after the invoice is sent.':'Record the remaining client payment before sending a thank-you.','info'); return; }
@@ -7152,8 +7295,11 @@ document.documentElement.lang = 'en';
     const dk = d ? d.type + ':' + (d.id||'') : '', mk = m ? m.type + ':' + (m.id||'') : '', ck = cf ? cf.title : '';
     if(G){
       if(dk && dk !== lastDrawer && !lastDrawer){
-        const el = $('.drawer'), wr = $('.drawer-wrap');
-        if(RM){ G.fromTo([el, wr], { autoAlpha:0 }, { autoAlpha:1, duration:.18, clearProps:'opacity,visibility' }); }
+        const modal = $('.placement-modal'), el = modal || $('.drawer'), wr = $('.drawer-wrap');
+        if(modal){
+          if(RM) G.fromTo([modal, wr], { autoAlpha:0 }, { autoAlpha:1, duration:.18, clearProps:'opacity,visibility' });
+          else { G.fromTo(modal, { autoAlpha:0, scale:.96, y:10 }, { autoAlpha:1, scale:1, y:0, duration:.28, ease:EASE, clearProps:'opacity,visibility,transform' }); G.fromTo(wr, { autoAlpha:0 }, { autoAlpha:1, duration:.22, clearProps:'opacity,visibility' }); }
+        } else if(RM){ G.fromTo([el, wr], { autoAlpha:0 }, { autoAlpha:1, duration:.18, clearProps:'opacity,visibility' }); }
         else { G.fromTo(el, { xPercent:100 }, { xPercent:0, duration:.42, ease:EASE, clearProps:'transform' }); G.fromTo(wr, { autoAlpha:0 }, { autoAlpha:1, duration:.25, clearProps:'opacity,visibility' }); }
       }
       if(mk && mk !== lastModal){
@@ -7176,7 +7322,7 @@ document.documentElement.lang = 'en';
     lastDrawer = dk; lastModal = mk; lastConfirm = ck; lastMenu = S.ui.menu || ''; lastPop = !!S.ui.notif; lastAcct = !!S.ui.acct; lastCmd = !!(S.ui.cmd && S.ui.cmd.open);
     const om = $('.menu'); if(om){ const cell = om.closest('td,th'); if(cell){ cell.style.zIndex = '40'; if(getComputedStyle(cell).position === 'static') cell.style.position = 'relative'; } }
     if(lenis){ (d || m || cf) ? lenis.stop() : lenis.start(); }
-    $$('.drawer-body,.modal-body,.k-cmd-list,.menu').forEach(el => el.setAttribute('data-lenis-prevent',''));
+    $$('.drawer-body,.modal-body,.pm-body,.k-cmd-list,.menu').forEach(el => el.setAttribute('data-lenis-prevent',''));
   }
 
   /* ---------- Exit animations: shorter and smaller than enters ---------- */
@@ -7193,7 +7339,8 @@ document.documentElement.lang = 'en';
       plan.steps.forEach(([t, v]) => tl.to(t, v, 0));
     };
   }
-  wrapExit('closeDrawer', () => { const el = $('.drawer'), wr = $('.drawer-wrap'); if(!el || S.ui.modal || S.ui.confirm) return null;
+  wrapExit('closeDrawer', () => { const modal = $('.placement-modal'), el = modal || $('.drawer'), wr = $('.drawer-wrap'); if(!el || S.ui.modal || S.ui.confirm) return null;
+    if(modal) return { els:[modal, wr], steps:[[modal, { autoAlpha:0, scale:.97, y:8, duration:.16, ease:'power1.out' }], [wr, { autoAlpha:0, duration:.18, ease:'none' }]] };
     return { els:[el, wr], steps:[[el, { xPercent:100, duration:.24, ease:'power2.in' }], [wr, { autoAlpha:0, duration:.2, ease:'none' }]] }; });
   wrapExit('closeModal', () => { const m = S.ui.modal; if(!m || m.prev) return null; const el = $('#modal .modal'), bd = $('#modal .backdrop'); if(!el) return null;
     return { els:[el, bd], steps:[[el, { autoAlpha:0, scale:.97, y:-8, filter:'blur(4px)', duration:.15, ease:'power1.out' }], [bd, { autoAlpha:0, duration:.17, ease:'none' }]] }; });
