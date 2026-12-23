@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payroll persona test report</title>
+<meta name="claude:search" content="A usability test report for the APTCORE HRMS payroll module. Three user personas, a payroll maker, a payroll checker and an employee, each walk the pay run flow in the prototype, from attendance to approval to payslips. The page lists ranked findings with screenshots and fixes, and a step-by-step log of what each persona expected and saw. Like a UX research readout or QA test report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#F3F4F6,#0E1116);--surface:light-dark(#FFFFFF,#161A21);--surface-2:light-dark(#F8F9FB,#1B2029);
+  --border:light-dark(#E8EAEE,#2A303B);--ink:light-dark(#20242B,#E7E9EE);--ink-2:light-dark(#475467,#AEB5C2);--muted:light-dark(#667085,#8C95A4);
+  --brand:#1E96FC;--primary:light-dark(#0377DA,#5AB2FF);--primary-soft:light-dark(#E4F2FF,#12304D);
+  --ok:light-dark(#537810,#A6D35A);--ok-bg:light-dark(#F0F7E3,#1E2B10);--ok-line:light-dark(#D3E6AE,#3A5320);
+  --warn:light-dark(#A75800,#FFB066);--warn-bg:light-dark(#FFF0E0,#33220F);--warn-line:light-dark(#FED4A6,#5E3B12);
+  --bad:light-dark(#D00F27,#FF7A88);--bad-bg:light-dark(#FDE5E8,#3A151B);--bad-line:light-dark(#F9B2BB,#6A2530);
+  --vio:light-dark(#5B3CC4,#B7A3FF);--vio-bg:light-dark(#F0EBFF,#241C40);--vio-line:light-dark(#D6CBFB,#43347A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'DM Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--primary)}
+h1,h2,h3,p{margin:0}
+img{max-width:100%;height:auto;display:block}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--surface);border-bottom:1px solid var(--border)}
+.kicker{font-size:14px;color:var(--muted);font-weight:500}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:700;letter-spacing:-.02em;margin:6px 0 14px;max-width:22ch}
+.lede{font-size:17px;color:var(--ink-2);max-width:70ch}
+.figs{display:flex;flex-wrap:wrap;gap:12px 36px;margin:24px 0 8px}
+.fig b{display:block;font-size:34px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.fig span{font-size:14px;color:var(--muted)}
+.fig.ok b{color:var(--ok)}.fig.bad b{color:var(--bad)}.fig.warn b{color:var(--warn)}
+.scroll{overflow-x:auto}
+/* persona strip */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:26px}
+.pc{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.ph{display:flex;gap:12px;align-items:center}
+.av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;color:#fff;flex:none}
+.pc h3{font-size:19px;margin:0;line-height:1.2}
+.role{font-size:14px;color:var(--muted)}
+.quote{font-size:15px;color:var(--ink-2);border-left:3px solid var(--border);padding-left:10px}
+.pc dl{margin:0;display:grid;gap:6px}
+.pc dt{font-size:13px;color:var(--muted);font-weight:600}
+.pc dd{margin:0;font-size:15px}
+.meter{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--border)}
+.meter span{display:block;height:100%}
+.mlab{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted)}
+.mlab b{font-weight:600;color:var(--ink)}
+.res{font-size:15px;font-weight:600}
+/* nav */
+.bar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border);padding:10px max(5vw,16px)}
+.nav{display:flex;gap:4px;white-space:nowrap}
+.nav a{flex:none;font-size:14px;text-decoration:none;color:var(--ink-2);padding:10px 10px;border-radius:8px;font-weight:500}
+.nav a:hover{background:var(--primary-soft);color:var(--primary)}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media(max-width:900px){.bar{position:static}}
+/* sections */
+main{padding-bottom:40px}
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:clamp(18px,3vw,32px);margin-top:20px}
+.sec h2{font-size:clamp(24px,3vw,30px);line-height:1.15;letter-spacing:-.01em}
+.who{font-size:14px;color:var(--primary);font-weight:600;margin-bottom:4px}
+.goal{color:var(--ink-2);margin-top:6px;max-width:72ch}
+h3{font-size:17px;margin:26px 0 12px}
+/* fix-first list */
+.fix{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px;counter-reset:f}
+.fix li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px}
+.fix li::before{counter-increment:f;content:counter(f);width:32px;height:32px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;display:grid;place-items:center;font-size:15px}
+.fix b{display:block}
+.fix span{color:var(--ink-2);font-size:15px}
+/* findings */
+.find{border:1px solid var(--border);border-left:4px solid var(--muted);border-radius:10px;padding:18px;margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.find.high{border-left-color:var(--bad)}.find.med{border-left-color:var(--warn)}.find.low{border-left-color:var(--muted)}
+.find.noimg{grid-template-columns:minmax(0,1fr)}
+@media(max-width:820px){.find{grid-template-columns:minmax(0,1fr)}}
+.find h4{font-size:18px;line-height:1.3;margin:6px 0 8px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.find p{color:var(--ink-2);font-size:15px;margin-top:8px}
+.find p b{color:var(--ink)}
+.find code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.find figure{margin:0;align-self:start}
+.find figure img{border:1px solid var(--border);border-radius:8px}
+.find figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;border:1px solid;white-space:nowrap;background:var(--surface-2);border-color:var(--border);color:var(--ink-2)}
+.tag.high,.tag.issue{color:var(--bad);background:var(--bad-bg);border-color:var(--bad-line)}
+.tag.med,.tag.gap{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-line)}
+.tag.pass{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-line)}
+.tag.p{color:var(--primary);background:var(--primary-soft);border-color:transparent}
+/* resolution */
+.tag.fixed{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-line)}
+.status{margin-top:18px;padding:14px 16px;border:1px solid var(--ok-line);background:var(--ok-bg);border-radius:10px;font-size:16px;line-height:1.5;color:var(--ink)}
+.status b{color:var(--ok)}
+.find .done{margin-top:12px;padding:12px 14px;border-radius:8px;background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ink);font-size:15px}
+.find .done b{color:var(--ok)}
+.find .pair{display:grid;gap:12px}
+.find .pair figcaption b{color:var(--ink)}
+.fix li em{display:block;margin-top:6px;font-style:normal;color:var(--ok);font-size:14px;font-weight:600}
+.decide{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.decide li{border:1px solid var(--border);background:var(--surface-2);border-radius:10px;padding:14px;font-size:15px;color:var(--ink-2)}
+.decide b{display:block;color:var(--ink);margin-bottom:2px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin-top:16px}
+.gallery figure{margin:0}.gallery img{border:1px solid var(--border);border-radius:8px}
+.gallery figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+td .rn{display:block;margin-top:6px;font-size:13px;color:var(--ok);font-weight:500}
+/* worked */
+.good{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px}
+.good li{border:1px solid var(--ok-line);background:var(--ok-bg);border-radius:10px;padding:14px;font-size:15px}
+.good b{display:block;color:var(--ink);margin-bottom:2px}
+.good span{color:var(--ink-2)}
+/* step log */
+.log h3{display:flex;align-items:center;gap:10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--border)}
+td{padding:11px 10px;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.45}
+tr:last-child td{border-bottom:0}
+td.id{font-weight:600;color:var(--muted);width:48px;font-variant-numeric:tabular-nums}
+td.t{font-weight:500;width:24%}
+td.e{color:var(--ink-2);width:22%}
+td.o{color:var(--ink-2)}
+.method{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px 24px;margin-top:14px}
+.method div{font-size:15px;color:var(--ink-2)}
+.method b{display:block;color:var(--ink);font-size:14px}
+.foot{font-size:14px;color:var(--muted);margin-top:24px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--border)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start;width:auto}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--muted);font-size:13px;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <p class="kicker">APTCORE HRMS · Payroll module · Persona test report · tested 23 Dec 2026 · fixes verified 23 Dec 2026</p>
+    <h1>All twelve findings are fixed and rechecked in the running app</h1>
+    <p class="status"><b>Update · all 12 resolved.</b> Every finding below, and every flagged step in the step logs, was fixed in the app and checked again in a real browser as the same personas, with no script errors. Each finding now shows what changed, next to a screenshot taken after the fix. The original test write-up follows, unchanged.</p>
+    <p class="lede">Three personas walked one November pay cycle end to end in the prototype: the employee logs attendance, the maker corrects a sent-back run, the checker approves it, the maker finalizes it, and the employee opens the payslip. Every persona finished their job, and roles and validation held at every probe. The two serious problems both put the wrong figure on a payslip: November was finalized on 16 November with ten working days still to come, and a day locked after 0 minutes counts as a full day present.</p>
+    <div class="figs">
+      <div class="fig"><b id="nSteps">40</b><span>steps run in the live prototype</span></div>
+      <div class="fig ok"><b id="nPass">29</b><span>behaved as specified</span></div>
+      <div class="fig bad"><b id="nHigh">2</b><span>high-severity findings</span></div>
+      <div class="fig warn"><b id="nMed">5</b><span>medium</span></div>
+      <div class="fig"><b id="nLow">5</b><span>low</span></div>
+      <div class="fig ok"><b>0</b><span>script errors</span></div>
+      <div class="fig ok"><b>12/12</b><span>findings fixed and rechecked</span></div>
+    </div>
+    <div class="pgrid" id="personas"></div>
+  </div>
+</header>
+
+<div class="bar">
+  <nav class="wrap nav scroll" aria-label="Sections">
+    <a href="#resolved">Resolution</a><a href="#fix">Fix first</a><a href="#findings">Findings</a><a href="#worked">What worked</a><a href="#log-jabez">Jabez’s steps</a><a href="#log-ganesh">Ganesh’s steps</a><a href="#log-priya">Priya’s steps</a><a href="#log-arun">Arun probe</a><a href="#method">Method</a>
+  </nav>
+</div>
+
+<main class="band" style="padding-top:0">
+  <div class="wrap">
+
+    <section class="sec" id="resolved">
+      <p class="who">Resolution · 23 Dec 2026</p>
+      <h2>What changed, and how it was checked</h2>
+      <p class="goal">The personas ran again on the fixed prototype: Jabez locked by mistake and asked for a correction, Manikanta (team lead) approved it, Ganesh revised November and edited his own pay, Priya reviewed and approved, Ganesh finalized, and Jabez opened and downloaded his payslip. All 12 findings and all 11 flagged steps behaved as the fix describes. The payroll rule checks (20), attendance checks (10), data-table and timesheet checks all pass.</p>
+      <div class="gallery">
+        <figure><img src="10-persona-test/after-half-day.jpg" alt="My attendance after locking at 0 minutes: Half day, Day locked, and an Ask for a correction button." loading="lazy"><figcaption>Finding 2 and 8: a 0-minute lock is a half day, with “Ask for a correction”.</figcaption></figure>
+        <figure><img src="10-persona-test/after-correction-queue.jpg" alt="Team attendance with a correction request from Jabez, Half day to Present, a payroll impact note and Approve or Decline." loading="lazy"><figcaption>Finding 8: the team lead’s queue says what the change does to payroll.</figcaption></figure>
+        <figure><img src="10-persona-test/after-since-version.jpg" alt="Since version 1 box listing Ganesh, from attendance, 0 to 1 day, minus 2,619 rupees, with a Step 3 button." loading="lazy"><figcaption>Finding 4: version 2 says what changed since the send-back.</figcaption></figure>
+        <figure><img src="10-persona-test/after-november-payslip.jpg" alt="November payslip footer: loss of pay is counted through 15 Nov 2026; later absences appear on next month’s payslip." loading="lazy"><figcaption>Finding 1: the payslip states its cut-off.</figcaption></figure>
+      </div>
+      <h3>Decisions to know about</h3>
+      <ul class="decide">
+        <li><b>Finalizing before month end is still allowed</b>A cut-off before month end is normal payroll practice, so it isn’t blocked. It is now stated at step 3, confirmed by the maker, shown to the approver, on the finalize panel and on the payslip, and later absences are deducted automatically next month. Blocking it is a small change if wanted.</li>
+        <li><b>Nobody can correct their own attendance</b>Including HR. Ganesh’s own days need another manager or HR.</li>
+        <li><b>A team lead joins the sample data</b>Manikanta Muppidi approves attendance corrections. He shows as “Team lead” in the acting-as list.</li>
+        <li><b>Saved demo sessions reset once</b>The sample data changed version, so an open browser session starts fresh.</li>
+      </ul>
+    </section>
+
+    <section class="sec" id="fix">
+      <p class="who">For the product owner</p>
+      <h2>The four to fix first: all four done</h2>
+      <p class="goal">Each one changes what an employee is paid or how much an approver can trust. The rest were copy, layout and prototype cleanup, also fixed.</p>
+      <ol class="fix">
+        <li><div><b>Stop a run from being finalized before its period ends</b><span>Or, at minimum, show “attendance counted through 16 Nov” at step 3, on the approver’s review and on the finalize panel, and make the maker confirm it. Finding 1.</span><em>Done: cut-off shown and confirmed everywhere, with automatic carry-forward to next month.</em></div></li>
+        <li><div><b>Count a 0-minute day as a half day, and warn before an early lock</b><span>One-line fix in <code>attendance-core.js</code>, plus a confirm when tracked time is under 4 hours. Finding 2.</span><em>Done: 0 minutes is a half day, and an early lock asks first.</em></div></li>
+        <li><div><b>Flag any change a maker makes to their own pay line</b><span>As a warning the approver must see, whatever the size of the change. Finding 3.</span><em>Done: named “changed their own pay” warning and an approver alert.</em></div></li>
+        <li><div><b>Show what changed since the send-back, at the step it changed</b><span>So a revision answers the checker’s reason, and the evidence tab explains every moved figure. Finding 4.</span><em>Done: “Since version 1” list and tracking updates in the evidence tab.</em></div></li>
+      </ol>
+    </section>
+
+    <section class="sec" id="findings">
+      <p class="who">Ranked by severity</p>
+      <h2>Twelve findings, each seen in the running app</h2>
+      <p class="goal">High means a wrong amount can reach a payslip. Medium means a persona hesitated, was misled or needed a workaround. Low means friction or prototype noise. Screenshots are from the test run.</p>
+      <div id="findList"></div>
+    </section>
+
+    <section class="sec" id="worked">
+      <p class="who">Keep these</p>
+      <h2>Roles, validation and the audit trail held at every probe</h2>
+      <p class="goal">Each of these was attempted deliberately, including by URL and by calling the action directly, and the product refused or guided correctly.</p>
+      <h3>What worked</h3>
+      <ul class="good" id="goodList"></ul>
+    </section>
+
+    <div id="logs"></div>
+
+    <section class="sec" id="method">
+      <p class="who">How this was tested</p>
+      <h2>One continuous pay cycle, driven in a real browser</h2>
+      <div class="method">
+        <div><b>Build</b>Branch <code>vendor-consultant-panels</code>, <code>index.html</code> served locally, fresh browser session, sample data seeded by the prototype.</div>
+        <div><b>Driver</b>Playwright 1.62 in Chromium at 1440 × 900. Each persona’s actions were scripted as a user would do them: clicks, typing, confirm dialogs.</div>
+        <div><b>Identity</b>The prototype’s “acting as” switcher (payroll) and “Prototype role” switcher (attendance) stand in for sign-in.</div>
+        <div><b>Clock</b>The prototype fixes today at 16 Nov 2026, so the cycle ran mid-month. That is what exposed finding 1.</div>
+        <div><b>Order</b>Jabez starts his day, Ganesh revises and submits November, Priya reviews, Ganesh finalizes, Jabez opens his payslip. Arun is a short separation-of-duties probe.</div>
+        <div><b>Evidence</b>Every step recorded the page text, notifications and a screenshot. No page or console errors occurred in 40 steps.</div>
+      </div>
+      <p class="foot">Personas are built on the prototype’s sample users so the test could use their real data; the goals and habits are illustrative. Companion to <a href="09-payroll-user-flows.html">09 · Payroll user flows</a>: several gaps listed there were confirmed here and are marked as such.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+{
+const IMG = '10-persona-test/';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+
+const PERSONAS = [
+  { id:"jabez", init:"JL", color:"#0377DA", name:"Jabez Livingstone", role:"Analyst, Finance · Employee",
+    quote:"I log in, I lock, I get paid. I only open payroll when I need a payslip for the bank.",
+    goals:"Log attendance without thinking about it. See his Q3 bonus land. Download a payslip for a loan application.",
+    context:"Checks payslips a few times a year. Won’t read help text. Trusts that a green badge means all is well.",
+    tested:"Attendance login and lock, My payslips, download, probes on other people’s data" },
+  { id:"ganesh", init:"GA", color:"#A75800", name:"Ganesh", role:"HR administrator · Payroll maker",
+    quote:"Priya sent November back. I need it fixed, approved and locked before the 27th.",
+    goals:"Correct a sent-back run fast, submit clean runs, finalize on time. Spend less time on rework.",
+    context:"Runs payroll for two groups alongside HR work. Is himself on the Salaried payroll he prepares.",
+    tested:"Revise and resubmit, six-step wizard, duplicate and new runs, finalize, settings" },
+  { id:"priya", init:"PS", color:"#5B3CC4", name:"Priya Shah", role:"Payroll approver · Payroll checker",
+    quote:"I won’t approve a number I can’t explain. Show me what moved and why.",
+    goals:"Clear her approvals inbox before the due date. Approve with confidence or send back with a clear reason.",
+    context:"Reviews every run but prepares none. Works from the inbox, not the overview.",
+    tested:"Approvals inbox, review tabs, send back, approve, permission boundaries, reports" }
+];
+
+/* verdict: pass | issue | gap */
+const STEPS = {
+  jabez:[
+    ["J1","Log in on My attendance at the start of the day","Day shows Logged in","“Logged in. Lock when you finish.” Lock button appears.","pass"],
+    ["J2","Lock the day by mistake, minutes later","A warning that this records a half day","Locked at 11:53 with 0m tracked. The day is recorded as Present, loss of pay 0. No warning.","issue"],
+    ["J3","Try to log in again after locking","Told who can fix it","Log in disappears, only a “Day locked” badge. No way to ask for a correction.","gap"],
+    ["J4","Open Payroll from the menu","Lands on his own payslips","Access-denied page with an “Open my payslips” button. Payroll sits below the fold in the sidebar.","pass"],
+    ["J5","View the October payslip","His payslip opens","Opens in a modal: 21 working days, 0 loss-of-pay days, net ₹59,800. Only his own months are listed.","pass"],
+    ["J6","Download the October payslip","A PDF he can send to a bank","Downloads PS-2026-10-SAL-E-1114.html, a 1.6 KB HTML file.","gap"],
+    ["J7","Look for November’s payslip","Sees it is on its way","Only August to October are listed. Nothing about November.","gap"],
+    ["J8","Open a colleague’s payslip by ID","Refused","“You can only open your own payslips.”","pass"],
+    ["J9","Open the Payroll reports URL","Refused","“You don’t have access to this page” with “Open my payslips”.","pass"],
+    ["J10","Open November’s payslip after it is finalized","Bonus and loss of pay correct","Q3 performance bonus ₹15,000, net ₹74,800, 0 loss-of-pay days. Issued 16 Nov, while 17–30 Nov still read Upcoming in his attendance.","issue"]
+  ],
+  ganesh:[
+    ["G1","Read “Needs your action” on the overview","The sent-back run first, with the reason","“Correct November 2026 · Salaried staff” first, with Priya’s reason, then “Finalize October 2026 · Interns”.","pass"],
+    ["G2","Start version 2 of the sent-back run","Reason visible, version 2 opens","Confirm, then “Version 2 started”. Opens at step 2 Employees, not at step 3 Attendance, where the reason points.","pass"],
+    ["G3","Step 1 · Period","See when approval is due","“Approval is due 3 days before this date.” The rule is shown; the date (27 Nov) is not.","pass"],
+    ["G4","Step 2 · Employees","Ineligible people listed with reasons","6 selected, 2 not eligible. Kavya “PAN missing, removed by Ganesh”, Test Manager “On long leave”, Rohan “Joins 4 Jan 2027”, Sweety “Missing salary structure”.","pass"],
+    ["G5","Step 3 · Fix his own 6 Nov unpaid day, as asked","Change loss of pay to 1 with a reason","Already 1 day, “Matches tracking”: the attendance sync had fixed it. The banner above still says “Attendance still shows 0”. Nothing tells him there is nothing to do.","issue"],
+    ["G6","Step 4 · Save a one-off change with blank fields","Inline errors","“Enter a description.” “Enter an amount greater than zero.” “Enter the reason for this change.”","pass"],
+    ["G7","Step 5 · Check errors","No criticals","0 critical, 1 warning: “Net pay for Jabez Livingstone changed +25% from October 2026.” 4 of 4 checks passed.","pass"],
+    ["G8","Submit without ticking the warnings box","Blocked","“Confirm the warnings to submit.” Priya is preselected as approver.","pass"],
+    ["G9","Submit version 2","Awaiting approval","“Submit version 2 … 6 employees · net ₹3,20,681”, then “Version 2 submitted · with Priya Shah”.","pass"],
+    ["G10","Try to create a second November Salaried run","Blocked before Create","“November 2026 · Salaried staff already has a pay run. PR-2026-11-SAL is awaiting approval …” with an Open link.","pass"],
+    ["G11","Create a December Salaried draft","Draft opens","“Draft created · PR-2026-12-SAL”. Step 3 says December is “Filled from login and lock tracking”, 0 loss of pay for everyone, for a month that hasn’t started.","issue"],
+    ["G11b","Add a ₹50,000 bonus to his own pay line","Flagged as a change to his own pay","Only “Net pay for Ganesh changed +97% from October 2026”, the same warning as for anyone else.","issue"],
+    ["G12","Delete the December draft","Confirm, then gone","“Delete draft PR-2026-12-SAL? … can’t be undone.” then “Draft deleted”.","pass"],
+    ["G13","Finalize October Interns without ticking the box","Blocked","Five final checks listed, all passed. “Tick the box to finalize.”","pass"],
+    ["G14","Finalize October Interns","Locked; never called paid","“Finalizing doesn’t transfer salary.” then “Payroll finalized · 2 payslips issued”.","pass"],
+    ["G15","Change the unusual-change threshold with no reason","Validation","“Enter a reason for this change.”","pass"],
+    ["G16","Finalize November Salaried on 16 Nov","Warned that the month isn’t over","Finalized with no check on the period end. 6 payslips issued.","issue"]
+  ],
+  priya:[
+    ["P1","Open the Payroll overview","No Create button; reviews first","No Create button. Queue: Review November Salaried (v2, 1 warning, due 27 Nov), Review November Interns.","pass"],
+    ["P2","Open the Create payroll URL directly","Refused","“You don’t have access to this page.”","pass"],
+    ["P3","Open the Approvals inbox","Tell the two runs apart","Both rows are cut to “November 2026 · S…” and “November 2026 · I…”; the ID reads “PR-2026-11-SAL · versio”.","issue"],
+    ["P4","Changes and evidence tab of Salaried v2","See why Ganesh’s pay moved","“Attendance changes 0. None. Every figure matches login and lock tracking.” Jabez’s bonus is listed with its reason. Ganesh’s −₹2,619 isn’t explained.","issue"],
+    ["P5","Comparison tab","Version 2 against version 1","Ganesh ₹51,600 → ₹48,981 (−₹2,619), plus October against November per employee.","pass"],
+    ["P6","Send back with the reason “wrong”","Error","“Explain what needs fixing (at least 10 characters).”","pass"],
+    ["P7","Approve Salaried v2","Approved","“Approving doesn’t pay anyone.” then “Version 2 approved”.","pass"],
+    ["P8","Look for Finalize on the run she approved","Not offered","No button. “A payroll maker finalizes it.”","pass"],
+    ["P9","Send back November Interns with a full reason","Returned to its maker","“Sent back to Arun Mehta”, reason shown on the run.","pass"],
+    ["P10","Open Payroll settings","Read-only","“You can view these settings. Payroll makers change them.” No Change buttons.","pass"],
+    ["P11","Reports on the approved, unfinalized run","Labelled as not final","“Approved version 2 · not finalized, payslips not issued”.","pass"]
+  ],
+  arun:[
+    ["X1","Arun, maker and checker, opens Approvals","Not offered the Interns run he prepared","“Assigned to you: 0 runs.”","pass"],
+    ["X2","Open Payroll activity after the whole cycle","Log intact","“Log verified. 34 entries, each linked to the one before.”","pass"]
+  ]
+};
+
+/* sev: high | med | low */
+const FINDINGS = [
+  { sev:"high", who:["Ganesh","Priya","Jabez"], title:"November was finalized on 16 November, with ten working days still to come",
+    body:"Attendance only counts days up to today, so 17–30 November count as fully worked. The wizard, the approver’s review and the finalize panel all accept it, and nothing on screen says the figures cover half the month. Once finalized, the app says corrections “need a reissue process that isn’t defined yet”. If Jabez is absent on 20 November, his payslip is already wrong and can’t be fixed in APTCORE. A December draft created the same day reads “Filled from login and lock tracking” with 0 loss of pay for everyone.",
+    fix:"Block Finalize until the period end (or an attendance cut-off date set on the run) has passed. Until then, show “Attendance counted through 16 Nov” at step 3, on the review and on the finalize panel.",
+    steps:"G16, J10, G11", img:"november-payslip.jpg", cap:"Jabez’s November payslip, issued 16 Nov: 0 loss-of-pay days for the whole month." },
+  { sev:"high", who:["Jabez"], title:"Locking a day after 0 minutes counts as a full day present",
+    body:"Jabez logged in and locked at 11:53. Tracked time 0m, status Present, loss of pay 0. The rule in <code>scripts/attendance-core.js</code> is <code>day.minutes &gt;= 240 || !day.minutes ? 'present' : 'half'</code>: zero minutes is falsy, so it falls into “present”. Locking at 1 minute would give a half day; at 0 it gives a full day. The spec says under 4 hours is a half day. Locking also has no warning, so an accidental tap ends the day for good.",
+    fix:"Treat only missing minutes (<code>day.minutes == null</code>, the seeded records) as present. Before locking under 4 hours, confirm: “Locking now records a half day.”",
+    steps:"J2", img:"attendance-0m-present.jpg", cap:"16 Nov: logged in 11:53, locked 11:53, 0m tracked, marked Present." },
+  { sev:"med", who:["Ganesh","Priya"], title:"A maker can raise their own pay with only a generic warning",
+    body:"Ganesh is on the Salaried payroll he prepares. He added a ₹50,000 “Retention bonus” to his own line. Check errors showed only “Net pay for Ganesh changed +97% from October 2026”, worded exactly as for anyone else. Under the 20% threshold (about ₹10,000 for him) nothing would show at all. Priya has to spot it herself.",
+    fix:"Add a warning that can’t be confused with others: “You changed your own pay line”, shown to the approver at the top of the review whatever the amount.",
+    steps:"G11b", img:"self-bonus-warning.jpg", cap:"The only signal: an unusual-change warning." },
+  { sev:"med", who:["Ganesh","Priya"], title:"A revision doesn’t say what changed since the send-back",
+    body:"Priya sent version 1 back because Ganesh’s attendance “still shows 0”. By the time he started version 2, the attendance sync had already set it to 1, so step 3 read “Matches tracking” under a red banner still claiming 0. Start revision also opened on step 2, not the step the reason was about. On review, Priya’s evidence tab said “Attendance changes 0. Every figure matches login and lock tracking” while Ganesh’s pay had moved −₹2,619. Only the Comparison tab explained it.",
+    fix:"In a revision, mark rows that changed since the returned version at their step (“Tracking updated: 0 → 1 day”). In the evidence tab, list tracking updates since the last version next to manual overrides. Open the revision on the step the reason refers to, or on step 6’s change list.",
+    steps:"G2, G5, P4", img:"stale-send-back.jpg", cap:"Version 2, step 3: the banner says 0; the table below already says 1." },
+  { sev:"med", who:["Priya"], title:"The approvals inbox cuts off the one word that tells runs apart",
+    body:"Both November runs read “November 2026 · S…” and “November 2026 · I…”, and the ID line reads “PR-2026-11-SAL · versio”, hiding “version 2 · resubmitted”. Priya has to hover or open each run to know which one she is approving.",
+    fix:"Give the group its own column or let the name wrap. Show “v2 · resubmitted” as a badge.",
+    steps:"P3", img:"approvals-truncated.jpg", cap:"Approvals inbox at 1440px wide." },
+  { sev:"med", who:["Jabez"], title:"Employees can’t see that a payslip is on its way",
+    body:"Mid-month, My payslips lists August to October and nothing else. Jabez can’t tell whether November is being prepared, approved, or forgotten, so the first sign of a problem is a missing salary.",
+    fix:"Show the current month as a placeholder row with its stage (Preparing, Approved, Issued) and the planned pay date, without amounts.",
+    steps:"J7", img:"my-payslips-no-november.jpg", cap:"My payslips on 16 Nov." },
+  { sev:"med", who:["Jabez"], title:"The payslip download is an HTML file, not a PDF",
+    body:"Download saves <code>PS-2026-10-SAL-E-1114.html</code> (1.6 KB). A bank or landlord will expect a PDF. Already listed as a gap in doc 09; confirmed.",
+    fix:"Generate a PDF, or at least label the button “Download (HTML)” until it does.", steps:"J6" },
+  { sev:"low", who:["Jabez"], title:"A locked day offers no way to ask for a correction",
+    body:"After locking, the employee sees only “Day locked”. Combined with finding 2, a mistaken lock has no route to a fix from the employee’s side. Already a gap in doc 09; confirmed.",
+    fix:"Add “Ask for a correction” on the day, which notifies the manager or HR.", steps:"J3" },
+  { sev:"low", who:["Jabez"], title:"Payroll sits below the fold in the sidebar",
+    body:"The Payroll menu is about 1,200px down a 700px-tall scrolling sidebar, under an expanded Invoicing menu of eight items. An employee looking for payslips has to scroll to find it, then lands on an access-denied page with a button to their payslips.",
+    fix:"Collapse menus the person can’t use. For employees, link straight to My payslips.", steps:"J4" },
+  { sev:"low", who:["Priya"], title:"The review panel counts warnings without naming them",
+    body:"The panel beside Approve says “Warnings 1”. The text of the warning is on the Summary tab, so if Priya reviews from the Comparison or evidence tab, she can approve without reading it.",
+    fix:"List the warnings in the review panel itself, above Send back and Approve.", steps:"P5, P7" },
+  { sev:"low", who:["All"], title:"Every role switch shows the “Acting as” notification twice",
+    body:"Switching persona fires two identical “Acting as …” toasts, which push the real confirmation (such as “Payroll finalized”) up the stack.",
+    fix:"Fire it once; the hook is probably registered twice through the attendance wrapper.", steps:"G1, P1, J10" },
+  { sev:"low", who:["All"], title:"Three different people are signed in at once",
+    body:"While acting as Jabez, the top bar shows “Ganesh · HR Administrator”, the sidebar shows “Nicolás Suárez”, and attendance has its own “Prototype role” switcher that doesn’t follow payroll’s “acting as”. Prototype-only, but it confuses anyone demoing or testing a persona.",
+    fix:"Drive the top bar and the attendance role from the payroll “acting as” selection.", steps:"J1, J4" }
+];
+
+const DONE = [
+  ["Attendance now counts through yesterday, and the cut-off is stated everywhere: step 3 (“Attendance counted through 15 Nov 2026. The 11 working days after that are paid as present”), a warning the maker must confirm, the approver’s review, the finalize panel and the payslip itself. Absences found after a month is finalized are deducted automatically in the next month’s run, as their own payslip line. A month that hasn’t started says so instead of “Filled from tracking”.", "after-november-payslip.jpg", "Jabez’s November payslip after the fix."],
+  ["A 0-minute day is now a half day. Locking under 4 hours asks “Lock today as a half day?” first, and the day card shows the real status.", "after-half-day.jpg", "Locked at 0m: Half day."],
+  ["Any change a maker makes to their own line raises a named warning: “Ganesh changed their own pay: Retention bonus +₹50,000. The approver must check this line.” The approver sees a red alert on the review panel, and the inbox shows an “Own pay edited” badge.", "after-self-warning.jpg", "Priya’s review panel."],
+  ["A “Since version 1” box lists each changed figure: who, why (attendance, override, one-off change, carried, salary), the amount, and a button to that step. When attendance already fixed it, the box says so. The evidence tab adds “Tracking updates since version 1”, which explains Ganesh’s −₹2,619.", "after-since-version.jpg", "Version 2 of November Salaried."],
+  ["The run column is wider and wraps, and “Resubmitted” and “Own pay edited” badges tell runs apart.", "after-approvals.jpg", "Approvals inbox at 1440px wide."],
+  ["My payslips shows “November 2026 · on its way” with a four-stage tracker (Being prepared, Being checked, Approved, Issued) and the planned pay date.", "after-on-its-way.jpg", "My payslips on 16 Nov."],
+  ["Downloads are A4 PDFs (PS-2026-10-SAL-E-1114.pdf, checked for a valid structure and every field). “Download all” gives one PDF for the run."],
+  ["“Ask for a correction” appears on a locked half day and on past absent or half days. Requests go to a manager or HR queue with Approve and Decline (declining needs a reason), and each says what happens to payroll. Nobody can correct their own attendance."],
+  ["Opening a section opens only that section in the sidebar and scrolls its current link into view."],
+  ["The review panel lists every warning the maker confirmed, highlights self-edits, and shows attendance coverage."],
+  ["One notification per switch."],
+  ["The top bar, the account menu, the sidebar footer and attendance all follow the “acting as” person. The separate attendance role switcher is gone."]
+];
+const STEP_FIX = { J2:2, J3:8, J6:7, J7:6, J10:1, G5:4, G11:1, G11b:3, G16:1, P3:5, P4:4 };
+const GOOD = [
+  ["Separation of duties holds everywhere","Priya has no Create or Finalize; Arun isn’t offered the run he prepared; Ganesh can’t pick himself as approver."],
+  ["Direct URLs and actions are refused","Create payroll, reports and a colleague’s payslip by ID were all blocked with a clear message."],
+  ["Validation says what to do","Duplicate run, blank one-off change, short send-back reason, unticked warnings or finalize box, missing setting reason."],
+  ["Money language stays honest","Approve, finalize and the payslip all say they don’t pay anyone; the stage track shows the transfer outside APTCORE."],
+  ["The comparison tab is what a checker needs","Version 2 against version 1 and November against October, per employee, with differences."],
+  ["The audit trail is intact","34 entries after the full cycle, each linked to the one before."],
+  ["The figures add up","Jabez’s ₹15,000 Q3 bonus reached his November payslip; net ₹74,800 matched the approved run."],
+  ["Nothing broke","No page or console errors across 40 steps and four identities."]
+];
+
+const sevName = { high:"High", med:"Medium", low:"Low" };
+const verdictName = { pass:"As expected", issue:"Issue", gap:"Known gap" };
+
+const all = Object.values(STEPS).flat();
+const count = v => all.filter(s => s[4] === v).length;
+document.getElementById("nSteps").textContent = all.length;
+document.getElementById("nPass").textContent = count("pass");
+["high","med","low"].forEach(k => document.getElementById("n" + k[0].toUpperCase() + k.slice(1)).textContent = FINDINGS.filter(f => f.sev === k).length);
+
+const firstName = n => n.split(" ")[0];
+document.getElementById("personas").innerHTML = PERSONAS.map(p => {
+  const s = STEPS[p.id], n = s.length, ok = s.filter(x => x[4]==="pass").length, is = s.filter(x => x[4]==="issue").length, gp = n - ok - is;
+  const pct = v => (v / n * 100).toFixed(1);
+  const hit = FINDINGS.filter(f => f.who.includes(firstName(p.name))).length;
+  return `<article class="pc">
+    <div class="ph"><span class="av" style="background:${p.color}" aria-hidden="true">${esc(p.init)}</span><div><h3>${esc(p.name)}</h3><span class="role">${esc(p.role)}</span></div></div>
+    <p class="quote">“${esc(p.quote)}”</p>
+    <dl><div><dt>Goals</dt><dd>${esc(p.goals)}</dd></div><div><dt>Context</dt><dd>${esc(p.context)}</dd></div><div><dt>Tested</dt><dd>${esc(p.tested)}</dd></div></dl>
+    <p class="res">Finished the job · ${hit} findings affect ${esc(firstName(p.name))}</p>
+    <div class="meter" role="img" aria-label="${ok} of ${n} steps as expected, ${is} issues, ${gp} known gaps"><span style="width:${pct(ok)}%;background:var(--ok)"></span><span style="width:${pct(is)}%;background:var(--bad)"></span><span style="width:${pct(gp)}%;background:var(--warn)"></span></div>
+    <div class="mlab"><span><b>${ok}</b> as expected</span><span><b>${is}</b> issues</span><span><b>${gp}</b> known gaps</span><a href="#log-${p.id}">See ${n} steps</a></div>
+  </article>`;
+}).join("");
+
+document.getElementById("findList").innerHTML = FINDINGS.map((f, i) => `
+  <article class="find ${f.sev} ${f.img ? "" : "noimg"}" id="f${i+1}">
+    <div>
+      <div class="meta"><span class="tag fixed">Fixed</span><span class="tag ${f.sev}">${sevName[f.sev]}</span>${f.who.map(w => `<span class="tag p">${esc(w)}</span>`).join("")}<span class="tag">Steps ${esc(f.steps)}</span></div>
+      <h4>${i+1}. ${esc(f.title)}</h4>
+      <p>${f.body}</p>
+      <p><b>Suggested fix:</b> ${f.fix}</p>
+      <p class="done"><b>Fixed.</b> ${esc(DONE[i][0])}</p>
+    </div>
+    ${f.img ? `<div class="pair"><figure><img src="${IMG + f.img}" alt="${esc(f.cap)}" loading="lazy"><figcaption><b>Before.</b> ${esc(f.cap)}</figcaption></figure>${DONE[i][1] ? `<figure><img src="${IMG + DONE[i][1]}" alt="${esc(DONE[i][2])}" loading="lazy"><figcaption><b>After.</b> ${esc(DONE[i][2])}</figcaption></figure>` : ""}</div>` : ""}
+  </article>`).join("");
+
+document.getElementById("goodList").innerHTML = GOOD.map(g => `<li><b>${esc(g[0])}</b><span>${esc(g[1])}</span></li>`).join("");
+
+const LOGS = [
+  ["jabez","Jabez Livingstone · Employee","Starts his day, checks payslips, then comes back after November is finalized."],
+  ["ganesh","Ganesh · Payroll maker","Corrects the sent-back November run, tries the edges of creating and finalizing, then finalizes November."],
+  ["priya","Priya Shah · Payroll checker","Works her inbox: reviews version 2, approves it, sends the Interns run back."],
+  ["arun","Arun Mehta · Separation-of-duties probe","Maker and checker at once; checks he can’t approve his own work."]
+];
+document.getElementById("logs").innerHTML = LOGS.map(([id, t, d]) => `
+  <section class="sec log" id="log-${id}">
+    <p class="who">Step log</p>
+    <h2>${esc(t)}</h2>
+    <p class="goal">${esc(d)}</p>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Step</th><th>What they did</th><th>Expected</th><th>What they saw</th><th>Result</th></tr></thead>
+      <tbody>${STEPS[id].map(s => `<tr><td class="id">${esc(s[0])}</td><td class="t">${esc(s[1])}</td><td class="e">${esc(s[2])}</td><td class="o">${esc(s[3])}</td><td><span class="tag ${s[4]}">${verdictName[s[4]]}</span>${STEP_FIX[s[0]] ? `<a class="rn" href="#f${STEP_FIX[s[0]]}">Fixed · finding ${STEP_FIX[s[0]]}</a>` : ""}</td></tr>`).join("")}</tbody>
+    </table></div>
+  </section>`).join("");
+}
+</script>
+</body>
+</html>

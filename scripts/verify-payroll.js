@@ -173,6 +173,47 @@ check('submitted drafts cannot be deleted', () => {
   throwsCode(() => P.deleteDraft(db, g, 'PR-2026-11-SAL'), 'LOCKED');
 });
 
+check('absences found after finalizing are carried into the next run', () => {
+  const db = fresh(), g = U(db,'u-ganesh');
+  db.attendance['2026-10'].records['E-1114'] = { lop:1 };
+  P.startRevision(db, g, 'PR-2026-11-SAL');
+  const r = P.run(db, 'PR-2026-11-SAL');
+  const jab = P.draftLines(db, r).find(l=>l.id==='E-1114');
+  const auto = jab.adjustments.find(a=>a.auto);
+  ok(auto, 'automatic line exists'); eq(auto.kind, 'deduction'); eq(auto.amount, Math.round(64000/21));
+  const others = P.draftLines(db, r).filter(l=>l.id!=='E-1114' && l.adjustments.some(a=>a.auto));
+  eq(others.length, 0, 'seed months carry nothing');
+});
+
+check('the cut-off is a warning the maker must confirm', () => {
+  const db = fresh(), g = U(db,'u-ganesh');
+  db.attendance['2026-11'].through = '2026-11-15';
+  P.startRevision(db, g, 'PR-2026-11-SAL');
+  const v = P.validate(db, P.run(db, 'PR-2026-11-SAL'));
+  const w = v.warnings.find(x=>x.code==='cutoff');
+  ok(w && /15 Nov 2026/.test(w.msg) && /11 working days/.test(w.msg), w && w.msg);
+  throwsCode(()=>P.submit(db, g, 'PR-2026-11-SAL', { reviewer:'u-priya' }), 'ACK');
+});
+
+check('a maker changing their own pay is flagged for the approver', () => {
+  const db = fresh(), g = U(db,'u-ganesh');
+  P.startRevision(db, g, 'PR-2026-11-SAL');
+  P.addAdjustment(db, g, 'PR-2026-11-SAL', 'E-1108', { kind:'bonus', label:'Retention bonus', amount:5000, reason:'Agreed retention' });
+  const v = P.validate(db, P.run(db, 'PR-2026-11-SAL'));
+  ok(v.warnings.some(x=>x.code==='self' && /Ganesh changed their own pay/.test(x.msg)), 'self warning');
+  const s = P.submit(db, g, 'PR-2026-11-SAL', { reviewer:'u-priya', ackWarnings:true });
+  ok(s.warningItems.some(x=>x.code==='self'), 'kept on the version');
+});
+
+check('a revision lists what changed since the returned version', () => {
+  const db = fresh(), g = U(db,'u-ganesh');
+  db.attendance['2026-11'].records['E-1108'] = { lop:1 };
+  P.startRevision(db, g, 'PR-2026-11-SAL');
+  const ch = P.revisionChanges(db, P.run(db, 'PR-2026-11-SAL'));
+  const c = ch.find(x=>x.id==='E-1108');
+  ok(c && c.cause==='tracking' && c.step===3, JSON.stringify(ch));
+});
+
 if(failures.length){
   console.error('PAYROLL CHECK FAILED ('+failures.length+')');
   failures.forEach(f=>console.error(' - '+f));

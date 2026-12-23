@@ -8,7 +8,26 @@
   const employee = id => S.data.payroll?.employees.find(p => p.id === id);
   const db = () => S.data.attendance;
   const state = () => (S.ui.attendance ||= { actor: 'employee', month: asOf().slice(0, 7), q: '' });
-  const actor = () => A.actor(state().actor) || A.actor('employee');
+  /* One prototype persona for the whole app: the payroll "acting as" choice decides who is here. */
+  const actor = () => {
+    const pay = S.data.payroll, u = window.PayCore && pay && PayCore.user(pay, S.settings.payroll && S.settings.payroll.actor);
+    if (u) return { id: u.id, employee: u.empId || '', role: u.attendance || (u.empId ? 'employee' : ''), label: u.name };
+    return A.actor(state().actor) || A.actor('employee');
+  };
+  const mins = at => at ? +at.slice(11, 13) * 60 + +at.slice(14, 16) : 0;
+  /* Tells whoever changes attendance what happens to payroll that already used it. */
+  function payrollImpact(empId, date) {
+    const pay = S.data.payroll, emp = employee(empId);
+    if (!pay || !emp) return null;
+    const r = pay.runs.find(x => x.month === date.slice(0, 7) && x.group === emp.group);
+    if (!r) return null;
+    const name = r.label + ' payroll';
+    if (r.status === 'draft') return ['info', `${name} is a draft and picks this up automatically.`];
+    if (r.status === 'returned') return ['info', `${name} was sent back. The next version the maker prepares picks this up automatically.`];
+    if (r.status === 'finalized') return ['warning', `${name} is already finalized. The difference is deducted or refunded in the next month’s run, as its own line on the payslip.`];
+    return ['warning', `${name} was already submitted and is ${PayCore.STATUS[r.status][0].toLowerCase()}. This change only reaches it if the run is sent back; once finalized, the difference moves to the next month’s run.`];
+  }
+  const impactBox = (empId, date) => { const i = payrollImpact(empId, date); return i ? alertBox(i[0], 'info', `<span>${esc(i[1])}</span>`) : ''; };
   const own = () => actor().employee;
   const displayName = id => employee(id)?.name || id;
   const statusBadge = status => {
@@ -55,6 +74,7 @@
     }
   }
   function demoRole() {
+    if (typeof actingAs === 'function' && S.data.payroll) return actingAs();
     return `<div class="att-role">${field('Prototype role', sel('att-actor', 'ui.attendance.actor', actor().id,
       A.ACTORS.map(a => [a.id, `${a.label} · ${displayName(a.employee)}`])), { for: 'att-actor' })}</div>`;
   }
@@ -79,17 +99,28 @@
       <div><dt>Loss of pay</dt><dd>${sum.lop}</dd></div>
     </dl>`;
   }
-  function dayTable(sum, canCorrect) {
+  function requestCell(r) {
+    const req = A.pendingRequest(db(), r.employee || own(), r.date);
+    if (req && req.state === 'pending') return badge('Correction requested', 'pending');
+    if (req && req.state === 'declined') return `${badge('Request declined', 'danger')}${req.note ? `<div class="xs muted">${esc(req.note)}</div>` : ''}`;
+    if (req && req.state === 'approved') return badge('Corrected', 'success');
+    const today = r.date === asOf();
+    const ask = (r.date < asOf() && ['absent', 'half'].includes(r.status)) || (today && r.status === 'half' && r.lockAt);
+    return ask ? btn('Ask for a correction', { act: 'attRequestOpen', a: r.date, cls: 'btn-sm' }) : '';
+  }
+  function dayTable(sum, canCorrect, own) {
     const rows = sum.rows.filter(r => r.status !== 'before');
+    canCorrect = canCorrect && sum.employee !== actor().employee;
+    const action = canCorrect || own;
     return `<div class="att-table-scroll"><table class="tbl"><caption class="sr-only">Daily login and lock times</caption>
-      <thead><tr><th>Date</th><th>Status</th><th>Logged in</th><th>Locked</th><th>Tracked</th>${canCorrect ? '<th>Action</th>' : ''}</tr></thead>
+      <thead><tr><th>Date</th><th>Status</th><th>Logged in</th><th>Locked</th><th>Tracked</th>${action ? '<th>Action</th>' : ''}</tr></thead>
       <tbody>${rows.map(r => `<tr>
         <td>${esc(fmtD(r.date))}</td>
         <td>${statusBadge(r.status)}${r.note ? `<div class="xs muted">${esc(r.note)}</div>` : ''}</td>
         <td class="tnum">${esc(timeLabel(r.loginAt))}</td>
         <td class="tnum">${esc(timeLabel(r.lockAt))}</td>
         <td class="tnum">${esc(A.duration(r.minutes))}</td>
-        ${canCorrect ? `<td>${r.date <= asOf() && !A.weekend(r.date) ? btn('Correct', { act: 'attCorrectOpen', a: sum.employee, b: r.date, cls: 'btn-sm' }) : ''}</td>` : ''}
+        ${canCorrect ? `<td>${r.date <= asOf() && !A.weekend(r.date) ? btn('Correct', { act: 'attCorrectOpen', a: sum.employee, b: r.date, cls: 'btn-sm' }) : ''}</td>` : own ? `<td>${requestCell(Object.assign({ employee: sum.employee }, r))}</td>` : ''}
       </tr>`).join('')}</tbody></table></div>`;
   }
   function clockCard() {
@@ -107,7 +138,9 @@
         <div class="att-clock-actions">
           ${!day?.loginAt ? btn('Log in', { act: 'attLogin', cls: 'btn-primary', icon: 'clock' }) : ''}
           ${loggedIn ? btn('Lock', { act: 'attLock', cls: 'btn-primary', icon: 'lock' }) : ''}
-          ${locked ? badge('Day locked', 'success') : statusBadge(status)}
+          ${statusBadge(status)}
+          ${locked ? `<span class="xs muted">Day locked</span>` : ''}
+          ${locked && status === 'half' && !A.pendingRequest(db(), own(), asOf()) ? btn('Ask for a correction', { act: 'attRequestOpen', a: asOf(), cls: 'btn-sm' }) : ''}
         </div>
       </div>
       <dl class="att-times">
@@ -126,7 +159,7 @@
       return `${clockCard()}${metrics(sum)}
         <section class="card att-panel">
           <div class="att-panelhead"><div><h2 class="section-t">This month</h2><p>Loss of pay is calculated from days with no login and lock.</p></div>${monthNav()}</div>
-          ${dayTable(sum, false)}
+          ${dayTable(sum, false, true)}
         </section>`;
     });
   }
@@ -145,9 +178,19 @@
         const sum = A.monthSummary(db(), e.id, state().month, asOf(), e);
         return { e, status, day, sum };
       });
+      const reqs = (db().requests || []).filter(x => x.state === 'pending');
+      const queue = reqs.length ? `<section class="card att-panel" aria-labelledby="att-req-h">
+          <div class="att-panelhead"><div><h2 class="section-t" id="att-req-h">Correction requests <span class="pr-count tnum">${reqs.length}</span></h2><p>Employees asked for these. Approving changes the day and the loss of pay.</p></div></div>
+          <ul class="att-reqs">${reqs.map(x => {
+            const e = employee(x.employee), mine = x.employee === actor().employee;
+            const cur = A.dayStatus(db(), x.employee, x.date, asOf(), e);
+            return `<li><div class="grow col gap4"><span class="medium">${esc(e?.name || x.employee)} · ${esc(fmtD(x.date))}</span>
+              <span class="small">${statusBadge(cur)} → ${statusBadge(x.status)}</span><span class="small muted">“${esc(x.reason)}”</span>${impactBox(x.employee, x.date)}</div>
+              <div class="row wrap">${mine ? '<span class="xs muted">Someone else decides on your own request</span>' : `${btn('Decline', { act: 'attDeclineOpen', a: x.id, cls: 'btn-sm' })}${btn('Approve', { act: 'attApprove', a: x.id, cls: 'btn-sm btn-primary', icon: 'check' })}`}</div></li>`;
+          }).join('')}</ul></section>` : '';
       const missing = todayRows.filter(r => r.status === 'open').length;
       const inn = todayRows.filter(r => r.status === 'in').length;
-      return `<dl class="att-metrics" aria-label="Today">
+      return `${queue}<dl class="att-metrics" aria-label="Today">
           <div><dt>Logged in now</dt><dd>${inn}</dd></div>
           <div><dt>Not logged in yet</dt><dd>${missing}</dd></div>
           <div><dt>People</dt><dd>${people.length}</dd></div>
@@ -176,8 +219,27 @@
         <p class="small muted">${esc(emp?.name || m.employee)} · ${esc(fmtD(m.date))}. Use this only when login tracking missed the day.</p>
         ${field('Status', sel('att-st', 'ui.modal.status', m.status, [['present', 'Present'], ['half', 'Half day'], ['absent', 'Absent'], ['leave', 'Leave']]), { for: 'att-st', req: true })}
         ${field('Reason', inp('att-why', 'ui.modal.reason', m.reason, { ph: 'Worked from the client site' }), { for: 'att-why', req: true })}
+        ${impactBox(m.employee, m.date)}
       </div>
       <div class="modal-foot">${btn('Cancel', { act: 'closeModal' })}<span class="grow"></span>${btn('Save correction', { act: 'attCorrectSave', cls: 'btn-primary' })}</div>`;
+  }
+  function mRequest(m) {
+    return `<div class="modal-head"><h2 id="md-title">Ask for a correction</h2></div>
+      <div class="modal-body col gap12">
+        <p class="small muted">${esc(fmtD(m.date))}. Your manager or HR checks it and changes the day if it’s right. You’ll see their answer here.</p>
+        ${field('What should it be?', sel('att-rq-st', 'ui.modal.status', m.status, [['present', 'Present'], ['half', 'Half day'], ['leave', 'Leave']]), { for: 'att-rq-st', req: true })}
+        ${field('What happened?', ta('att-rq-why', 'ui.modal.reason', m.reason, { rows: 3, ph: 'I locked by mistake right after logging in.' }), { for: 'att-rq-why', req: true, err: m.err || '' })}
+      </div>
+      <div class="modal-foot">${btn('Cancel', { act: 'closeModal' })}<span class="grow"></span>${btn('Send request', { act: 'attRequestSave', cls: 'btn-primary', icon: 'send' })}</div>`;
+  }
+  function mDecline(m) {
+    const x = (db().requests || []).find(r => r.id === m.id);
+    return `<div class="modal-head"><h2 id="md-title">Decline correction</h2></div>
+      <div class="modal-body col gap12">
+        <p class="small muted">${esc(employee(x?.employee)?.name || '')} · ${esc(x ? fmtD(x.date) : '')}. The employee sees your reason.</p>
+        ${field('Reason', ta('att-dc-why', 'ui.modal.reason', m.reason, { rows: 3, ph: 'No login was recorded and your manager confirmed the absence.' }), { for: 'att-dc-why', req: true, err: m.err || '' })}
+      </div>
+      <div class="modal-foot">${btn('Cancel', { act: 'closeModal' })}<span class="grow"></span>${btn('Decline request', { act: 'attDeclineSave', cls: 'btn-danger-solid' })}</div>`;
   }
   function mPerson(m) {
     const emp = employee(m.employee);
@@ -189,7 +251,32 @@
 
   Object.assign(ACT, {
     attLogin: () => perform(next => A.login(next, actor(), own(), asOf(), new Date(), employee(own())), 'Logged in. Lock when you finish.'),
-    attLock: () => perform(next => A.lock(next, actor(), own(), asOf(), new Date()), 'Day locked. Payroll will use this attendance.'),
+    attLock: () => {
+      const day = A.dayOf(db(), own(), asOf());
+      const tracked = day?.loginAt ? Math.max(0, mins(A.stamp(asOf(), new Date())) - mins(day.loginAt)) : 0;
+      const run = () => perform(next => A.lock(next, actor(), own(), asOf(), new Date()), d => d.status === 'half' ? 'Day locked as a half day.' : 'Day locked. Payroll will use this attendance.');
+      if (tracked < 240) confirmBox('Lock today as a half day?', `You’ve tracked ${esc(A.duration(tracked))} today. Locking now records a half day, which is half a day’s loss of pay, and you can’t log in again today.`, 'Lock as half day', 'danger', run);
+      else run();
+    },
+    attRequestOpen: date => openModal({ type: 'attRequest', date, status: 'present', reason: '', err: '' }),
+    attRequestSave: () => {
+      const m = S.ui.modal; if (m?.type !== 'attRequest') return;
+      try { mutate(next => A.requestCorrection(next, actor(), { date: m.date, status: m.status, reason: m.reason }, asOf(), employee(own()))); }
+      catch (e) { m.err = e.message; render(); return; }
+      S.ui.modal = null; toast('Request sent. Your manager or HR will decide.'); render();
+    },
+    attApprove: id => {
+      const x = (db().requests || []).find(r => r.id === id); if (!x) return;
+      perform(next => A.decideRequest(next, actor(), id, true, '', asOf(), employee(x.employee)), 'Correction approved. Payroll figures updated.');
+    },
+    attDeclineOpen: id => openModal({ type: 'attDecline', id, reason: '', err: '' }),
+    attDeclineSave: () => {
+      const m = S.ui.modal; if (m?.type !== 'attDecline') return;
+      const x = (db().requests || []).find(r => r.id === m.id); if (!x) return;
+      try { mutate(next => A.decideRequest(next, actor(), m.id, false, m.reason, asOf(), employee(x.employee))); }
+      catch (e) { m.err = e.message; render(); return; }
+      S.ui.modal = null; toast('Request declined. The employee sees your reason.', 'info'); render();
+    },
     attShift: n => {
       const [y, m] = state().month.split('-').map(Number);
       const d = new Date(Date.UTC(y, m - 1 + (+n), 1));
@@ -211,7 +298,7 @@
   const originalHooks = modelHooks;
   modelHooks = function (path, value) {
     originalHooks(path, value);
-    if (path === 'ui.attendance.actor' || path === 'ui.attendance.q') render();
+    if (path === 'ui.attendance.actor' || path === 'ui.attendance.q' || path === 'settings.payroll.actor') render();
   };
 
   VIEWS[paths[0]] = myAttendance;
@@ -229,7 +316,9 @@
 
   MODALS.attCorrect = mCorrect;
   MODALS.attPerson = mPerson;
-  Object.assign(MODAL_SIZE, { attCorrect: '', attPerson: 'lg' });
+  MODALS.attRequest = mRequest;
+  MODALS.attDecline = mDecline;
+  Object.assign(MODAL_SIZE, { attCorrect: '', attPerson: 'lg', attRequest: '', attDecline: '' });
 
   const origFresh = freshState;
   freshState = function () {

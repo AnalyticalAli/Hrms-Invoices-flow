@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payroll user flows</title>
+<meta name="claude:search" content="A UX flow map of the APTCORE HRMS payroll module: a swimlane of who does what from attendance to payslips, the pay run status model, and ten user flows with step-by-step happy paths. Each flow lists its edge cases with the exact message the user sees, the design rule, and whether it is handled, a gap or a decision still to make. Searchable and filterable, like a UX spec or user journey document.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#F3F4F6,#0E1116);--surface:light-dark(#FFFFFF,#161A21);--surface-2:light-dark(#F8F9FB,#1B2029);
+  --border:light-dark(#E8EAEE,#2A303B);--ink:light-dark(#20242B,#E7E9EE);--ink-2:light-dark(#475467,#AEB5C2);--muted:light-dark(#667085,#8C95A4);
+  --brand:#1E96FC;--primary:light-dark(#0377DA,#5AB2FF);--primary-soft:light-dark(#E4F2FF,#12304D);
+  --ok:light-dark(#537810,#A6D35A);--ok-bg:light-dark(#F0F7E3,#1E2B10);--ok-line:light-dark(#D3E6AE,#3A5320);
+  --warn:light-dark(#A75800,#FFB066);--warn-bg:light-dark(#FFF0E0,#33220F);--warn-line:light-dark(#FED4A6,#5E3B12);
+  --bad:light-dark(#D00F27,#FF7A88);--bad-bg:light-dark(#FDE5E8,#3A151B);--bad-line:light-dark(#F9B2BB,#6A2530);
+  --vio:light-dark(#5B3CC4,#B7A3FF);--vio-bg:light-dark(#F0EBFF,#241C40);--vio-line:light-dark(#D6CBFB,#43347A);
+  --pend:light-dark(#7C6E05,#E8D547);--pend-bg:light-dark(#FCF6C2,#2E2A08)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'DM Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--primary)}
+h1,h2,h3,p{margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--surface);border-bottom:1px solid var(--border)}
+.kicker{font-size:14px;color:var(--muted);font-weight:500}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:700;letter-spacing:-.02em;margin:6px 0 14px}
+.lede{font-size:17px;color:var(--ink-2);max-width:68ch}
+.figs{display:flex;flex-wrap:wrap;gap:12px 36px;margin:22px 0 26px}
+.fig b{display:block;font-size:34px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.fig span{font-size:14px;color:var(--muted)}
+.fig.ok b{color:var(--ok)}.fig.gap b{color:var(--warn)}.fig.ask b{color:var(--vio)}
+.scroll{overflow-x:auto}
+/* swimlane */
+.lanes{display:grid;grid-template-columns:128px repeat(6,minmax(132px,1fr));min-width:980px;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface-2)}
+.lanes>div{padding:10px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.lanes>div:nth-child(7n){border-right:0}
+.lanes .hd{background:var(--surface);font-size:13px;font-weight:600;color:var(--ink-2);padding-block:10px}
+.lanes .rl{background:var(--surface);font-size:14px;font-weight:600;justify-content:center}
+.lanes .rl small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.node{display:block;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.3;font-weight:500}
+.node:hover{border-color:var(--brand)}
+.node small{display:block;color:var(--muted);font-weight:400;font-size:13px;margin-top:2px}
+.node.back{border-left-color:var(--bad)}.node.fin{border-left-color:var(--vio)}.node.out{border-style:dashed;border-left-width:1px;color:var(--muted);background:transparent}
+.node.hr{border-left-color:var(--warn)}
+.cap{font-size:14px;color:var(--muted);margin-top:10px}
+/* status chain */
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px}
+.st{font-size:14px;font-weight:600;border-radius:999px;padding:6px 14px;border:1px solid}
+.st.dr{background:var(--surface);border-color:var(--border);color:var(--ink-2)}
+.st.pe{background:var(--pend-bg);border-color:var(--pend);color:var(--pend)}
+.st.ap{background:var(--primary-soft);border-color:var(--primary);color:var(--primary)}
+.st.fi{background:var(--vio-bg);border-color:var(--vio-line);color:var(--vio)}
+.st.sb{background:var(--bad-bg);border-color:var(--bad-line);color:var(--bad)}
+.ar{color:var(--muted);font-size:14px}
+/* nav + filters */
+.bar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border);padding:10px max(5vw,16px)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.nav{display:flex;gap:4px;white-space:nowrap;flex:1 1 420px}
+.nav a{flex:none;font-size:14px;text-decoration:none;color:var(--ink-2);padding:8px 10px;border-radius:8px;font-weight:500}
+.nav a:hover{background:var(--primary-soft);color:var(--primary)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=search]{font:inherit;font-size:16px;height:44px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--ink);width:min(260px,100%)}
+.seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;font-weight:500;min-height:44px;padding:0 12px;border:0;border-right:1px solid var(--border);background:var(--surface);color:var(--ink-2);cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--primary-soft);color:var(--primary)}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media(max-width:900px){.bar{position:static}}
+/* sections */
+main{padding-bottom:40px}
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:clamp(18px,3vw,32px);margin-top:20px}
+.sec h2{font-size:clamp(24px,3vw,30px);line-height:1.15;letter-spacing:-.01em}
+.who{font-size:14px;color:var(--primary);font-weight:600;margin-bottom:4px}
+.goal{color:var(--ink-2);margin-top:6px;max-width:70ch}
+.where{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.where code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:5px 9px;color:var(--ink-2)}
+h3{font-size:17px;margin:26px 0 12px}
+.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.steps li{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.steps .n{width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+.steps .scr{font-size:13px;color:var(--muted);font-weight:500}
+.steps .act{font-weight:600;line-height:1.35}
+.steps .sys{font-size:15px;color:var(--ink-2);line-height:1.45}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--border)}
+td{padding:12px 10px;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.45}
+tr:last-child td{border-bottom:0}
+td.sit{font-weight:500;width:28%}
+td.msg{width:30%;color:var(--ink-2)}
+td.msg q{quotes:"“" "”"}
+td.rule{color:var(--ink-2)}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:4px 11px;border:1px solid;white-space:nowrap}
+.tag.ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-line)}
+.tag.gap{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-line)}
+.tag.ask{color:var(--vio);background:var(--vio-bg);border-color:var(--vio-line)}
+.none{color:var(--muted);font-size:15px;padding:10px 0}
+.roles td,.roles th{text-align:center}.roles td:first-child,.roles th:first-child{text-align:left}
+.y{color:var(--ok);font-weight:700}.x{color:var(--muted)}
+.dec{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.dec li{border:1px solid var(--vio-line);background:var(--vio-bg);border-radius:10px;padding:14px}
+.dec b{display:block;margin-bottom:4px}
+.dec span{color:var(--ink-2);font-size:15px}
+.dec a{font-size:14px;font-weight:500}
+.foot{font-size:14px;color:var(--muted);margin-top:24px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--border)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;width:auto}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-weight:500}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <p class="kicker">APTCORE HRMS · Payroll module · UX flow spec</p>
+    <h1>Payroll user flows</h1>
+    <p class="lede">A pay run needs two different people and moves through four stages: Draft, Awaiting approval, Approved, Finalized. Attendance feeds it, payslips come out of it, and salary transfers happen outside APTCORE. Most edge cases are already handled. The gaps cluster after finalization and around approver availability.</p>
+    <div class="figs">
+      <div class="fig"><b id="nFlows">10</b><span>user flows</span></div>
+      <div class="fig"><b id="nEdges">0</b><span>edge cases</span></div>
+      <div class="fig ok"><b id="nOk">0</b><span>handled in the prototype</span></div>
+      <div class="fig gap"><b id="nGap">0</b><span>gaps to design</span></div>
+      <div class="fig ask"><b id="nAsk">0</b><span>decisions to make</span></div>
+    </div>
+
+    <div class="scroll" role="region" aria-label="Payroll swimlane, scrolls sideways" tabindex="0">
+      <div class="lanes">
+        <div class="hd">Who</div><div class="hd">Before the run</div><div class="hd">Create</div><div class="hd">Prepare</div><div class="hd">Review</div><div class="hd">Finalize</div><div class="hd">After</div>
+
+        <div class="rl">Employee</div>
+        <div><a class="node" href="#attendance">Log in and lock each day<small>My attendance</small></a></div>
+        <div></div><div></div><div></div><div></div>
+        <div><a class="node fin" href="#payslips">Open own payslip<small>My payslips</small></a></div>
+
+        <div class="rl">Manager or HR</div>
+        <div><a class="node" href="#attendance">Correct attendance days<small>Team attendance</small></a></div>
+        <div></div>
+        <div><a class="node hr" href="#prepare">Add missing PAN or salary structure<small>No screen for this yet</small></a></div>
+        <div></div><div></div><div></div>
+
+        <div class="rl">Payroll maker<small>prepares</small></div>
+        <div></div>
+        <div><a class="node" href="#create">Create pay run<small>Month × group</small></a></div>
+        <div><a class="node" href="#prepare">Six-step wizard, then submit<small>Pay run workspace</small></a></div>
+        <div><a class="node back" href="#revise">Revise if sent back<small>New version</small></a></div>
+        <div><a class="node fin" href="#finalize">Finalize, payslips issued<small>Figures locked</small></a></div>
+        <div><a class="node" href="#reports">Reports, settings, activity</a><span class="node out">Salary transfer happens outside APTCORE</span></div>
+
+        <div class="rl">Payroll checker<small>approves</small></div>
+        <div></div><div></div><div></div>
+        <div><a class="node" href="#review">Approve or send back<small>Approvals inbox</small></a></div>
+        <div></div>
+        <div><a class="node" href="#reports">Read reports</a></div>
+      </div>
+    </div>
+    <p class="cap">Columns run left to right in time. Red marks the loop back to the maker, purple marks locked output, dashed marks work outside the product.</p>
+
+    <div class="chain" aria-label="Pay run statuses">
+      <span class="st dr">Draft</span><span class="ar">submit →</span>
+      <span class="st pe">Awaiting approval</span><span class="ar">approve →</span>
+      <span class="st ap">Approved</span><span class="ar">finalize →</span>
+      <span class="st fi">Finalized</span>
+      <span class="ar">· or from Awaiting approval: send back →</span>
+      <span class="st sb">Sent back</span><span class="ar">start revision → Draft, version +1</span>
+    </div>
+  </div>
+</header>
+
+<div class="bar">
+  <div class="wrap">
+    <nav class="nav scroll" aria-label="Flows">
+      <a href="#roles">Roles</a><a href="#attendance">Attendance</a><a href="#create">Create</a><a href="#prepare">Prepare</a><a href="#review">Review</a><a href="#revise">Revise</a><a href="#finalize">Finalize</a><a href="#payslips">Payslips</a><a href="#reports">Reports</a><a href="#settings">Settings</a><a href="#activity">Activity</a><a href="#everywhere">Everywhere</a><a href="#decisions">Decisions</a>
+    </nav>
+    <div class="tools">
+      <input type="search" id="q" placeholder="Search edge cases" aria-label="Search edge cases">
+      <div class="seg" role="group" aria-label="Show edge cases">
+        <button type="button" id="f-all" data-k="all" aria-pressed="true">All</button>
+        <button type="button" id="f-ok" data-k="ok" aria-pressed="false">Handled</button>
+        <button type="button" id="f-gap" data-k="gap" aria-pressed="false">Gaps</button>
+        <button type="button" id="f-ask" data-k="ask" aria-pressed="false">Decide</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main class="band" style="padding-top:0">
+  <div class="wrap">
+    <section class="sec" id="roles">
+      <p class="who">Before the flows</p>
+      <h2>Four roles, and the one who prepares can never approve</h2>
+      <p class="goal">Permissions are checked in the payroll core, not only in the screens, so a hidden button can’t be bypassed by opening a URL. The prototype’s “Acting as” switcher stands in for sign-in.</p>
+      <h3>Who can do what</h3>
+      <div class="scroll">
+        <table class="roles">
+          <thead><tr><th>Action</th><th>Payroll maker</th><th>Payroll checker</th><th>Employee</th><th>Manager or HR</th></tr></thead>
+          <tbody id="roleRows"></tbody>
+        </table>
+      </div>
+      <p class="foot">Sample people in the prototype: Ganesh (maker, titled HR administrator), Priya (checker), Arun (maker and checker; can’t approve a version he worked on).</p>
+    </section>
+
+    <div id="flows"></div>
+
+    <section class="sec" id="decisions">
+      <p class="who">For the product owner</p>
+      <h2>Decisions to make before this ships</h2>
+      <p class="goal">Each item below is a rule the code doesn’t define yet. The design can’t be finished until someone owns the answer.</p>
+      <h3>Open decisions</h3>
+      <ul class="dec" id="decList"></ul>
+    </section>
+
+    <p class="foot">Built from the prototype source on branch vendor-consultant-panels: scripts/payroll-core.js, scripts/payroll.js and scripts/attendance-core.js. Quoted messages are the live UI copy. The prototype simulates everything in the browser, with a fixed date of 16 November 2026.</p>
+  </div>
+</main>
+
+<script>
+{
+const ROLES = [
+  ["See pay runs and the overview", 1,1,0,0],
+  ["Create, edit and delete a draft run", 1,0,0,0],
+  ["Submit a run for approval", 1,0,0,0],
+  ["Approve or send back a run", 0,1,0,0],
+  ["Finalize an approved run", 1,0,0,0],
+  ["See every payslip", 1,1,0,0],
+  ["See own payslips", 0,0,1,0],
+  ["Read reports and activity", 1,1,0,0],
+  ["Change payroll settings", 1,0,0,0],
+  ["Log in and lock own day", 0,0,1,0],
+  ["Correct someone’s attendance", 0,0,0,1]
+];
+
+/* edge: [situation, what the user sees, design rule, kind]  kind: ok = handled, gap = needs design, ask = decision */
+const FLOWS = [
+{ id:"attendance", who:"Employee, then manager or HR", title:"Attendance turns into loss-of-pay days",
+  goal:"Every working day is logged and locked, so the pay run can fill loss of pay without anyone typing it.",
+  where:["#/attendance","#/attendance-team"],
+  steps:[
+    ["My attendance","Employee logs in at the start of the day","The day shows “Logged in”."],
+    ["My attendance","Employee locks the day when work ends","4 hours or more counts as Present, less than 4 hours as Half day."],
+    ["Team attendance","Manager or HR corrects a day","Choose present, half day, absent or leave, and give a reason."],
+    ["Payroll, step 3","Month closes into the pay run","Loss of pay = 1 per absent day + 0.5 per half day. The run shows “Filled from login and lock tracking”."]
+  ],
+  edges:[
+    ["Employee presses log in twice","“You are already logged in.”","Hide the button once logged in; keep the message for double clicks.","ok"],
+    ["Employee locks without logging in","“Log in before you lock.”","Lock stays disabled until a login exists.","ok"],
+    ["Employee tries to log in after locking","“Today is already locked. Ask HR if this needs a correction.”","Point to who can fix it, not just say no.","ok"],
+    ["Employee forgets to lock","Day reads “Logged in”, then silently becomes Half day once the date passes","Show “Not locked, will count as a half day” on the day and nudge before the day ends. Today nothing warns them.","gap"],
+    ["Weekend","“Login tracking is for working days.”","Weekend cells are inert, not clickable.","ok"],
+    ["Public holiday","Treated as a normal working day; no login means loss of pay","Attendance knows weekends only. Needs a holiday calendar per location.","ask"],
+    ["Date before the joining date","“Attendance starts on the joining date.”","Grey out days before joining with a “Joined on” marker.","ok"],
+    ["Employee on long leave","“This employee is on long leave.”","Show the leave state instead of login controls.","ok"],
+    ["Employee tries to edit own past day","“Only a manager or HR can correct attendance.”","Offer “Ask for a correction” rather than a dead end.","gap"],
+    ["Correction without a reason","“Enter a reason for this correction.”","Reason is required and goes to the audit trail.","ok"],
+    ["Correcting a future date","“You can’t correct a future date.”","Future days are read-only.","ok"],
+    ["Correcting a non-working day","“That date is not a working day.”","Same rule as weekend cells.","ok"],
+    ["Attendance corrected after the run was submitted or finalized","The submitted version keeps its old figure; the corrector isn’t told payroll already used it","Warn on save: “November payroll was already submitted. This change won’t reach it.” Decide whether it triggers a revision.","ask"]
+  ]},
+
+{ id:"create", who:"Payroll maker", title:"Create a pay run",
+  goal:"Open one draft per month and employee group, with the right working days and planned pay date.",
+  where:["#/payroll","#/payroll-new"],
+  steps:[
+    ["Payroll overview","Maker checks “Needs your action”, then presses Create payroll","Overview lists runs with stage, version, employee count and net payroll; filters by group and stage."],
+    ["Create payroll","Choose employee group, month, working days and pay date","Working days default from settings; pay date defaults to month end. Help text: “The date your bank transfer is planned. APTCORE doesn’t send it.”"],
+    ["Create payroll","Press Create draft","Run ID PR-{month}-{group} is created, eligible employees are preselected, and the wizard opens at Employees."]
+  ],
+  edges:[
+    ["A checker or employee opens Create payroll","“You don’t have access to this page” · “Only payroll makers can create pay runs.”","Hide the Create button for them; the page guard covers direct links.","ok"],
+    ["Month and group already have a run","“November 2026 · Salaried already has a pay run. PR-… is draft. Each month and group has one run, and corrections are made as new versions of it.”","Show this inline before Create is pressed, with a link to open the existing run.","ok"],
+    ["Working days not a whole number, or outside the month","“Enter a whole number from 1 to 30.”","The upper bound follows the month’s length.","ok"],
+    ["Pay date before the month starts","“Choose a pay date on or after the first day of the month.”","Date picker minimum = first of the month.","ok"],
+    ["Pay date so close that approval is already overdue","Run is created and immediately shows “Overdue” for approval","Warn at creation: “Approval was due on 25 Nov. Your approver will see this as overdue.”","gap"],
+    ["Group with no employees","Draft is created with an empty roster; submit later fails with “Select at least one employee.”","Show the employee count on each group card and block groups with zero.","gap"],
+    ["Maker abandons the draft","Draft stays in the list as Draft","Delete is allowed only while no version was ever submitted.","ok"],
+    ["Maker deletes a run that was submitted before","“This run has submitted versions. Its history must be kept, so it can’t be deleted.”","Replace Delete with nothing once a version exists.","ok"]
+  ]},
+
+{ id:"prepare", who:"Payroll maker", title:"Prepare the run in six steps and submit it",
+  goal:"Pick who is paid, confirm loss of pay, add one-off changes, clear every critical error, then hand it to an approver.",
+  where:["#/payroll-run?id=…&tab=…"],
+  steps:[
+    ["Step 1 · Period","Confirm working days and pay date","Shows when approval is due (pay date minus approval lead days)."],
+    ["Step 2 · Employees","Choose who is paid","Eligible and PAN-missing employees are preselected; long leave isn’t; joins-later, left and missing-salary employees can’t be selected."],
+    ["Step 3 · Attendance","Check loss-of-pay days","Each row reads “Matches tracking” unless overridden; overrides need a reason."],
+    ["Step 4 · Salary changes","Add one-off earnings or deductions","Type, description, amount and reason for each; “New in this group” marks first-timers."],
+    ["Step 5 · Check errors","Clear criticals, read warnings","Grouped as “Critical · must fix”, “Warnings · review” and “Reconciliation checks”, each linked to its step and owner."],
+    ["Step 6 · Review and submit","Pick an approver, confirm warnings, add an optional note","Version 1 is frozen and the run becomes Awaiting approval."]
+  ],
+  edges:[
+    ["Step 1: working days out of range","“Working days must be a whole number from 1 to 30.”","Critical; blocks submit.","ok"],
+    ["Step 1: pay date missing, or before the period","“Enter the pay date.” · “The pay date can’t be before the pay period starts.”","Critical; blocks submit.","ok"],
+    ["Step 2: nobody selected","“Select at least one employee.”","Critical; empty state on later steps links back to Employees.","ok"],
+    ["Step 2: employee has no salary structure","Row reads “Missing salary structure”, can’t be selected, owner HR","There is no salary-structure screen, so nobody can fix it in the product. Needs a hand-off to HR.","gap"],
+    ["Step 2: employee has no PAN","“Abraham has no PAN on file. HR must add it, or remove Abraham from this run.”","Owner is HR, but there’s no “Notify HR” action and no screen to add a PAN.","gap"],
+    ["Step 2: employee on long leave is included","“… is on long leave and included in this run.”","Warning, not critical; must be confirmed at submit.","ok"],
+    ["Step 2: joins after or left before the period","Row reads “Joins 3 Dec 2026” or “Left on 30 Sep 2026”, not selectable","Keep them visible so the maker knows why they’re missing.","ok"],
+    ["Step 2: joins or leaves mid-month","Paid for the full month unless the maker enters loss-of-pay days","Decide whether pay is prorated from the join or exit date automatically.","ask"],
+    ["Step 3: month has no attendance tracking","Banner “Attendance not tracked · Open Attendance so login and lock times can populate payroll.”","Each employee then shows the critical below.","ok"],
+    ["Step 3: employee has no attendance record","“Attendance isn’t recorded for Jabez. Enter loss-of-pay days for this run.”","Critical until a figure and reason are entered.","ok"],
+    ["Step 3: override is blank, above working days, or not a half step","“Enter loss-of-pay days for …” · “… must be from 0 to 22.” · “Use whole or half days for …”","Number input with 0.5 steps and a max.","ok"],
+    ["Step 3: override without a reason","“Add a reason for the attendance change for ….”","Reason shows to the approver under “Attendance changes”.","ok"],
+    ["Step 3: attendance is corrected after the maker overrode it","Override silently wins over the new tracked figure","Show “Tracking now says 1.5 days” next to the override, with “Use tracked figure”.","gap"],
+    ["Step 4: salary change missing a field","“Choose the type of change.” · “Enter a description.” · “Enter an amount greater than zero.” · “Enter the reason for this change.”","Inline errors per field.","ok"],
+    ["Step 4: deductions push net pay to zero or below","“Net pay for … is negative. Check deductions.”","Critical; blocks submit.","ok"],
+    ["Step 5: net pay moved 20% or more from last finalized month","“Net pay for … changed +34% from October 2026.”","Warning; threshold comes from settings.","ok"],
+    ["Step 5: no earlier finalized run to compare","“There’s no finalized run for this group before this month, so there’s nothing reliable to compare with.”","Say why the comparison is empty instead of showing zeros.","ok"],
+    ["Step 5: reconciliation check fails","“… failed. Contact payroll support before submitting.”","Critical; the maker can’t fix it, so name who can.","ok"],
+    ["Step 6: submit with critical errors","“Fix 3 critical errors before submitting.”","Submit disabled, with a link to Check errors.","ok"],
+    ["Step 6: warnings not confirmed","“Confirm you’ve reviewed the warnings.”","Checkbox lists the count of warnings.","ok"],
+    ["Step 6: no approver chosen","“Choose an approver.”","Approver list excludes anyone who edited the draft.","ok"],
+    ["Step 6: every checker helped prepare the run","“No approver available · Everyone with approval rights helped prepare this run. Ask an administrator to assign another payroll checker.”","There’s no way to assign a checker in the product.","gap"],
+    ["Step 6: chosen approver edited the draft","“Priya helped prepare this run and can’t approve it.”","Separation of duties, enforced in the core.","ok"],
+    ["Two makers edit the same draft at once","Both become preparers; the later save wins without warning","Show who else is editing and warn before overwriting.","gap"],
+    ["Maker leaves mid-wizard","Draft saves at every step","Reopening lands on the last step reached.","ok"]
+  ]},
+
+{ id:"review", who:"Payroll checker", title:"Approve or send back a run",
+  goal:"Someone who didn’t prepare the run checks it and decides, with a reason when it goes back.",
+  where:["#/payroll-approvals","#/payroll-run?id=…"],
+  steps:[
+    ["Approvals","Checker opens “Pay runs assigned to you”","Each row shows the due date; late ones read “Overdue”. Makers see their own submitted runs here."],
+    ["Pay run review","Read the version","Totals, attendance source, attendance changes with reasons, one-off changes, comparison with last month, warnings confirmed at submission."],
+    ["Pay run review","Approve","Run becomes Approved and appears in the maker’s action queue."],
+    ["Pay run review","Or send back with a reason","Run becomes Sent back; the maker sees the reason at the top of the run."]
+  ],
+  edges:[
+    ["Someone without the checker role tries to decide","“Only payroll checkers can approve or send back pay runs.”","Decision buttons aren’t rendered for them.","ok"],
+    ["Preparer tries to approve own version","“You prepared this version, so another approver must review it.”","Enforced in the core, not only hidden.","ok"],
+    ["A different checker opens someone else’s run","“This run is assigned to Priya.” · “Only the assigned approver can decide on this version.”","Read-only view for them.","ok"],
+    ["Assigned approver is away","Run waits; nobody else can decide","Decide on delegation or reassignment, and who can do it.","ask"],
+    ["Approval due date passes","Row shows “Overdue · 25 Nov 2026”","Nobody is notified or escalated. Add a reminder to the approver and the maker.","gap"],
+    ["Maker submits a newer version while the checker is reading","“A newer version was submitted. Reload the run and review it again.”","Stale decisions are refused; reload keeps the checker on the same run.","ok"],
+    ["Run already decided in another tab","“PR-… isn’t awaiting approval.”","Refresh the status in place.","ok"],
+    ["Send back reason too short","“Explain what needs fixing (at least 10 characters).”","Show the character count as they type.","ok"],
+    ["Only one employee’s line is wrong","Whole run must go back","Decide whether partial approval or holding one employee is allowed.","ask"],
+    ["Inbox is empty","“No pay runs waiting for you”","Calm empty state; no fake work.","ok"]
+  ]},
+
+{ id:"revise", who:"Payroll maker", title:"Correct a run that was sent back",
+  goal:"Fix what the checker asked for without losing the history of what was submitted.",
+  where:["#/payroll-run?id=…"],
+  steps:[
+    ["Pay run","Maker reads “Version 1 was sent back by Priya” and the reason","The returned version stays frozen and visible."],
+    ["Pay run","Press Start revision","Version 2 opens as a draft, copied from version 1’s inputs."],
+    ["Steps 2 to 6","Fix and resubmit","Same checks as the first submission; logged as Resubmitted, version 2."]
+  ],
+  edges:[
+    ["Revising a run that wasn’t sent back","“PR-… wasn’t sent back, so it can’t be revised.”","Start revision appears only on Sent back runs.","ok"],
+    ["Checker wants to fix it themselves","Not possible; checkers can’t prepare","Keeps roles clean. The reason field is the only channel.","ok"],
+    ["Original preparer of version 1 is also a checker","Only the reviser counts as preparer of version 2, so the version 1 preparer can approve it","Decide whether everyone who ever prepared the run is excluded from approving.","ask"],
+    ["Approver must be chosen again","Approver resets on revision","Preselect the previous approver if still allowed.","gap"]
+  ]},
+
+{ id:"finalize", who:"Payroll maker", title:"Finalize and issue payslips",
+  goal:"Lock the approved figures and issue one payslip per employee. Money moves elsewhere.",
+  where:["#/payroll-run?id=…"],
+  steps:[
+    ["Pay run","Maker opens an Approved run","Checks shown: approved version found, totals match, every line reconciles, payslip details complete, not finalized before."],
+    ["Pay run","Tick the confirmation and press Finalize","Copy: “Finalized means the figures are fixed, not that salaries were paid.”"],
+    ["System","Figures locked, payslips issued","Activity log: “Figures locked. N payslips generated. Salary transfers happen outside APTCORE.”"]
+  ],
+  edges:[
+    ["Finalizing a run that isn’t approved","“PR-… must be approved before it can be finalized.”","Finalize button appears only on Approved runs.","ok"],
+    ["Finalizing twice","“PR-… is already finalized.”","Guard against double clicks and second tabs.","ok"],
+    ["Confirmation not ticked","“Confirm that you understand finalizing locks these figures.”","Required checkbox, not a modal you can click through.","ok"],
+    ["A final check fails, for example missing payslip details","Finalize is blocked and the failed checks are listed","Each failed check says who fixes it.","ok"],
+    ["A checker tries to finalize","Only payroll makers can finalize","Decide if the approver should finalize instead.","ask"],
+    ["Mistake found after finalizing","“Corrections after finalization need a reissue process that isn’t defined yet.”","Needs a reissue or off-cycle run flow with payslip revisions.","ask"],
+    ["Someone reads Finalized as Paid","Copy and the dashed “Salary transfer” stage say otherwise","Never use the words paid or transferred for this state.","ok"],
+    ["Bank transfer fails or is late","Nothing in APTCORE records it","Decide whether to record transfer outcome at all; today it’s out of scope by design.","ask"]
+  ]},
+
+{ id:"payslips", who:"Employee, maker, checker", title:"Find and open payslips",
+  goal:"Employees see only their own payslips; payroll staff see all of them.",
+  where:["#/payroll-payslips"],
+  steps:[
+    ["My payslips","Employee opens their list","“Only you and authorized payroll staff can see these.”"],
+    ["Payslips","Staff search by name or ID","Issued when a run is finalized."],
+    ["Payslip","Open or download","Each view and download is written to the activity log."]
+  ],
+  edges:[
+    ["No run finalized yet","“No payslips yet · Payslips appear here after payroll for a month is finalized.”","Explain when they’ll appear.","ok"],
+    ["Search finds nothing","“No payslips match · Try another name or ID.”","Keep the query visible with a clear button.","ok"],
+    ["Employee opens a link to someone else’s payslip","“You can only open your own payslips.”","Same message whether or not it exists, so IDs can’t be probed.","ok"],
+    ["Payslip ID doesn’t exist","“Payslip not found.”","Link back to the list.","ok"],
+    ["Employee expects the payslip by email","No email is sent","Decide on delivery: email, portal notification, or both.","ask"],
+    ["Download format","Simulated text file, not a PDF","Production needs a real, statutory payslip PDF.","gap"],
+    ["Employee has left the company","Not defined","Decide how long ex-employees keep access.","ask"]
+  ]},
+
+{ id:"reports", who:"Maker and checker", title:"Read payroll reports",
+  goal:"See what a run costs and how it compares, from submitted figures only.",
+  where:["#/payroll-reports"],
+  steps:[
+    ["Payroll reports","Pick a run","Figures come from its submitted version; drafts are left out."],
+    ["Tabs","Executive overview, Salary register, Statutory, Department analysis, Monthly trends","Each figure is labelled as locked (finalized) or still changeable."],
+    ["Salary register","Export CSV","Client-side file of the register lines."]
+  ],
+  edges:[
+    ["No run submitted yet","“No submitted pay runs · Reports use submitted versions. Submit a pay run first.”","Link to pay runs.","ok"],
+    ["Run is awaiting approval","Figures shown, labelled still changeable","Don’t let pending figures read as final.","ok"],
+    ["Version has no employees","“No lines · This version has no employees.”","Empty state per tab.","ok"],
+    ["Statutory filing and deposit","Shows “Not recorded”","Intentionally blank until PF, ESI and TDS filing is in scope.","gap"],
+    ["Employee opens reports","“You don’t have access to this page”","Offer “Open my payslips” instead.","ok"]
+  ]},
+
+{ id:"settings", who:"Payroll maker", title:"Change payroll settings",
+  goal:"Tune approval timing, default working days and the unusual-change threshold, dated so old runs don’t move.",
+  where:["#/payroll-settings"],
+  steps:[
+    ["Payroll settings","Pick a setting","Approval due (0 to 15 days before pay date), Default working days (1 to 31), Unusual change warning (1 to 100% change in net pay)."],
+    ["Change form","Enter value, effective month and reason","“Changes are dated and recorded. Finalized runs keep the settings they used.”"]
+  ],
+  edges:[
+    ["Checker opens settings","“You can view these settings. Payroll makers change them.”","Read-only, not hidden.","ok"],
+    ["Value out of range","“Enter a whole number from 1 to 100.”","Range shown next to the field.","ok"],
+    ["No effective month","“Choose the month this change takes effect.”","Default to next month.","ok"],
+    ["No reason","“Enter a reason for this change.”","Reason goes to the activity log.","ok"],
+    ["Same value as now","“That is already the value for December 2026.”","Disable Save until something changes.","ok"],
+    ["Change takes effect in a month that has an open draft","The draft picks up the new value with no notice","Warn: “PR-2026-12-SAL is a draft and will use the new value.”","gap"],
+    ["Wants to change PF, ESI or TDS formulas","Not editable","Decide whether statutory rates are admin settings or product releases.","ask"]
+  ]},
+
+{ id:"activity", who:"Maker and checker", title:"Audit the activity log",
+  goal:"Every change to runs, payslips and settings, in order, and provably untouched.",
+  where:["#/payroll-activity"],
+  steps:[
+    ["Payroll activity","Filter by run, person or type","Entries can’t be edited; each is chained to the one before."],
+    ["System","Check the chain on load","A broken link is called out at the top."]
+  ],
+  edges:[
+    ["Log was changed outside APTCORE","“Entry 41 doesn’t match its record · Treat entries from #41 on as unreliable and contact your administrator.”","Name the first bad entry, never hide the rest.","ok"],
+    ["Filters match nothing","“No activity matches · Try another pay run, person or type.”","One-click clear.","ok"]
+  ]},
+
+{ id:"everywhere", who:"Any role", title:"Edge cases that apply on every payroll screen",
+  goal:"Access, missing records, stale tabs and prototype limits.",
+  where:["All payroll routes"],
+  steps:[],
+  edges:[
+    ["Wrong role opens a payroll URL directly","“You don’t have access to this page · Ask a payroll administrator if you need it.”","Employees also get “Open my payslips”.","ok"],
+    ["Link to a run that no longer exists","“Pay run not found · It may have been a draft that was deleted.”","Button to all pay runs.","ok"],
+    ["Role switched mid-flow","Every screen re-checks permission on render","Production replaces the switcher with sign-in.","ok"],
+    ["Two tabs on the same run","Approvals detect a newer version; draft edits don’t","Add version checks to draft saves too.","gap"],
+    ["Role names don’t match job titles","“HR administrator” is a maker and can’t approve","Decide on the words: maker and checker, or preparer and approver, matched to real titles.","ask"],
+    ["Browser tab closed","All runs live in session storage and are lost","Prototype only; production needs a server.","gap"]
+  ]}
+];
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const LBL = { ok:"Handled", gap:"Gap", ask:"Decide" };
+
+document.getElementById("roleRows").innerHTML = ROLES.map(r =>
+  `<tr><td>${esc(r[0])}</td>${r.slice(1).map(v => v ? '<td><span class="y" aria-label="Yes">✓</span></td>' : '<td><span class="x" aria-label="No">–</span></td>').join("")}</tr>`).join("");
+
+document.getElementById("flows").innerHTML = FLOWS.map(f => `
+  <section class="sec" id="${f.id}">
+    <p class="who">${esc(f.who)}</p>
+    <h2>${esc(f.title)}</h2>
+    <p class="goal">${esc(f.goal)}</p>
+    <div class="where">${f.where.map(w => `<code>${esc(w)}</code>`).join("")}</div>
+    ${f.steps.length ? `<h3>Happy path</h3><ol class="steps">${f.steps.map((s, k) => `
+      <li><span class="n">${k + 1}</span><p class="scr">${esc(s[0])}</p><p class="act">${esc(s[1])}</p><p class="sys">${esc(s[2])}</p></li>`).join("")}</ol>` : ""}
+    <h3>Edge cases</h3>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Situation</th><th>What the user sees</th><th>Design rule</th><th>Status</th></tr></thead>
+      <tbody>${f.edges.map(e => `<tr data-k="${e[3]}"><td class="sit">${esc(e[0])}</td><td class="msg">${esc(e[1])}</td><td class="rule">${esc(e[2])}</td><td><span class="tag ${e[3]}">${LBL[e[3]]}</span></td></tr>`).join("")}</tbody>
+    </table></div>
+    <p class="none" hidden>No edge cases match in this flow.</p>
+  </section>`).join("");
+
+const all = FLOWS.flatMap(f => f.edges.map(e => ({ f, e })));
+const count = k => all.filter(x => x.e[3] === k).length;
+document.getElementById("nFlows").textContent = FLOWS.length - 1;
+document.getElementById("nEdges").textContent = all.length;
+document.getElementById("nOk").textContent = count("ok");
+document.getElementById("nGap").textContent = count("gap");
+document.getElementById("nAsk").textContent = count("ask");
+
+document.getElementById("decList").innerHTML = all.filter(x => x.e[3] === "ask").map(x =>
+  `<li><b>${esc(x.e[0])}</b><span>${esc(x.e[2])}</span><br><a href="#${x.f.id}">${esc(x.f.title)}</a></li>`).join("");
+
+let kind = "all";
+const q = document.getElementById("q");
+function apply(){
+  const t = q.value.trim().toLowerCase();
+  document.querySelectorAll("#flows .sec").forEach(sec => {
+    let shown = 0;
+    sec.querySelectorAll("tbody tr").forEach(tr => {
+      const ok = (kind === "all" || tr.dataset.k === kind) && (!t || tr.textContent.toLowerCase().includes(t));
+      tr.hidden = !ok; if(ok) shown++;
+    });
+    sec.querySelector(".none").hidden = shown > 0;
+  });
+}
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+  kind = b.dataset.k;
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  apply();
+}));
+q.addEventListener("input", apply);
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ q: q.value, kind }));
+const boot = d => { if(d && typeof d.q === "string") q.value = d.q; if(d && d.kind){ const b = document.querySelector(`.seg button[data-k="${d.kind}"]`); if(b) b.click(); } apply(); };
+hot?.ready ? hot.ready(boot) : boot({});
+}
+</script>
+</body>
+</html>

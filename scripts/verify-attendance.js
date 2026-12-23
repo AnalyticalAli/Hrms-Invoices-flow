@@ -58,10 +58,47 @@ check('payroll attendance is filled from tracking', () => {
   ok(!v.critical.some(i => i.code === 'attMissing'), 'December attendance is recorded from tracking');
 });
 
-check('HR can correct a day and payroll follows', () => {
-  A.correct(db, hr, { employee: 'E-1108', date: '2026-11-06', status: 'present', reason: 'Worked from the client site.' }, asOf, pay.employees.find(e => e.id === 'E-1108'));
+check('a manager can correct a day and payroll follows', () => {
+  A.correct(db, A.actor('manager'), { employee: 'E-1108', date: '2026-11-06', status: 'present', reason: 'Worked from the client site.' }, asOf, pay.employees.find(e => e.id === 'E-1108'));
   A.syncPayroll(db, pay, '2026-11', asOf);
   eq(pay.attendance['2026-11'].records['E-1108'].lop, 0);
+});
+
+check('nobody can correct their own attendance', () => {
+  throwsCode(() => A.correct(db, hr, { employee: 'E-1108', date: '2026-11-05', status: 'absent', reason: 'Testing own change.' }, asOf, pay.employees.find(e => e.id === 'E-1108')), 'SOD');
+});
+
+check('a day locked under 4 hours is a half day, even at 0 minutes', () => {
+  const d2 = A.seed(asOf, pay.employees);
+  A.login(d2, emp, 'E-1114', asOf, new Date('2026-11-16T11:53:00'), jabez);
+  A.lock(d2, emp, 'E-1114', asOf, new Date('2026-11-16T11:53:00'));
+  eq(A.dayStatus(d2, 'E-1114', asOf, asOf, jabez), 'half');
+  eq(A.dayOf(d2, 'E-1114', asOf).minutes, 0);
+});
+
+check('payroll counts attendance through yesterday and says so', () => {
+  const d3 = A.seed(asOf, pay.employees);
+  A.login(d3, emp, 'E-1114', asOf, new Date('2026-11-16T09:00:00'), jabez);
+  A.lock(d3, emp, 'E-1114', asOf, new Date('2026-11-16T10:00:00'));
+  const p3 = P.seed();
+  A.syncPayroll(d3, p3, '2026-11', asOf);
+  eq(p3.attendance['2026-11'].through, '2026-11-15');
+  eq(p3.attendance['2026-11'].records['E-1114'].lop, 0, 'today is not counted until tomorrow');
+  A.syncPayroll(d3, p3, '2026-10', asOf);
+  eq(p3.attendance['2026-10'].through, '2026-10-31');
+});
+
+check('employees ask for corrections; someone else decides', () => {
+  const d4 = A.seed(asOf, pay.employees);
+  const ganesh = pay.employees.find(e => e.id === 'E-1108');
+  throwsCode(() => A.requestCorrection(d4, emp, { date: '2026-11-20', status: 'present', reason: 'Future day' }, asOf, jabez), 'INVALID');
+  const req = A.requestCorrection(d4, hr, { date: '2026-11-06', status: 'present', reason: 'I worked from home that day.' }, asOf, ganesh);
+  throwsCode(() => A.requestCorrection(d4, hr, { date: '2026-11-06', status: 'present', reason: 'Asking again.' }, asOf, ganesh), 'DUPLICATE');
+  throwsCode(() => A.decideRequest(d4, hr, req.id, true, '', asOf, ganesh), 'SOD');
+  throwsCode(() => A.decideRequest(d4, A.actor('manager'), req.id, false, 'no', asOf, ganesh), 'INVALID');
+  A.decideRequest(d4, A.actor('manager'), req.id, true, '', asOf, ganesh);
+  eq(A.dayStatus(d4, 'E-1108', '2026-11-06', asOf, ganesh), 'present');
+  eq(A.pendingRequest(d4, 'E-1108', '2026-11-06').state, 'approved');
 });
 
 if (failures.length) {
