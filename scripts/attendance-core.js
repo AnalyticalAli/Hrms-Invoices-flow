@@ -88,7 +88,8 @@
     if (profile?.onLeave) return 'leave';
     const day = dayOf(db, employee, date);
     if (day?.status === 'present' || day?.status === 'half' || day?.status === 'absent' || day?.status === 'leave') return day.status;
-    if (day?.loginAt && day?.lockAt) return day.minutes >= 240 || !day.minutes ? 'present' : 'half';
+    // Records without tracked minutes are imported days; a tracked day under 4 hours is a half day, even 0 minutes.
+    if (day?.loginAt && day?.lockAt) return day.minutes == null || day.minutes >= 240 ? 'present' : 'half';
     if (day?.loginAt && !day.lockAt) return date < asOf ? 'half' : 'in';
     if (date > asOf) return 'upcoming';
     if (date === asOf) return 'open';
@@ -101,7 +102,8 @@
     return 0;
   }
 
-  function monthSummary(db, employee, month, asOf, profile) {
+  function monthSummary(db, employee, month, asOf, profile, opts) {
+    const payroll = !!(opts && opts.payroll);
     if (!validMonth(month)) fail('INVALID', 'Choose a valid month.');
     const start = monthStart(month);
     const end = monthEnd(month);
@@ -110,7 +112,8 @@
       const status = dayStatus(db, employee, date, asOf, profile);
       const day = dayOf(db, employee, date);
       const counted = workingDay(date, profile) && date < asOf && date <= through && !['leave', 'before', 'weekend'].includes(status);
-      const todayDone = date === asOf && ['present', 'half'].includes(status);
+      // Payroll counts through the end of yesterday so its cut-off is the same for everyone.
+      const todayDone = !payroll && date === asOf && ['present', 'half'].includes(status);
       return {
         date, status, counted: counted || todayDone,
         loginAt: day?.loginAt || '',
@@ -179,7 +182,7 @@
     if (day.lockAt) fail('INVALID', 'Today is already locked.');
     day.lockAt = stamp(asOf, now);
     day.minutes = minutesBetween(day.loginAt, day.lockAt);
-    day.status = day.minutes && day.minutes < 240 ? 'half' : 'present';
+    day.status = day.minutes < 240 ? 'half' : 'present';
     db.log.push({ at: day.lockAt, by: a.employee, employee, date: asOf, action: 'Locked' });
     return day;
   }
@@ -187,6 +190,7 @@
   function correct(db, a, input, asOf, profile) {
     if (!canManage(a)) fail('FORBIDDEN', 'Only a manager or HR can correct attendance.');
     const employee = input && input.employee;
+    if (employee && employee === a.employee) fail('SOD', 'You can’t correct your own attendance. Ask another manager or HR to do it.');
     const date = input && input.date;
     const status = input && input.status;
     const reason = String(input && input.reason || '').trim();
@@ -219,7 +223,7 @@
     (employees || []).forEach(emp => {
       if (emp.joinDate && emp.joinDate > monthEnd(month)) return;
       if (emp.exitDate && emp.exitDate < monthStart(month)) return;
-      const sum = monthSummary(db, emp.id, month, asOf, emp);
+      const sum = monthSummary(db, emp.id, month, asOf, emp, { payroll: true });
       records[emp.id] = {
         lop: sum.lop,
         present: sum.present,
@@ -231,12 +235,50 @@
     return records;
   }
 
+  /* Employees ask; a manager or HR (not the same person) decides. */
+  const REQUESTABLE = ['present', 'half', 'leave'];
+  function requestCorrection(db, a, input, asOf, profile) {
+    const employee = a && a.employee;
+    if (!employee) fail('FORBIDDEN', 'Only employees with attendance can ask for a correction.');
+    const date = input && input.date, status = input && input.status;
+    const reason = String(input && input.reason || '').trim();
+    if (!validDate(date)) fail('INVALID', 'Choose the day to correct.');
+    if (date > asOf) fail('INVALID', 'You can’t ask to correct a future date.');
+    if (!workingDay(date, profile)) fail('INVALID', 'That date is not a working day.');
+    if (!REQUESTABLE.includes(status)) fail('INVALID', 'Choose present, half day or leave.');
+    if (reason.length < 5) fail('INVALID', 'Tell your manager what happened (at least 5 characters).');
+    db.requests = db.requests || [];
+    if (db.requests.some(r => r.employee === employee && r.date === date && r.state === 'pending')) fail('DUPLICATE', 'You already asked for a correction on this day.');
+    const req = { id: 'CR-' + (db.requests.length + 1), employee, date, status, reason, at: stamp(asOf), state: 'pending' };
+    db.requests.push(req);
+    db.log.push({ at: req.at, by: employee, employee, date, action: 'Correction requested', note: reason });
+    return req;
+  }
+  function pendingRequest(db, employee, date) {
+    return (db.requests || []).filter(r => r.employee === employee && r.date === date).slice(-1)[0] || null;
+  }
+  function decideRequest(db, a, id, approve, note, asOf, profile) {
+    if (!canManage(a)) fail('FORBIDDEN', 'Only a manager or HR can decide on corrections.');
+    const req = (db.requests || []).find(r => r.id === id);
+    if (!req) fail('NOT_FOUND', 'That request no longer exists.');
+    if (req.state !== 'pending') fail('INVALID', 'This request was already decided.');
+    if (req.employee === a.employee) fail('SOD', 'Someone else must decide on your own request.');
+    const why = String(note || '').trim();
+    if (!approve && why.length < 5) fail('INVALID', 'Tell the employee why (at least 5 characters).');
+    if (approve) correct(db, a, { employee: req.employee, date: req.date, status: req.status, reason: 'Approved request: ' + req.reason }, asOf, profile);
+    Object.assign(req, { state: approve ? 'approved' : 'declined', decidedBy: a.employee, decidedAt: stamp(asOf), note: why });
+    if (!approve) db.log.push({ at: req.decidedAt, by: a.employee, employee: req.employee, date: req.date, action: 'Correction declined', note: why });
+    return req;
+  }
+
   function syncPayroll(attDb, payDb, month, asOf, at) {
     if (!payDb || !validMonth(month)) return null;
     const records = payrollRecords(attDb, payDb.employees || [], month, asOf || attDb.asOf || TODAY);
     payDb.attendance = payDb.attendance || {};
+    const yesterday = plus(asOf || attDb.asOf || TODAY, -1);
     payDb.attendance[month] = {
       source: 'Login and lock tracking',
+      through: yesterday < monthEnd(month) ? yesterday : monthEnd(month),
       importedAt: at || stamp(asOf || TODAY),
       records
     };
@@ -254,6 +296,6 @@
     TODAY, ACTORS, STATUS, AttError,
     actor, validDate, validMonth, plus, weekend, monthStart, monthEnd, dates, keyOf, dayOf,
     canManage, canSee, duration, workingDay, dayStatus, monthSummary, seed,
-    login, lock, correct, payrollRecords, syncPayroll, syncOpenMonths, stamp
+    login, lock, correct, requestCorrection, pendingRequest, decideRequest, payrollRecords, syncPayroll, syncOpenMonths, stamp
   };
 });

@@ -5,5 +5,20 @@
       "maxFindings": 5,
       "maxChars": 8000
     }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/aptcore-hrms/10-payroll-persona-test-report.html"
+        ],
+        "createdAt": "2026-12-23T06:30:09.901Z",
+        "reason": "Claude: .bar and .sec padding uses max()/clamp() (16-32px); rendered screenshots at 400px and 1440px show proper inset; detector cannot resolve these"
+      }
+    ]
   }
 }

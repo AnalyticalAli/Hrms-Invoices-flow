@@ -54,6 +54,12 @@
   const SHORT_MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   function dateLabel(iso){ const [y,m,d] = String(iso).slice(0,10).split('-').map(Number); return d+' '+SHORT_MON[m-1]+' '+y; }
   function validMonth(ym){ return /^\d{4}-(0[1-9]|1[0-2])$/.test(String(ym||'')); }
+  function shiftMonth(ym, n){ const [y,m] = String(ym).split('-').map(Number); return new Date(Date.UTC(y, m-1+n, 1)).toISOString().slice(0,7); }
+  function weekdaysBetween(from, to){
+    let n = 0;
+    for(let d = from; d && to && d<=to; d = addDays(d, 1)){ const w = new Date(d+'T00:00:00Z').getUTCDay(); if(w!==0 && w!==6) n++; }
+    return n;
+  }
 
   /* ---------- people and permissions ---------- */
   const user = (db, id) => (db.users||[]).find(u=>u.id===id) || null;
@@ -148,7 +154,15 @@
   }
   function attendanceMeta(db, month){
     const m = db.attendance && db.attendance[month];
-    return m ? { source:m.source, importedAt:m.importedAt } : null;
+    return m ? { source:m.source, importedAt:m.importedAt, through:m.through||null } : null;
+  }
+  /* How much of the pay period the attendance figures cover. Days after the cut-off are paid
+     as present; absences found later are carried into the next month's run (see priorLopAdjustment). */
+  function coverage(r, meta){
+    const through = meta && meta.through;
+    if(!through || through>=r.periodEnd) return { through:through||null, state:'complete', remaining:0 };
+    if(through<r.periodStart) return { through, state:'notStarted', remaining:weekdaysBetween(r.periodStart, r.periodEnd) };
+    return { through, state:'partial', remaining:weekdaysBetween(addDays(through, 1), r.periodEnd) };
   }
   function lopFor(db, r, draft, empId){
     const o = draft.att && draft.att[empId];
@@ -158,12 +172,38 @@
   }
 
   /* ---------- lines and totals ---------- */
+  /* Loss of pay that changed after last month's run was finalized: absences after its cut-off,
+     or corrections made later. Carried into this run as an automatic line, never edited by hand.
+     Months where the maker overrode the figure are left alone: the override was a decision. */
+  function priorLopAdjustment(db, r, emp){
+    const prevMonth = shiftMonth(r.month, -1);
+    const prev = (db.runs||[]).find(x=>x.group===r.group && x.month===prevMonth && x.status==='finalized');
+    if(!prev) return null;
+    const pv = versionOf(prev, prev.finalized.v);
+    const pl = pv && pv.lines.find(l=>l.id===emp.id);
+    if(!pl || (pv.inputs && pv.inputs.att && pv.inputs.att[emp.id])) return null;
+    const cur = attendanceSource(db, prev.month, emp.id);
+    if(!cur) return null;
+    const delta = Math.round((cur.lop - (pl.lopDays||0))*2)/2;
+    if(!delta) return null;
+    const rate = (pl.baseGross!=null ? pl.baseGross : pl.gross) / Math.max(1, pv.workingDays || 22);
+    const amount = Math.round(rate*Math.abs(delta));
+    if(!amount) return null;
+    const days = Math.abs(delta)+(Math.abs(delta)===1?' day':' days');
+    return {
+      id:'AUTO-PRIOR-'+prev.month, auto:true, kind:delta>0 ? 'deduction' : 'allowance',
+      label:delta>0 ? `${prev.label} loss of pay found after finalizing (${days})` : `${prev.label} loss of pay refunded (${days})`,
+      amount, reason:`${prev.label} attendance now shows ${cur.lop} loss-of-pay days; ${pl.lopDays||0} were deducted when it was finalized.`,
+      by:'system', at:'', fromRun:prev.id, days:delta
+    };
+  }
   function lineFor(db, r, draft, emp){
     const s = salaryFor(emp, r.month);
     const lopRaw = lopFor(db, r, draft, emp.id);
     const base = calcLine(emp, s, r.workingDays, lopRaw);
     if(base.blocked) return base;
-    const adj = (draft.adj && draft.adj[emp.id]) || [];
+    const prior = priorLopAdjustment(db, r, emp);
+    const adj = ((draft.adj && draft.adj[emp.id]) || []).concat(prior ? [prior] : []);
     const adjEarn = adj.filter(a=>a.kind!=='deduction').reduce((t,a)=>t+money(a.amount), 0);
     const adjDed = adj.filter(a=>a.kind==='deduction').reduce((t,a)=>t+money(a.amount), 0);
     const line = Object.assign(base, {
@@ -225,6 +265,32 @@
     }).sort((p,q)=>p.name.localeCompare(q.name));
   }
 
+  /* What changed in a revision against the version that was sent back, and why. */
+  function revisionChanges(db, r){
+    if(!r.revisionOf) return [];
+    const prior = versionOf(r, r.revisionOf); if(!prior) return [];
+    const before = new Map(prior.lines.map(l=>[l.id,l]));
+    const after = new Map(draftLines(db, r).map(l=>[l.id,l]));
+    const pin = prior.inputs || {}, d = r.draft || {};
+    const out = [];
+    const push = (l, step, cause, detail, delta) => out.push({ id:l.id, name:l.name, step, cause, detail, delta });
+    [...new Set([...before.keys(), ...after.keys()])].forEach(id=>{
+      const a = before.get(id), b = after.get(id);
+      if(!b){ push(a, 2, 'removed', 'Removed from this run', -a.net); return; }
+      if(!a){ push(b, 2, 'added', 'Added to this run', b.net); return; }
+      if((a.lopDays||0)!==(b.lopDays||0)){
+        const o = d.att && d.att[id], po = pin.att && pin.att[id];
+        const manual = o && (!po || po.lop!==o.lop);
+        push(b, 3, manual ? 'override' : 'tracking', `${manual ? 'Loss of pay overridden' : 'Attendance tracking updated'}: ${a.lopDays||0} → ${b.lopDays||0} ${b.lopDays===1?'day':'days'}`, -(b.lop - a.lop));
+      }
+      const ka = new Map((a.adjustments||[]).map(x=>[x.id,x])), kb = new Map((b.adjustments||[]).map(x=>[x.id,x]));
+      kb.forEach((x,k)=>{ if(!ka.has(k)) push(b, 4, x.auto?'carried':'adjustment', `${x.auto?'Carried':'Added'}: ${x.label} ${x.kind==='deduction'?'−':'+'}₹${money(x.amount).toLocaleString('en-IN')}`, x.kind==='deduction'?-x.amount:x.amount); });
+      ka.forEach((x,k)=>{ if(!kb.has(k)) push(b, 4, 'adjustment', `Removed: ${x.label}`, x.kind==='deduction'?x.amount:-x.amount); });
+      if(a.baseGross!==b.baseGross) push(b, 4, 'salary', `Salary changed: ₹${money(a.baseGross).toLocaleString('en-IN')} → ₹${money(b.baseGross).toLocaleString('en-IN')}`, b.baseGross-a.baseGross);
+    });
+    return out.sort((x,y)=>x.step-y.step || x.name.localeCompare(y.name));
+  }
+
   /* ---------- validation ---------- */
   function validate(db, r){
     const d = r.draft || {};
@@ -241,6 +307,12 @@
     const prev = previousFinalized(db, r);
     const prevMap = new Map(prev ? linesOf(prev).map(l=>[l.id,l]) : []);
     const pct = settingAt(db, 'unusualPct', r.month) || 20;
+    const cov = coverage(r, attendanceMeta(db, r.month));
+    const nextLabel = monthLabel(shiftMonth(r.month, 1));
+    if(chosen.length && cov.state==='partial' && cov.remaining)
+      add('warning','cutoff',`Attendance is counted through ${dateLabel(cov.through)}. The ${cov.remaining} working ${cov.remaining===1?'day':'days'} after that are paid as present; absences in them are deducted in the ${nextLabel} run.`, 3);
+    if(chosen.length && cov.state==='notStarted')
+      add('warning','cutoff',`${monthLabel(r.month)} hasn’t started, so no attendance is tracked yet. Every day is paid as present; absences are deducted in the ${nextLabel} run.`, 3);
     chosen.forEach(({ emp, el })=>{
       const who = { emp:emp.id, empName:emp.name };
       if(!el.selectable){ add('critical','ineligible',`${emp.name} can’t be paid in this run: ${el.label.toLowerCase()}.`, 2, who); return; }
@@ -257,6 +329,13 @@
         if(!String(o.reason||'').trim()) add('critical','attReason',`Add a reason for the attendance change for ${emp.name}.`, 3, who);
       }
       const line = lineFor(db, r, d, emp);
+      (db.users||[]).filter(u=>u.empId===emp.id).forEach(u=>{
+        const what = [];
+        const o2 = d.att && d.att[emp.id];
+        if(o2 && o2.by===u.id) what.push(`loss of pay set to ${o2.lop} ${+o2.lop===1?'day':'days'}`);
+        ((d.adj && d.adj[emp.id])||[]).filter(a=>a.by===u.id).forEach(a=>what.push(`${a.label} ${a.kind==='deduction'?'−':'+'}₹${money(a.amount).toLocaleString('en-IN')}`));
+        if(what.length) add('warning','self',`${u.name} changed their own pay: ${what.join(', ')}. The approver must check this line.`, o2 && o2.by===u.id && what.length===1 ? 3 : 4, who);
+      });
       (line.adjustments||[]).forEach(a=>{ if(!String(a.reason||'').trim() || !(money(a.amount)>0)) add('critical','adj',`A salary change for ${emp.name} is missing an amount or reason.`, 4, who); });
       if(line.net<=0) add('critical','net',`Net pay for ${emp.name} is ${line.net<0?'negative':'zero'}. Check deductions.`, 4, who);
       const p = prevMap.get(emp.id);
@@ -443,6 +522,8 @@
       comment:String(input.comment||'').trim().slice(0,500), calc:CALC_VERSION,
       workingDays:+r.workingDays, payDate:r.payDate, lines:clone(res.lines), excluded:draftExcluded(db, r),
       totals:res.totals, warnings:res.warnings.map(w=>w.msg), basedOn:r.revisionOf,
+      warningItems:res.warnings.map(w=>({ code:w.code, msg:w.msg, emp:w.emp||'' })),
+      coverage:coverage(r, attendanceMeta(db, r.month)),
       inputs:clone({ selected:r.draft.selected, att:r.draft.att, adj:r.draft.adj, removed:r.draft.removed }),
       attendance:attendanceMeta(db, r.month), unusualPct:settingAt(db, 'unusualPct', r.month)
     });
@@ -518,7 +599,8 @@
       db.payslips.push(deepFreeze({
         id:'PS-'+r.month+'-'+r.group+'-'+l.id, runId:r.id, runVersion:s.v, rev:1, empId:l.id,
         month:r.month, label:r.label, periodStart:r.periodStart, periodEnd:r.periodEnd, payDate:s.payDate,
-        workingDays:s.workingDays, line:clone(l), issuedAt:at, issuedBy:actor.id
+        workingDays:s.workingDays, line:clone(l), issuedAt:at, issuedBy:actor.id,
+        attendanceThrough:s.coverage && s.coverage.state!=='complete' ? s.coverage.through : null
       }));
     });
     appendLog(db, actor, { action:'Finalized', run:r.id, v:s.v, note:`Figures locked. ${s.lines.length} payslips generated. Salary transfers happen outside APTCORE.` });
@@ -560,12 +642,13 @@
   /* ---------- sample data, built through the same rules ---------- */
   function seed(){
     const db = {
-      v:3, groups:[{ id:'SAL', name:'Salaried staff' }, { id:'INT', name:'Interns' }],
+      v:4, groups:[{ id:'SAL', name:'Salaried staff' }, { id:'INT', name:'Interns' }],
       users:[
-        { id:'u-ganesh', name:'Ganesh', title:'HR administrator', roles:['maker'], empId:'E-1108' },
+        { id:'u-ganesh', name:'Ganesh', title:'HR administrator', roles:['maker'], empId:'E-1108', attendance:'hr' },
         { id:'u-arun', name:'Arun Mehta', title:'Finance controller', roles:['maker','checker'] },
         { id:'u-priya', name:'Priya Shah', title:'Payroll approver', roles:['checker'] },
-        { id:'u-jabez', name:'Jabez Livingstone', title:'Analyst', roles:['employee'], empId:'E-1114' }
+        { id:'u-jabez', name:'Jabez Livingstone', title:'Analyst', roles:['employee'], empId:'E-1114', attendance:'employee' },
+        { id:'u-mani', name:'Manikanta Muppidi', title:'Engineering team lead', roles:['employee'], empId:'E-1120', attendance:'manager' }
       ],
       employees:[
         { id:'E-1042', name:'Abraham', dept:'Engineering', title:'Developer', group:'SAL', pan:'AQKPA1042F', joinDate:'2023-06-12',
@@ -659,10 +742,10 @@
   const api = {
     CALC_VERSION, STATUS, ROLE_LABEL, SETTING_RULES, PayError,
     setClock(fn){ clock = fn; }, now:() => now(),
-    clone, monthLabel, monthEnd, daysInMonth, addDays, validMonth,
+    clone, monthLabel, monthEnd, daysInMonth, addDays, validMonth, shiftMonth, dateLabel, weekdaysBetween,
     user, userName, can, employee, group, run, roster, eligibility,
     salaryFor, priorSalary, basisText, calcLine, lineFor, draftLines, draftExcluded, totals,
-    attendanceSource, attendanceMeta, lopFor,
+    attendanceSource, attendanceMeta, coverage, lopFor, priorLopAdjustment, revisionChanges,
     latest, versionOf, decisionFor, linesOf, previousFinalized, compareLines,
     validate, settingAt, updateSetting, duplicateRuns, reviewersFor, dueDate,
     createRun, setBasics, setStep, setSelected, setLop, setLopReason, addAdjustment, removeAdjustment, deleteDraft,

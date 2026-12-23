@@ -924,10 +924,10 @@
 
     register({
       id: 'pay-approvals',
-      minWidth: '900px',
+      minWidth: '1000px',
       features: { columnVisibility: true, columnReorder: true, columnResize: true, columnPin: true, savedViews: false },
       columns: [
-        { id: 'run', label: 'Pay run', visible: true, locked: true, pin: 'start' },
+        { id: 'run', label: 'Pay run', visible: true, locked: true, pin: 'start', width: 300 },
         { id: 'submitted', label: 'Submitted', visible: true },
         { id: 'employees', label: 'Employees', visible: true },
         { id: 'net', label: 'Net pay', visible: true },

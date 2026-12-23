@@ -3039,6 +3039,15 @@ function renderSide(){
     return `<a class="nav-item" href="${navHref(item.k)}" title="${esc(item.l)}" ${navIsCurrent(item.k,r)?'aria-current="page"':''} data-act="navClick">${ric(item.i,18)}<span class="lbl">${esc(item.l)}</span>${ric('chevR',14,'nav-chev')}</a>`;
   };
   const row = (item) => item.nest ? nestParent(item) : linkItem(item.k, item.l, item.i, item.b);
+  /* Accordion: arriving in a section opens only that section, so its links are never buried far down the sidebar. */
+  const nests = [...NAV_TOP, ...NAV_SECTIONS.flatMap(sec => sec.items)].filter(item => item.nest && item.children);
+  const here = nests.find(item => item.children.some(([k]) => navIsCurrent(k,r)));
+  const hereKey = here ? here.nest : '';
+  if(hereKey !== S.ui._lastNest){
+    if(hereKey){ S.ui.nestsOpen = {}; nests.forEach(item => { S.ui.nestsOpen[item.nest] = item.nest === hereKey; }); S.ui._revealNav = true; }
+    S.ui._lastNest = hereKey;
+  }
+  const me = protoPerson();
   document.getElementById('sidebar').innerHTML = `
     <div class="side-panel">
       <a class="brand" href="#/overview" data-act="navClick" title="APT CORE">
@@ -3053,8 +3062,8 @@ function renderSide(){
       <div class="nav-foot">
         <button type="button" class="nav-item" data-act="openNotes" data-a="screens" title="Prototype notes">${ric('flask',18)}<span class="lbl">Prototype notes</span></button>
         <button type="button" class="side-user" data-act="toggleAcct" aria-haspopup="menu" aria-expanded="${!!S.ui.acct}" title="Account">
-          <span class="avatar sm" aria-hidden="true">NS</span>
-          <span class="side-user-meta lbl"><span class="side-user-name">Nicol\u00e1s Su\u00e1rez</span><span class="side-user-mail">abc@mail.com</span></span>
+          <span class="avatar sm" aria-hidden="true">${esc(me.init)}</span>
+          <span class="side-user-meta lbl"><span class="side-user-name">${esc(me.name)}</span><span class="side-user-mail">${esc(me.title)}</span></span>
           ${ric('chevR',16,'nav-chev lbl')}
         </button>
       </div>
@@ -6168,6 +6177,7 @@ function renderNow(){
   }
   const sideNav = document.getElementById('side-nav');
   if(sideNav && scrolls['side-nav']!=null) sideNav.scrollTop = scrolls['side-nav'];
+  if(S.ui._revealNav){ S.ui._revealNav = false; const cur = sideNav && sideNav.querySelector('[aria-current="page"]'); if(cur) cur.scrollIntoView({ block:'nearest' }); }
   save();
   if(sentN) toast(sentN===1?'Payment reminder sent':'Payment reminders sent','info');
 }
@@ -7366,14 +7376,19 @@ function cmdKey(e){
 
 /* ===== Account menu ===== */
 const PRESENCE = { online:['Online','var(--success-solid)'], away:['Away','var(--pending-solid)'], dnd:['Do not disturb','var(--danger-solid)'] };
+/* Whoever the prototype is acting as (payroll "Acting as"), shown the same everywhere. */
+function protoPerson(){
+  try{ if(window.PROTO_PERSON){ const p = window.PROTO_PERSON(); if(p && p.name) return p; } }catch(e){}
+  return { name:'Ganesh', title:'HR Administrator', init:'GA' };
+}
 function acctHTML(){
-  const pr = S.ui.presence||'online', open = !!S.ui.acct;
+  const pr = S.ui.presence||'online', open = !!S.ui.acct, me = protoPerson(), first = me.name.split(' ')[0];
   return `<div class="rel" data-acct>
-    <button type="button" class="user" data-act="toggleAcct" aria-haspopup="menu" aria-expanded="${open}" aria-label="Account: Ganesh, HR Administrator, ${PRESENCE[pr][0]}">
-      <span class="avatar" aria-hidden="true">GA<i class="st" style="background:${PRESENCE[pr][1]}"></i></span><span class="col user-meta" style="align-items:flex-start;line-height:1.25"><span style="font-size:13px;font-weight:500">Ganesh</span><span class="xs muted">HR Administrator</span></span>${ic('chevD',16,2)}
+    <button type="button" class="user" data-act="toggleAcct" aria-haspopup="menu" aria-expanded="${open}" aria-label="Account: ${esc(me.name)}, ${esc(me.title)}, ${PRESENCE[pr][0]}">
+      <span class="avatar" aria-hidden="true">${esc(me.init)}<i class="st" style="background:${PRESENCE[pr][1]}"></i></span><span class="col user-meta" style="align-items:flex-start;line-height:1.25"><span style="font-size:13px;font-weight:500">${esc(first)}</span><span class="xs muted">${esc(me.title)}</span></span>${ic('chevD',16,2)}
     </button>
     ${open?`<div class="k-acct ${once('acct-'+S.ui.acctN)}" role="menu" aria-label="Account">
-      <div class="k-acct-h"><span class="av">GA<i style="background:${PRESENCE[pr][1]}"></i></span><span class="col" style="min-width:0"><span class="medium" style="font-size:14px">Ganesh</span><span class="xs muted">ganesh@talentsync.com</span></span><span class="k-acct-plan">HR Admin</span></div>
+      <div class="k-acct-h"><span class="av">${esc(me.init)}<i style="background:${PRESENCE[pr][1]}"></i></span><span class="col" style="min-width:0"><span class="medium" style="font-size:14px">${esc(me.name)}</span><span class="xs muted">${esc(me.title)}</span></span><span class="k-acct-plan">Prototype</span></div>
       <div class="k-acct-st" role="radiogroup" aria-label="Status">${Object.entries(PRESENCE).map(([k,[l,c]])=>`<button type="button" role="menuitemradio" aria-checked="${pr===k}" data-act="setPresence" data-a="${k}"><i style="background:${c}"></i>${k==='dnd'?'DND':l}</button>`).join('')}</div>
       <hr>
       ${[['user','Profile'],['settings','Settings',MAC?'⌘,':'Ctrl ,'],['help','Help center']].map(([i,l,k])=>`<button type="button" role="menuitem" class="k-acct-item" data-act="toast" data-a="${l} is outside this prototype.">${ic(i,16)}<span class="grow">${l}</span>${k?`<kbd class="kbd">${k}</kbd>`:''}</button>`).join('')}
