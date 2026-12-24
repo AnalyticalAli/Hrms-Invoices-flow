@@ -239,6 +239,16 @@ check('combined payroll covers both groups and blocks overlapping runs', () => {
   ok(P.comparisonBase(db,r).lines.some(l=>l.group==='INT'));
 });
 
+check('payslip email is staff-only and does not count as employee access',()=>{
+  const db=fresh(), emp=U(db,'u-jabez'), ps=P.listPayslips(db,emp)[0];
+  for(const type of ['email-demo','email-draft']){
+    throwsCode(()=>P.recordPayslipEvent(db,emp,ps.id,type),'FORBIDDEN');
+    const ev=P.recordPayslipEvent(db,U(db,'u-ganesh'),ps.id,type);
+    eq(ev.self,false);
+    eq(P.payslipEvents(db,ps.id).slice(-1)[0].type,type);
+  }
+});
+
 if(failures.length){
   console.error('PAYROLL CHECK FAILED ('+failures.length+')');
   failures.forEach(f=>console.error(' - '+f));
