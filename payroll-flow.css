@@ -201,9 +201,10 @@ input.pay-choice[aria-expanded=true]{cursor:text;border-color:var(--accent-500);
 .po-page .h1{font-size:30px;letter-spacing:-.035em}
 .po-page .card{border:1px solid #dce4ef;border-radius:15px;box-shadow:0 3px 9px #213d670a,0 1px 2px #213d6708}
 .po-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.po-stat{--tone:#0969df;display:flex;gap:18px;align-items:center;padding:16px 20px;text-align:left;color:#172239;font-size:14px;font-weight:500;line-height:1.35;background:linear-gradient(115deg,white,color-mix(in srgb,var(--tone) 6%,white));border:1px solid color-mix(in srgb,var(--tone) 20%,white);border-radius:14px}
+.po-stat{--tone:#0969df;display:flex;gap:18px;align-items:center;padding:16px 20px;text-align:left;color:#172239;font-size:14px;font-weight:500;line-height:1.35;background:linear-gradient(115deg,white,color-mix(in srgb,var(--tone) 6%,white));border:0;border-radius:14px}
 .po-pending{--tone:#bd7000}.po-returned{--tone:#cf2635}.po-approved{--tone:#078544}
-.po-stat:hover,.po-stat:focus-visible{border-color:var(--tone)}
+.po-stat:hover{filter:brightness(.98)}
+.po-stat:focus-visible{outline:2px solid var(--tone);outline-offset:2px}
 .po-stat strong{display:block;font-size:29px;line-height:1.1;letter-spacing:-.025em;margin-top:5px;color:#101729}
 .po-returned strong{color:#b91c29}
 .po-icon{display:grid;place-items:center;flex:none;height:52px;width:52px;border-radius:16px;color:var(--tone);background:color-mix(in srgb,var(--tone) 11%,white)}
