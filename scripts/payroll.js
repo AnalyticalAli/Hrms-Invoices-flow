@@ -356,11 +356,17 @@ function newForm(){
   if(!f.pd) f.pd = P.monthEnd(f.month);
   return f;
 }
+function payGroupCards(db, selected, model){
+  const counts = Object.fromEntries(P.runGroups(db).map(g=>[g.id, db.employees.filter(e=>P.includesGroup(g.id,e.group)).length]));
+  return `<fieldset class="fieldset"><legend>Employee group</legend>
+          <div class="radio-cards">${P.runGroups(db).map(g=>`<label class="radio-card"><input type="radio" name="pay-ng" value="${esc(g.id)}" data-model="${model}" data-live="change" ${selected===g.id?'checked':''}><span class="col gap4"><span class="medium">${g.id==="BOTH"?"Both groups":esc(g.name)}</span><span class="xs muted">${plural(counts[g.id],'employee')} on record</span></span></label>`).join('')}</div>
+        </fieldset>`;
+}
 function vPayNew(){
   if(!can('prepare')) return denied('Create payroll', 'Only payroll makers can create pay runs.');
   const f = newForm(), db = pdb();
   const dup = P.duplicateRuns(db, f.month, f.group);
-  const counts = Object.fromEntries(P.runGroups(db).map(g=>[g.id, db.employees.filter(e=>P.includesGroup(g.id,e.group)).length]));
+
   const dim = P.daysInMonth(f.month);
   const wdErr = f.tried && (!Number.isInteger(+f.wd) || +f.wd<1 || +f.wd>dim) ? `Enter a whole number from 1 to ${dim}.` : '';
   const pdErr = f.tried && (!f.pd || f.pd<f.month+'-01') ? 'Choose a pay date on or after the first day of the month.' : '';
@@ -368,9 +374,7 @@ function vPayNew(){
     ${pageHead('Create payroll', 'Choose the month and employee group. Your draft saves at every step.', actingAs())}
     <section class="card">
       <div class="card-body pay-form" style="padding-top:20px">
-        <fieldset class="fieldset"><legend>Employee group</legend>
-          <div class="radio-cards">${P.runGroups(db).map(g=>`<label class="radio-card"><input type="radio" name="pay-ng" value="${esc(g.id)}" data-model="ui.pay.newf.group" data-live="change" ${f.group===g.id?'checked':''}><span class="col gap4"><span class="medium">${g.id==="BOTH"?"Both groups":esc(g.name)}</span><span class="xs muted">${plural(counts[g.id],'employee')} on record</span></span></label>`).join('')}</div>
-        </fieldset>
+        ${payGroupCards(db, f.group, "ui.pay.newf.group")}
         <div class="form-grid g3">
           ${field('Payroll month', paySelect('pay-nm','ui.pay.newf.month', f.month, payMonths().map(m=>[m, P.monthLabel(m)])), { for:'pay-nm', req:true })}
           ${field('Working days', inp('pay-nwd','ui.pay.newf.wd', f.wd, { type:'number', min:1, max:dim, live:'change', err:wdErr, attrs:'data-num inputmode="numeric"' }), { for:'pay-nwd', req:true, err:wdErr, help:'Used to prorate loss of pay.' })}
@@ -403,7 +407,15 @@ function vPayRun(){
   if(!can('view')) return denied('Pay run', 'Employees can open their own payslips.');
   const r = P.run(pdb(), ROUTE.params.id);
   if(!r) return `<div class="page">${pageHead('Pay run not found', 'It may have been a draft that was deleted.', actingAs()+'<a class="btn" href="#/payroll">All pay runs</a>')}<section class="card">${emptyState('This pay run doesn’t exist', 'Open the pay run list to find the run you need.', '<a class="btn btn-sm" href="#/payroll">All pay runs</a>', 'neutral')}</section></div>`;
+  if(S.ui.pay.cur!==r.id) resetRoster();
   S.ui.pay.cur = r.id;
+  if(r.status==='draft' && can('prepare') && r.step===2){
+    const dates=[['calendar','Pay period',PD(r.periodStart).getUTCDate()+' – '+fmtD(r.periodEnd)],['calendar','Pay date',fmtD(r.payDate)],['clock','Approval due',fmtD(P.dueDate(pdb(),r))]];
+    return `<div class="page roster-page"><a class="roster-back" href="#/payroll">${ic('chevL',16)} Back to all pay runs</a>
+      <header class="roster-head"><div><div class="row wrap"><h1>${esc(r.label)} pay run</h1>${payBadge(r.status)}</div><span>${esc(groupName(r.group))} &middot; ${esc(r.id)}</span></div>
+      <dl>${dates.map(([icon,label,value])=>`<div><dt>${ic(icon,18)}${label}</dt><dd>${value}</dd></div>`).join('')}</dl></header>
+      ${payWizard(r)}</div>`;
+  }
   const head = pageHead(runTitle(r), `<span class="mono">${esc(r.id)}</span> · ${fmtD(r.periodStart)} – ${fmtD(r.periodEnd)} · pay date ${fmtD(r.payDate)}`, actingAs()+'<a class="btn" href="#/payroll">All pay runs</a>', payBadge(r.status));
   const body = r.status==='draft' && can('prepare') ? payWizard(r) : payReview(r);
   return `<div class="page">${head}${stageTrack(r)}${body}</div>`;
@@ -440,6 +452,13 @@ function payWizard(r){
       <section class="pay-revbox" aria-labelledby="pay-revch-h"><h3 class="section-t" id="pay-revch-h">Since version ${sv.v} <span class="pr-count tnum">${ch.length}</span></h3>${auto?`<p class="small" style="margin:0">Attendance has already updated these figures. Check they answer the reason above, then submit.</p>`:''}${list}</section></div>`;
   }
   const bodies = [stepPeriod, stepEmployees, stepAttendance, stepChanges, stepCheck, stepReview];
+  if(step===2) return `<section class="pay-work"><div class="card">${wiz}</div>
+    <div class="card roster-card">${rev}${stepEmployees(r,v)}</div>
+    <div class="sticky-foot card">${btn('Back',{act:'payStep',a:1,icon:'chevL'})}
+      <span class="pay-saved" title="${fmtDT(r.draft.updatedAt)}">${ic('check',16,3)} All changes saved</span>
+      <span>Selected: <b>${v.totals.count}</b> employees</span><span>Estimated net payroll: <b class="tnum">${inr(v.totals.net)}</b></span>
+      <a class="btn" href="#/payroll">Save &amp; exit</a>${btn('Continue to prepare',{act:'payStep',a:3,cls:'btn-primary',iconR:'chevR'})}
+    </div></section>`;
   const saved = `<span class="xs muted pay-saved" role="status">${ic('check',13,2.5)}Saved ${fmtDT(r.draft.updatedAt)}</span>`;
   const del = !r.versions.length ? btn('Delete draft',{ act:'payDelete', a:r.id, cls:'btn-ghost btn-danger btn-sm' }) : '';
   return `<section class="card pay-work">
@@ -465,43 +484,65 @@ function stepPeriod(r, v){
   const pdErr = (stepIssues(v,1).find(i=>i.code==='payDate')||{}).msg || '';
   const open = P.periodChangeable(r);
   return `${stepHead('Pay period', open ? 'You can change the month or group until you first submit this run.' : 'Month and group are fixed: the approver checked them when this run was first submitted.')}
-    ${kv([['Payroll month', esc(r.label)], ['Employee group', esc(groupName(r.group))], ['Pay period', fmtD(r.periodStart)+' – '+fmtD(r.periodEnd)], ['Calculation', esc(P.CALC_VERSION)]])}
-    ${open ? `<div style="margin-top:12px">${btn('Change month or group',{ act:'payPeriodOpen', a:r.id, cls:'btn-sm', icon:'calendar' })}</div>` : ''}
+    ${kv([['Payroll month', esc(r.label)], ...(open ? [] : [['Employee group', esc(groupName(r.group))]]), ['Pay period', fmtD(r.periodStart)+' – '+fmtD(r.periodEnd)], ['Calculation', esc(P.CALC_VERSION)]])}
+    ${open ? `<div style="margin-top:12px">${btn('Change payroll month',{ act:'payPeriodOpen', a:r.id, cls:'btn-sm', icon:'calendar' })}</div>` : ''}
+    ${open ? `<div style="margin-top:18px">${payGroupCards(pdb(), r.group, "ui.pay.proposedGroup")}</div>` : ''}
     <div class="form-grid" style="margin-top:18px">
       ${field('Working days', inp('pay-wd','ui.pay.in.wd', r.workingDays, { type:'number', min:1, max:dim, live:'change', err:wdErr, attrs:'data-num inputmode="numeric"' }), { for:'pay-wd', req:true, err:wdErr, help:'Used to prorate loss of pay.' })}
       ${field('Pay date', inp('pay-pd','ui.pay.in.pd', r.payDate, { type:'date', live:'change', err:pdErr }), { for:'pay-pd', req:true, err:pdErr, help:P.dueDate(pdb(), r) ? `Approval is due ${fmtD(P.dueDate(pdb(), r))}, ${P.settingAt(pdb(),'approvalLeadDays',r.month)} days before this date.` : 'Approval is due a few days before this date.' })}
     </div>`;
 }
 function eligBadge(el){
-  if(el.code==='eligible') return '<span class="small muted">Eligible</span>';
+  if(el.code==='eligible') return badge('Eligible','success');
   if(el.code==='incomplete') return badge('PAN missing','danger');
   if(el.code==='leave') return badge('On long leave','warning');
   if(el.code==='noSalary') return badge('Missing salary structure','neutral');
   return badge(el.label,'neutral');
 }
-function matchesPayrollSearch(x,q){
-  return !q || [x.emp.name,x.emp.id,x.emp.dept].join(' ').toLowerCase().includes(q);
-}
+const rosterViews = ['All','Selected','Excluded','Ineligible'];
 function bulkEligible(x){ return x.el.selectable && x.el.code==='eligible'; }
+function rosterView(r){
+  const f=S.ui.pay, all=P.roster(pdb(),r), q=(f.eq||'').trim().toLowerCase();
+  const state=x=>!x.el.selectable?'Ineligible':r.draft.selected[x.emp.id]?'Selected':'Excluded';
+  const count=name=>name==='All'?all.length:all.filter(x=>state(x)===name).length;
+  const tab=f.rosterTab||'All';
+  const filtered=all.filter(x=>{
+    const e=x.emp;
+    return (!q || [e.name,e.id,e.email,e.dept].join(' ').toLowerCase().includes(q))
+      && (!f.rosterDept || e.dept===f.rosterDept) && (!f.rosterType || e.group===f.rosterType)
+      && (!f.rosterStatus || x.el.code===f.rosterStatus) && (tab==='All'||state(x)===tab);
+  }).sort((a,b)=>b.el.selectable-a.el.selectable || a.emp.name.localeCompare(b.emp.name));
+  const pages=Math.max(1,Math.ceil(filtered.length/10));
+  const page=Math.min(pages,Math.max(1,+f.rosterPage||1)), start=(page-1)*10;
+  const rows=filtered.slice(start,start+10);
+  return {all,count,tab,filtered,pages,page,start,rows};
+}
+function resetRoster(){
+  Object.assign(S.ui.pay,{eq:'',rosterDept:'',rosterType:'',rosterStatus:'',rosterTab:'All',rosterPage:1});
+}
 function stepEmployees(r, v){
-  const db = pdb(), d = r.draft, q = (S.ui.pay.eq||'').trim().toLowerCase();
-  const all = P.roster(db, r);
-  const picked = all.filter(x=>d.selected[x.emp.id] && x.el.selectable);
-  const off = all.filter(x=>!x.el.selectable);
-  const attn = picked.filter(x=>x.el.code!=='eligible');
-  const rows = all.filter(x=>matchesPayrollSearch(x,q))
-    .sort((a,b)=>(b.el.selectable-a.el.selectable) || a.emp.name.localeCompare(b.emp.name));
-  const eligible = rows.filter(bulkEligible);
-  const allOn = eligible.length && eligible.every(x=>d.selected[x.emp.id]);
-  const hidden = picked.filter(x=>!matchesPayrollSearch(x,q)).length;
-  return `${stepHead('Select employees', `${plural(picked.length,'employee')} selected${attn.length?` · ${attn.length} need attention`:''}${off.length?` · ${off.length} not eligible`:''}`)}
-    <div class="toolbar" style="padding:0 0 12px">
-      <label class="search">${ic('search',16)}<input type="search" id="pay-eq" data-model="ui.pay.eq" data-live="input" value="${esc(S.ui.pay.eq||'')}" placeholder="Name, ID or department" aria-label="Search by name, ID or department"></label>
-      ${btn((allOn?'Clear ':'Select ')+eligible.length+' eligible'+(q?' shown':''),{ act:'paySelectEligible', a:allOn?'0':'1', cls:'btn-sm', disabled:!eligible.length })}
-      ${q?`<span role="status" class="small muted">${rows.length} shown · ${hidden} selected outside this search</span>`:''}
+  const d=r.draft, f=S.ui.pay;
+  const {all,count,tab,filtered,pages,page,start,rows}=rosterView(r);
+  const eligible=rows.filter(bulkEligible), checked=eligible.filter(x=>d.selected[x.emp.id]).length;
+  const allOn=eligible.length>0 && checked===eligible.length;
+  const filter=(label,key,items)=>`<select class="select" aria-label="${label}" data-model="ui.pay.${key}" data-live="change">
+    <option value="">${label}: All</option>${[...new Map(items)].map(([value,name])=>`<option value="${esc(value)}" ${f[key]===value?'selected':''}>${esc(name)}</option>`).join('')}</select>`;
+  const pageBtn=(n,label,icon)=>`<button type="button" class="btn btn-sm" data-act="payRosterPage" data-a="${n}" aria-label="${label}" ${!icon&&n===page?'aria-current="page"':''} ${n<1||n>pages?'disabled':''}>${icon?ic(icon,15):n}</button>`;
+  return `<div class="pay-step-h roster-title"><h2>Select employees</h2>
+    <div class="roster-counts" role="status">${rosterViews.map(name=>`<span>${name==='All'?'Total employees':name} <b>${count(name)}</b></span>`).join('')}</div></div>
+    <div class="roster-tools">
+      <label class="search">${ic('search',16)}<input type="search" id="pay-eq" data-model="ui.pay.eq" data-live="input" value="${esc(f.eq||'')}" placeholder="Search by name, ID or ${all.some(x=>x.emp.email)?'email':'department'}" aria-label="Search employees"></label>
+      ${filter('Department','rosterDept',all.map(x=>[x.emp.dept,x.emp.dept]).sort())}
+      ${filter('Employee type','rosterType',all.map(x=>[x.emp.group,groupName(x.emp.group)]))}
+      ${filter('Status','rosterStatus',all.map(x=>[x.el.code,x.el.label]))}
+      <details class="roster-more"><summary aria-label="Employee list options" title="Employee list options">&#8942;</summary>
+        <div class="card">${btn('Reset filters',{act:'payRosterReset',cls:'btn-ghost'})}${actingAs()}
+        ${!r.versions.length?btn('Delete draft',{act:'payDelete',a:r.id,cls:'btn-ghost btn-danger'}):''}</div></details>
     </div>
+    <div class="roster-tabs" role="group" aria-label="Show employees">${rosterViews.map(name=>`<button type="button" data-act="payRosterTab" data-a="${name}" aria-pressed="${name===tab}">${name} <b>${count(name)}</b></button>`).join('')}</div>
+    ${btn((allOn?'Clear':'Select')+' eligible on this page',{act:'paySelectEligible',a:allOn?'0':'1',cls:'btn-sm roster-mobile-bulk',disabled:!eligible.length})}
     <div class="tbl-wrap"><table class="tbl pay-rt"><caption class="sr-only">Employees in ${esc(groupName(r.group))}</caption><thead><tr>
-      <th scope="col" style="width:44px"><span class="sr-only">Include</span></th><th scope="col">Employee</th><th scope="col">Department</th><th scope="col">Salary basis</th><th scope="col">Status</th>
+      <th scope="col" style="width:44px"><button type="button" role="checkbox" class="roster-all" data-act="paySelectEligible" data-a="${allOn?'0':'1'}" aria-checked="${allOn?'true':checked?'mixed':'false'}" ${eligible.length?'':'disabled'} aria-label="Select eligible employees on this page" title="Select eligible employees on this page">${allOn?ic('check',14):checked?'&minus;':''}</button></th><th scope="col">Employee</th><th scope="col">Department</th><th scope="col" class="num">Salary basis</th><th scope="col">Eligibility</th>
     </tr></thead><tbody>${rows.map(({emp, el})=>{
       const on = !!d.selected[emp.id] && el.selectable;
       const s = P.salaryFor(emp, r.month);
@@ -512,10 +553,12 @@ function stepEmployees(r, v){
         <td class="pay-rt-check"><input type="checkbox" id="pay-sel-${esc(emp.id)}" data-model="ui.pay.in.sel.${esc(emp.id)}" data-live="change" ${on?'checked':''} ${el.selectable?'':'disabled'} aria-describedby="pay-why-${esc(emp.id)}"></td>
         ${td('Employee', `<label for="pay-sel-${esc(emp.id)}" class="col gap4"><span class="medium">${esc(emp.name)}</span><span class="xs muted">${esc(emp.id)}${emp.title?' · '+esc(emp.title):''}</span></label>`, 'pay-rt-main')}
         ${td('Department', esc(emp.dept))}
-        ${td('Salary basis', s?esc(P.basisText(s)):'<span class="muted">—</span>')}
-        ${td('Status', `<div class="col gap4">${eligBadge(el)}<span class="xs muted" id="pay-why-${esc(emp.id)}">${esc(why)}</span>${issues.map(i=>`<span class="xs diff">${esc(i.msg)}</span>`).join('')}</div>`)}
+        ${td('Salary basis', s?`<div class="col num"><b>${inr(s.basis==='annual'?s.ctc:s.monthly)}</b><span class="xs muted">${s.basis==='annual'?'Annual CTC':'Monthly gross'}</span></div>`:'<span class="muted">—</span>')}
+        ${td('Eligibility', `<div class="col gap4">${eligBadge(el)}<span class="xs muted" id="pay-why-${esc(emp.id)}">${esc(why||(!on?'Excluded':''))}</span>${issues.map(i=>`<span class="xs diff">${esc(i.msg)}</span>`).join('')}</div>`)}
       </tr>`;
-    }).join('') || `<tr><td colspan="5">${emptyState('No employees match', 'Try another name or ID.', '', 'neutral')}</td></tr>`}</tbody></table></div>`;
+    }).join('') || `<tr><td colspan="5">${emptyState('No employees match', 'Try another search or reset the filters.', btn('Reset filters',{act:'payRosterReset'}), 'neutral')}</td></tr>`}</tbody></table></div>
+    <div class="roster-pages"><span role="status">Showing ${rows.length?start+1:0}&ndash;${start+rows.length} of ${filtered.length}</span>
+      <nav aria-label="Employee pages">${pageBtn(page-1,'Previous page','chevL')}${Array.from({length:pages},(_,i)=>pageBtn(i+1,'Page '+(i+1))).join('')}${pageBtn(page+1,'Next page','chevR')}</nav></div>`;
 }
 function stepAttendance(r, v){
   if(window.AttendanceUI) AttendanceUI.syncPayroll();
@@ -600,18 +643,25 @@ function issueRow(i){
 }
 function stepCheck(r, v){
   const passed = v.checks.filter(c=>c.ok);
-  return `${stepHead('Check and fix errors', 'Critical errors block submission. Warnings need your confirmation when you submit.')}
-    <div class="pay-chips" role="status">
-      <span class="pay-chip ${v.critical.length?'is-bad':''}">${ic('xCircle',14,2)}${plural(v.critical.length,'critical error')}</span>
-      <span class="pay-chip ${v.warnings.length?'is-warn':''}">${ic('alert',14,2)}${plural(v.warnings.length,'warning')}</span>
-      <span class="pay-chip is-ok">${ic('checkCircle',14,2)}${passed.length} of ${v.checks.length} checks passed</span>
+  const errors = v.critical.length, warnings = v.warnings.length;
+  const reconciled = passed.length === v.checks.length;
+  return `<div class="pay-validation">
+    ${stepHead('Payroll validation')}
+    <div role="status" class="pv-status ${errors?'is-blocked':''}">
+      ${ic(errors?'xCircle':'checkCircle',24,2)}
+      <div><strong>${errors?'Resolve critical errors before submission':'Ready for payroll review'}</strong>
+      <p>${errors?'Use the actions below to review and correct the issues.':'All reconciliation checks passed.'} ${warnings?'Confirm '+(warnings===1?'the warning':'all warnings')+' when you submit.':errors?'':'No errors or warnings.'}</p></div>
     </div>
-    ${v.critical.length?`<h3 class="section-t" style="margin-top:20px">Critical · must fix</h3><ul class="pay-issues">${v.critical.map(issueRow).join('')}</ul>`:''}
-    ${v.warnings.length?`<h3 class="section-t" style="margin-top:20px">Warnings · review</h3><ul class="pay-issues">${v.warnings.map(issueRow).join('')}</ul>`:''}
-    ${!v.issues.length?`<p class="pay-quiet">${ic('checkCircle',16,2)}No errors or warnings. Continue to review and submit.</p>`:''}
-    <details class="pr-details" style="margin-top:16px"><summary>Reconciliation checks</summary>
+    <dl class="pv-totals">
+      <div class="${errors?'is-blocked':''}"><dt>${ic('xCircle',20,2)}Blocking errors</dt><dd>${errors}</dd></div>
+      <div class="${warnings?'is-caution':''}"><dt>${ic('alert',20,2)}Warnings</dt><dd>${warnings}</dd></div>
+      <div class="${reconciled?'is-clear':'is-blocked'}"><dt>${ic('checkCircle',20,2)}Checks passed</dt><dd>${passed.length} / ${v.checks.length}</dd></div>
+    </dl>
+    ${errors?`<section><h3>Critical errors <span class="pay-chip is-bad">${errors}</span></h3><ul class="pay-issues">${v.critical.map(issueRow).join('')}</ul></section>`:''}
+    ${warnings?`<section><h3>Warnings requiring review <span class="pay-chip is-warn">${warnings}</span></h3><ul class="pay-issues">${v.warnings.map(issueRow).join('')}</ul></section>`:''}
+    <details class="pr-details"><summary>Reconciliation checks <span class="pay-chip ${reconciled?'is-ok':'is-bad'}">${passed.length} of ${v.checks.length} passed</span></summary>
       <ul class="pay-checks">${v.checks.map(c=>`<li class="${c.ok?'':'is-bad'}">${ic(c.ok?'check':'x',14,2.5)}<span>${esc(c.label)}</span></li>`).join('')}</ul>
-    </details>`;
+    </details></div>`;
 }
 function ledger(t, note){
   if(!t.count) return '<p class="pr-empty">No employees in this run.</p>';
@@ -633,7 +683,7 @@ function changeTable(rows, labelA, labelB){
 }
 function reviewInputs(r, lines){
   if(!lines.length) return '';
-  return `<h3 class="section-t" style="margin-top:24px">Attendance and salary changes</h3>
+  return `<h3 class="section-t">Attendance and salary changes</h3>
     <div class="tbl-wrap"><table class="tbl pay-rt"><thead><tr>
       <th scope="col">Employee</th><th scope="col">Loss of pay</th><th scope="col">Salary changes</th><th scope="col" class="num">Net pay</th>
     </tr></thead><tbody>${lines.map(l=>{
@@ -664,14 +714,19 @@ function stepReview(r, v){
   return `${stepHead('Review and submit', `This becomes version ${nextV}. You can’t edit it after submitting.`)}
     ${v.critical.length ? alertBox('danger','alert', `<b>${plural(v.critical.length,'critical error')} must be fixed before you submit</b><div>${btn('Check errors',{ act:'payStep', a:5, cls:'btn-xs' })}</div>`) : ''}
     ${ledger(t, `Employer contributions of ${inr(t.employer)} are not part of net pay.`)}
+    <div class="pay-review-grid">
+    <div class="pay-review-lines">
     ${reviewInputs(r,v.lines)}
     ${prior ? `<h3 class="section-t" style="margin-top:24px">Changes from version ${prior.v}</h3>${changeTable(P.compareLines(prior.lines, v.lines), 'Version '+prior.v, 'Version '+nextV)}` : ''}
     ${excluded.length ? `<details class="pr-details" style="margin-top:16px"><summary>${plural(excluded.length,'employee')} not included</summary><ul class="pr-except-list">${excluded.map(e=>`<li><span class="medium">${esc(e.name)}</span><span class="pr-dash" aria-hidden="true">—</span><span class="pr-reason">${esc(e.reason)}</span></li>`).join('')}</ul></details>` : ''}
+    </div>
     <div class="pay-submit">
+      <h3 class="section-t">Approval details</h3>
       ${reviewers.length ? field('Approver', paySelect('pay-rev','ui.pay.rev', f.rev, reviewers.map(u=>[u.id, u.name+' · '+u.title])), { for:'pay-rev', req:true, help:'People who prepared this run can’t approve it.' })
         : alertBox('warning','alert','<b>No approver available</b><span>Everyone with approval rights helped prepare this run. Ask an administrator to assign another payroll checker.</span>')}
       ${field('Note for the approver', ta('pay-note','ui.pay.note', f.note||'', { rows:2, ph:'Includes Abraham’s salary revision.' }), { for:'pay-note', opt:true })}
       ${v.warnings.length ? `<label class="pay-ack ${errs==='ack'?'is-err':''}"><input type="checkbox" id="pay-ack" data-model="ui.pay.ack" data-live="change" ${f.ack?'checked':''} ${errs==='ack'?'aria-invalid="true" aria-describedby="pay-ack-err"':''}><span>I’ve reviewed ${plural(v.warnings.length,'warning')} and they’re correct for this run.</span></label>${errs==='ack'?`<span class="err" id="pay-ack-err">${ic('alertCircle',13,2)}Confirm the warnings to submit.</span>`:''}` : ''}
+    </div>
     </div>`;
 }
 
@@ -735,7 +790,7 @@ function payReview(r){
   const tab = PAY_RUN_TABS.some(([k])=>k===S.ui.pay.tab) ? S.ui.pay.tab : 'summary';
   const vs = r.versions.length>1 ? `<label class="pay-vsel" for="pay-vv"><span class="xs muted">Version</span>${paySelect('pay-vv','ui.pay.viewV', s.v, r.versions.slice().reverse().map(x=>{ const d = P.decisionFor(r, x.v); return [x.v, `v${x.v} · ${d?(d.action==='approved'?'approved':'sent back'):'awaiting decision'}`]; }), { style:'width:auto' })}</label>` : '';
   const draftNote = r.status==='draft' ? alertBox('info','info', `<b>Version ${r.revisionOf+1} is being prepared</b><span>${esc(who(r.draft.updatedBy))} is correcting this run. Below is version ${s.v} as submitted.</span>`) : '';
-  return `${draftNote}<div class="pay-review">
+  return `${draftNote}<div class="pay-review${r.status==='pending'?' pay-awaiting':''}">
     <div class="pay-review-main">
       <div class="pay-tabs-row">
         <div class="pr-tabs" id="pay-tabs" role="tablist" aria-label="Pay run details">${PAY_RUN_TABS.map(([k,l])=>`<button type="button" role="tab" id="pay-tab-${k}" aria-selected="${tab===k}" aria-controls="pay-panel" tabindex="${tab===k?0:-1}" data-act="setModel" data-a="ui.pay.tab" data-b="${k}">${esc(l)}</button>`).join('')}</div>
@@ -750,7 +805,8 @@ function reviewBody(r, s, tab){
   const db = pdb();
   const t = s.totals;
   if(tab==='summary'){
-    return `<div class="pay-sumline"><span class="medium">Version ${s.v}</span><span class="xs muted">Submitted by ${esc(who(s.submittedBy))} · ${fmtDT(s.submittedAt)} · ${esc(s.calc)}</span></div>
+    return `${r.status==='pending'?'<h2 class="card-title">Payroll summary</h2>':''}
+      <div class="pay-sumline"><span class="medium">Version ${s.v}</span><span class="xs muted">Submitted by ${esc(who(s.submittedBy))} · ${fmtDT(s.submittedAt)} · ${esc(s.calc)}</span></div>
       ${ledger(t, `Employer contributions of ${inr(t.employer)} are not part of net pay.`)}
       ${PayrollComposition(s.lines, t)}
       ${s.comment?`<div><h3 class="section-t">Note from ${esc(who(s.submittedBy))}</h3><p class="small pay-quote">“${esc(s.comment)}”</p></div>`:''}
@@ -1295,15 +1351,17 @@ function mPayPeriod(m){
   const dup = P.duplicateRuns(db, m.month, m.group).filter(x=>x.id!==r.id);
   const same = m.month===r.month && m.group===r.group;
   const keepsAdj = m.group===r.group && Object.keys(r.draft.adj||{}).length;
-  return `${head('Change month or group', esc(r.id)+' · draft')}
+  return `${head(m.groupOnly?'Change employee group?':'Change month or group', esc(r.id)+' · draft')}
     <div class="modal-body col gap12">
+      ${m.groupOnly ? `<p>Change <b>${esc(groupName(r.group))}</b> to <b>${esc(groupName(m.group))}</b> for ${esc(r.label)}?</p>` : `
       ${field('Payroll month', paySelect('pay-cm','ui.modal.month', m.month, payMonths().map(x=>[x, P.monthLabel(x)])), { for:'pay-cm', req:true })}
-      ${field('Employee group', paySelect('pay-cg','ui.modal.group', m.group, P.runGroups(db).map(g=>[g.id, g.name])), { for:'pay-cg', req:true })}
+      ${field('Employee group', paySelect('pay-cg','ui.modal.group', m.group, P.runGroups(db).map(g=>[g.id, g.name])), { for:'pay-cg', req:true })}`}
       ${dup.length ? alertBox('danger','alert', `<b>${esc(P.monthLabel(m.month))} · ${esc(groupName(dup[0].group))} already has a pay run.</b><span>${esc(dup[0].id)} is ${esc(P.STATUS[dup[0].status][0].toLowerCase())}. Open it instead, or choose another month.</span><div><a class="btn btn-xs" href="${runHref(dup[0].id)}">Open ${esc(dup[0].id)}</a></div>`)
-        : same ? '' : alertBox('info','info', `<span>This draft becomes <b>${esc(P.monthLabel(m.month))} · ${esc(groupName(m.group))}</b>, with a new run ID to match. Working days reset to the month’s default and the pay date to ${fmtD(P.monthEnd(m.month))}; check both on this step. Attendance overrides are cleared${m.group!==r.group?', and employees are picked again for the new group':keepsAdj?'; one-off salary changes are kept':''}.</span>`)}
+        : same ? '' : m.group!==r.group ? alertBox('warning','alert', `<b>This will reset the draft.</b><span>Employees will be selected again for the new group. Manual selections, exclusions, attendance overrides and one-off salary changes will be cleared.</span><span>The run ID will change. Working days will reset to the monthly default and the pay date to ${fmtD(P.monthEnd(m.month))}.</span>`)
+        : alertBox('info','info', `<span>This draft gets a new run ID. Working days reset to the monthly default and the pay date to ${fmtD(P.monthEnd(m.month))}. Attendance overrides are cleared.${keepsAdj?' One-off salary changes are kept.':''}</span>`)}
       ${m.err?`<p class="err" role="alert">${esc(m.err)}</p>`:''}
     </div>
-    <div class="modal-foot">${btn('Cancel',{ act:'closeModal' })}<span class="grow"></span>${btn('Change period',{ act:'payPeriodSave', cls:'btn-primary', disabled: !!(dup.length||same) })}</div>`;
+    <div class="modal-foot">${btn('Cancel',{ act:'closeModal' })}<span class="grow"></span>${btn(m.groupOnly?'Change group':'Change period',{ act:'payPeriodSave', cls:'btn-primary', disabled: !!(dup.length||same) })}</div>`;
 }
 
 /* ---------- actions ---------- */
@@ -1335,18 +1393,23 @@ ACT.payStep = n => {
 ACT.payFix = (step, emp) => {
   const r = curRun(); if(!r) return;
   if(!payTry(()=>P.setStep(pdb(), me(), r.id, step))) return;
-  if(+step===2 && emp) S.ui.pay.eq = '';
+  if(+step===2 && emp){
+    resetRoster();
+    S.ui.pay.rosterPage = Math.floor(rosterView(r).filtered.findIndex(x=>x.emp.id===emp)/10)+1;
+  }
   S.ui.pay.focus = emp || null;
   render();
   const row = emp && document.getElementById('pay-row-'+emp);
   if(row){ row.scrollIntoView({ block:'center' }); const f = row.querySelector('input:not([disabled]),button'); if(f) f.focus({ preventScroll:true }); }
   else window.scrollTo(0,0);
 };
+ACT.payRosterTab = name => { S.ui.pay.rosterTab=name; S.ui.pay.rosterPage=1; render(); };
+ACT.payRosterReset = () => { resetRoster(); render(); };
+ACT.payRosterPage = n => { S.ui.pay.rosterPage=+n; render(); document.querySelector('.roster-tabs')?.scrollIntoView({block:'nearest'}); };
 ACT.paySelectEligible = on => {
-  const r = curRun(); if(!r) return;
-  const db = pdb();
-  const q = (S.ui.pay.eq||'').trim().toLowerCase();
-  payTry(()=>P.roster(db, r).filter(x=>bulkEligible(x) && matchesPayrollSearch(x,q)).forEach(x=>P.setSelected(db, me(), r.id, x.emp.id, on==='1')));
+  const r=curRun(); if(!r) return;
+  const rows=rosterView(r).rows.filter(bulkEligible);
+  payTry(()=>rows.forEach(x=>P.setSelected(pdb(),me(),r.id,x.emp.id,on==='1')));
   render();
 };
 ACT.payAdjOpen = emp => { openModal({ type:'payadj', emp, f:{ kind:'bonus', label:'', amount:'', reason:'' }, errs:{} }); };
@@ -1376,6 +1439,8 @@ ACT.payPeriodSave = () => {
   try{ r = P.changePeriod(pdb(), me(), m.id, { month:m.month, group:m.group }); }
   catch(e){ if(e.code){ m.err = e.message; render(); return; } throw e; }
   S.ui.modal = null; S.ui.pay.cur = r.id;
+  resetRoster();
+  Object.assign(S.ui.pay, { ack:false, focus:null, lopEdit:{} });
   toast('Now '+runTitle(r)+' · check working days and pay date', 'success');
   go(runHref(r.id));
 };
@@ -1392,7 +1457,21 @@ ACT.paySubmit = id => {
   if(v.warnings.length && !f.ack){ f.subErr = 'ack'; render(); const el = document.getElementById('pay-ack'); if(el) el.focus(); return; }
   if(!f.rev){ toast('Choose an approver.','warning'); return; }
   const nextV = r.versions.length+1;
-  confirmBox(`Submit version ${nextV} for approval?`, `${esc(runTitle(r))} · ${plural(v.totals.count,'employee')} · net ${esc(inr(v.totals.net))}.<br>${esc(who(f.rev))} reviews it next. You can’t edit this version after submitting.`, 'Submit for approval', 'info', () => {
+  const due = P.dueDate(db,r);
+  const summary = `<span class="pay-confirm">
+    <span class="pay-confirm-total">${esc(r.label)} · Net payroll<strong class="tnum">${esc(inr(v.totals.net))}</strong></span>
+    <span class="pay-confirm-meta">
+      <span>Employee group</span><b>${esc(groupName(r.group))}</b>
+      <span>Employees included</span><b>${v.totals.count}</b>
+      <span>Approver</span><b>${esc(who(f.rev))}</b>
+      <span>Approval due</span><b>${due?fmtD(due):'—'}</b>
+    </span>
+    <span class="pay-confirm-check">${ic('checkCircle',17,2)}All blocking checks passed</span>
+    ${v.warnings.length?`<span class="pay-confirm-check">${ic('checkCircle',17,2)}${plural(v.warnings.length,'warning')} acknowledged</span>`:''}
+    <span class="pay-confirm-lock">${ic('lock',18,2)}<span><b>Version ${nextV} will be locked</b>You can’t edit this version after submitting.</span></span>
+    <span class="pay-confirm-note">${ic('info',16)}Submitting for approval doesn’t transfer salaries.</span>
+  </span>`;
+  confirmBox(`Submit version ${nextV} for approval?`, summary, 'Submit for approval', 'info', () => {
     if(payTry(()=>P.submit(db, me(), id, { reviewer:f.rev, comment:f.note, ackWarnings:!!f.ack }))){
       Object.assign(S.ui.pay, { ack:false, note:'', rev:'', subErr:'', tab:'summary', viewV:'' });
       toast(`Version ${nextV} submitted · with ${who(r.reviewer)}`, 'success');
@@ -1585,6 +1664,10 @@ modelHooks = function(path, val){
     }
   }
   const db = S.data.payroll, r = S.ui.pay && P.run(db, S.ui.pay.cur);
+  if(['ui.pay.eq','ui.pay.rosterDept','ui.pay.rosterType','ui.pay.rosterStatus'].includes(path)) S.ui.pay.rosterPage=1;
+  if(path==='ui.pay.proposedGroup' && P.periodChangeable(r) && val!==r.group){
+    openModal({ type:'payperiod', id:r.id, month:r.month, group:val, groupOnly:true, err:'' });
+  }
   if(path.startsWith('ui.pay.in.') && r){
     const [, , , kind, emp] = path.split('.');
     const actor = me();
