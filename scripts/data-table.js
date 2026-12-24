@@ -225,14 +225,14 @@
     return `<th data-col="${esc(colId)}"${sortAttrs}${style}><span class="dt-th-inner">${labelHtml}${sortMark}</span>${resize}</th>`;
   }
 
-  function toolbar(tableId) {
+  function toolbar(tableId, options = {}) {
     const r = resolve(tableId);
     if (!r) return '';
     const f = r.features;
     if (!f.columnVisibility && !f.savedViews) return '';
     let viewsHtml = '';
     if (f.savedViews) {
-      viewsHtml = `<div class="dt-views" role="tablist" aria-label="Table views">${r.views.map(v => {
+      viewsHtml = `<div class="dt-views" role="tablist" aria-label="Table views">${r.views.filter(v=>!options.customOnly||!v.system).map(v => {
         const active = v.id === r.activeViewId;
         const isDef = v.id === r.defaultViewId;
         const menuOpen = ui.viewMenu === tableId + ':' + v.id;
@@ -914,10 +914,11 @@
       columns: [
         { id: 'period', label: 'Pay period', visible: true, locked: true, pin: 'start' },
         { id: 'runId', label: 'Run ID', visible: true },
-        { id: 'stage', label: 'Stage', visible: true },
-        { id: 'version', label: 'Version', visible: true },
+        { id: 'stage', label: 'Status', visible: true },
+        { id: 'version', label: 'Version', visible: false },
         { id: 'employees', label: 'Employees', visible: true },
         { id: 'net', label: 'Net payroll', visible: true },
+        { id: 'updated', label: 'Last updated', visible: true },
         { id: 'actions', label: 'Action', visible: true, locked: true, pin: 'end' }
       ]
     });

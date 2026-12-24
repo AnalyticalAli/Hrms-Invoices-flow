@@ -225,13 +225,33 @@ function inboxRuns(){
 }
 
 /* ---------- overview ---------- */
+const PAY_OVERVIEW_STAGES = {all:'All runs',draft:'Drafts',pending:'Awaiting approval',returned:'Needs correction',approved:'Approved',finalized:'Finalized'};
+function payOverviewStats(runs,selected){
+  return `<div class="po-stats" aria-label="Payroll summary">${[
+    ['all','Total runs','layers'],['pending','Awaiting approval','clock'],
+    ['returned','Needs correction','alertCircle'],['approved','Ready to finalize','checkCircle']
+  ].map(([key,label,icon])=>`<button type="button" class="po-stat po-${key}" data-act="payStage" data-a="${key}" aria-pressed="${key===selected}">
+    <span class="po-icon">${ic(icon,26,1.8)}</span><span>${label}<strong>${key==='all'?runs.length:runs.filter(r=>r.status===key).length}</strong></span>
+  </button>`).join('')}</div>`;
+}
+ACT.payStage = status => {
+  Object.assign(S.ui.pay,{q:'',group:'all',period:'all',status});
+  render();
+  document.getElementById('pay-runs-h')?.scrollIntoView({block:'nearest'});
+};
+function runUpdated(r){
+  if(r.status==='draft') return r.draft.updatedAt;
+  const s=P.latest(r);
+  return r.finalized?.at || P.decisionFor(r,s.v)?.at || s.submittedAt;
+}
 function filteredRuns(){
   const f = S.ui.pay, q = (f.q||'').trim().toLowerCase();
   return pdb().runs.filter(r=>{
+    if(f.period && f.period!=='all' && r.month!==f.period) return false;
     if(f.group && f.group!=='all' && !P.includesGroup(r.group,f.group)) return false;
     if(f.status && f.status!=='all' && r.status!==f.status) return false;
     if(!q) return true;
-    const blob = [r.id, r.label, groupName(r.group), P.STATUS[r.status][0]].join(' ').toLowerCase();
+    const blob = [r.id, r.label, groupName(r.group), PAY_OVERVIEW_STAGES[r.status], P.STATUS[r.status][0]].join(' ').toLowerCase();
     return blob.includes(q);
   }).sort((a,b)=> b.month.localeCompare(a.month) || a.group.localeCompare(b.group));
 }
@@ -241,12 +261,12 @@ function queueItem(x){
   if(r.status==='returned'){ const d = P.decisionFor(r, s.v); meta = `Sent back by ${esc(who(d.by))} · ${fmtDay(d.at)}. ${esc(d.reason)}`; }
   else if(r.status==='draft') meta = `${r.revisionOf?'Revision '+(r.revisionOf+1)+' · ':''}Step ${r.step} of 6, ${esc(PAY_STEPS[r.step-1].toLowerCase())} · saved ${fmtDT(r.draft.updatedAt)}`;
   else if(r.status==='pending'){ const due = P.dueDate(pdb(), r); meta = `Submitted by ${esc(who(s.submittedBy))} · version ${s.v} · ${plural(s.warnings.length,'warning')}${due?' · due '+fmtD(due):''}`; }
-  else if(r.status==='approved'){ const d = P.decisionFor(r, r.approvedVersion); meta = `Approved by ${esc(who(d.by))} · ${fmtDay(d.at)} · version ${r.approvedVersion}`; }
-  const icon = { danger:'alertCircle', pending:'clock', info:'lock', neutral:'edit' }[x.a.tone];
+  else if(r.status==='approved'){ const d = P.decisionFor(r, r.approvedVersion), totals=runNet(r).t; meta = `Approved by ${esc(who(d.by))} · ${fmtDay(d.at)} · ${plural(totals.count,"employee")} &middot; ${inr(totals.net)}`; }
+  const icon = { danger:'alertCircle', pending:'clock', info:'checkCircle', neutral:'edit' }[x.a.tone];
   return `<li class="pay-next-i is-${x.a.tone}">
     <span class="pay-next-ic" aria-hidden="true">${ic(icon,16,2)}</span>
-    <div class="grow col gap4"><span class="medium">${esc(x.a.label)} ${esc(runTitle(r))}</span><span class="small muted pay-clamp">${meta}</span></div>
-    <a class="btn btn-sm ${x.a.tone==='danger'||x.a.tone==='pending'?'btn-primary':''}" href="${runHref(r.id)}" aria-label="${esc(x.a.label+' '+runTitle(r))}">${esc(x.a.label)}</a>
+    <div class="grow col gap4"><span class="medium">${esc(runTitle(r))}</span><span class="small muted pay-clamp">${meta}</span></div>
+    <a class="btn btn-sm ${x.a.tone==='info'||x.a.tone==='pending'?'btn-primary':''}" href="${runHref(r.id)}" aria-label="${esc(x.a.label+' '+runTitle(r))}">${x.a.tone==="danger"?"Review &amp; correct":esc(x.a.label)}</a>
   </li>`;
 }
 function vPayroll(){
@@ -254,8 +274,9 @@ function vPayroll(){
   const f = S.ui.pay;
   const list = filteredRuns();
   const queue = myQueue();
-  const filtersOn = !!(f.q || (f.group && f.group!=='all') || (f.status && f.status!=='all'));
-  const create = can('prepare') ? `<a class="btn btn-primary" href="#/payroll-new">${ic('plus',16,2)}<span>Create payroll</span></a>` : '';
+  const runs=pdb().runs, periods=[...new Set(runs.map(r=>r.month))].sort().reverse();
+  const filtersOn = !!(f.q || (f.period && f.period!=="all") || (f.group && f.group!=='all') || (f.status && f.status!=='all'));
+  const create = can('prepare') ? `<a class="btn btn-primary" href="#/payroll-new">${ic('plus',16,2)}<span>New pay run</span></a>` : '';
   const tid = 'pay-runs';
   const useDt = window.DT && DT.configs[tid];
   const rows = list.map(r=>{
@@ -263,7 +284,8 @@ function vPayroll(){
     const cells = {
       period: td('Pay period', `<a class="medium" href="${runHref(r.id)}">${esc(r.label)}</a><div class="xs muted">${esc(groupName(r.group))}</div>`, 'pay-rt-main'),
       runId: td('Run ID', `<span class="mono">${esc(r.id)}</span>`),
-      stage: td('Stage', `<div class="col gap4">${payBadge(r.status)}<span class="xs muted">${runOwnerLine(r)}</span></div>`),
+      stage: td('Status', badge(r.status==='returned'?'Needs correction':P.STATUS[r.status][0],P.STATUS[r.status][1])),
+      updated: td('Last updated',fmtDay(runUpdated(r))),
       version: td('Version', `<span class="small">${esc(runVersionText(r))}</span>`),
       employees: td('Employees', `<span class="tnum">${n.t.count||'—'}</span>`, 'num'),
       net: td('Net payroll', n.t.count?`<span class="tnum medium">${inr(n.t.net)}</span>${n.live?'<div class="xs muted">Draft figure</div>':''}`:'<span class="muted">—</span>', 'num'),
@@ -279,25 +301,35 @@ function vPayroll(){
     }).join('')}</tr>`;
   }).join('');
   const heads = useDt
-    ? DT.th(tid,'period','Pay period')+DT.th(tid,'runId','Run ID')+DT.th(tid,'stage','Stage')+DT.th(tid,'version','Version')+DT.th(tid,'employees','Employees','num')+DT.th(tid,'net','Net payroll','num')+DT.th(tid,'actions','<span class="sr-only">Action</span>','right')
-    : `<th scope="col">Pay period</th><th scope="col">Run ID</th><th scope="col">Stage</th><th scope="col">Version</th><th scope="col" class="num">Employees</th><th scope="col" class="num">Net payroll</th><th scope="col" class="right"><span class="sr-only">Action</span></th>`;
+    ? DT.th(tid,'period','Pay period')+DT.th(tid,'runId','Run ID')+DT.th(tid,'stage','Status')+DT.th(tid,'version','Version')+DT.th(tid,'employees','Employees','num')+DT.th(tid,'net','Net payroll','num')+DT.th(tid,'updated','Last updated')+DT.th(tid,'actions','Action','right')
+    : `<th scope="col">Pay period</th><th scope="col">Run ID</th><th scope="col">Status</th><th scope="col">Last updated</th><th scope="col">Version</th><th scope="col" class="num">Employees</th><th scope="col" class="num">Net payroll</th><th scope="col" class="right"><span class="sr-only">Action</span></th>`;
   const table = list.length ? `${useDt?DT.wrapOpen(tid,'pay-rt'):'<div class="tbl-wrap"><table class="tbl pay-rt">'}${`<caption class="sr-only">Pay runs</caption><thead><tr>${heads}</tr></thead><tbody>${rows}</tbody>`}${useDt?DT.wrapClose():'</table></div>'}`
     : emptyState(filtersOn?'No pay runs match':'No pay runs yet', filtersOn?'Try another group or status, or clear the search.':'Create a pay run to start preparing payroll.', filtersOn?btn('Clear filters',{act:'payClear',cls:'btn-sm'}):create, 'neutral');
-  return `<div class="page">
-    ${pageHead('Payroll', 'Prepare, check, approve and finalize pay runs. Salary transfers happen outside APTCORE.', actingAs()+create)}
-    <section class="card" aria-labelledby="pay-next-h">
-      <div class="card-head"><h2 class="card-title" id="pay-next-h">Needs your action</h2><span class="xs muted">${plural(queue.length,'item')}</span></div>
-      ${queue.length ? `<ul class="pay-next">${queue.map(queueItem).join('')}</ul>` : `<p class="pay-quiet">${ic('checkCircle',16,2)}Nothing needs you right now.</p>`}
+  return `<div class="page po-page">
+    ${pageHead('Payroll','Prepare, review, approve and finalize pay runs.',actingAs()+create)}
+    ${payOverviewStats(runs,f.status)}
+    <section class="card po-attention" aria-labelledby="pay-next-h">
+      <div class="card-head">${ic(queue.length?'alertCircle':'checkCircle',20)}<h2 class="card-title" id="pay-next-h">Requires attention</h2><span class="po-count">${queue.length}</span>
+        ${queue.length>2?btn(f.showAllActions?'Show fewer':'View all actions',{act:'payExpandActions',cls:'btn-ghost btn-sm'}):''}</div>
+      ${queue.length ? `<ul class="pay-next">${queue.slice(0,f.showAllActions?queue.length:2).map(queueItem).join('')}</ul>` : `<p class="pay-quiet">${ic('checkCircle',16,2)}Nothing needs you right now.</p>`}
     </section>
-    <section class="card" aria-labelledby="pay-runs-h">
+    <section class="card po-runs" aria-labelledby="pay-runs-h">
       <div class="card-head"><h2 class="card-title" id="pay-runs-h">Pay runs</h2><span class="xs muted" aria-live="polite">${plural(list.length,'run')}</span></div>
-      <div class="toolbar">
-        <label class="search">${ic('search',16)}<input type="search" id="pay-q" data-model="ui.pay.q" data-live="input" value="${esc(f.q||'')}" placeholder="PR-2026-11-SAL" aria-label="Search pay runs"></label>
-        ${paySelect('pay-group','ui.pay.group', f.group||'all', [['all','All groups'], ...P.runGroups(pdb()).map(g=>[g.id, g.name])], { aria:'Employee group', style:'width:auto' })}
-        ${paySelect('pay-status','ui.pay.status', f.status||'all', [['all','All stages'], ...Object.entries(P.STATUS).map(([k,v])=>[k, v[0]])], { aria:'Stage', style:'width:auto' })}
-        ${filtersOn?btn('Clear filters',{act:'payClear',cls:'btn-ghost btn-sm'}):''}
+      <div class="po-tabs" role="group" aria-label="Filter by status">
+        ${Object.entries(PAY_OVERVIEW_STAGES).map(([key,label])=>{
+          const count=key==='all'?runs.length:runs.filter(r=>r.status===key).length;
+          if(key==='draft'&&!count&&f.status!==key) return '';
+          return `<button type="button" data-act="setModel" data-a="ui.pay.status" data-b="${key}" aria-pressed="${f.status===key}">${label}<span>${count}</span></button>`;
+        }).join('')}
       </div>
-      ${useDt?`<div style="padding:0 20px">${DT.toolbar(tid)}</div>`:''}
+      <div class="toolbar po-tools">
+        <label class="search">${ic('search',16)}<input type="search" id="pay-q" data-model="ui.pay.q" data-live="input" value="${esc(f.q||'')}" placeholder="Search pay runs..." aria-label="Search pay runs"></label>
+        ${paySelect('pay-period','ui.pay.period',f.period||'all',[['all','Pay period'],...periods.map(m=>[m,P.monthLabel(m)])],{aria:'Pay period',style:'width:auto'})}
+        ${paySelect('pay-group','ui.pay.group', f.group||'all', [['all','All groups'], ...P.runGroups(pdb()).map(g=>[g.id, g.name])], { aria:'Employee group', style:'width:auto' })}
+        ${paySelect('pay-status','ui.pay.status', f.status||'all', Object.entries(PAY_OVERVIEW_STAGES).map(([k,v])=>[k,k==='all'?'Status':v]), { aria:'Stage', style:'width:auto' })}
+        ${filtersOn?btn('Clear filters',{act:'payClear',cls:'btn-ghost btn-sm'}):''}
+        ${useDt?DT.toolbar(tid,{customOnly:true}):''}
+      </div>
       ${table}
     </section>
   </div>`;
@@ -1255,7 +1287,8 @@ function mPayPeriod(m){
 
 /* ---------- actions ---------- */
 function curRun(){ return P.run(pdb(), S.ui.pay.cur); }
-ACT.payClear = () => { Object.assign(S.ui.pay, { q:'', group:'all', status:'all' }); render(); };
+ACT.payExpandActions = () => { S.ui.pay.showAllActions=!S.ui.pay.showAllActions; render(); };
+ACT.payClear = () => { Object.assign(S.ui.pay, { period:'all', q:'', group:'all', status:'all' }); render(); };
 ACT.payCreate = () => {
   const f = newForm(); f.tried = true;
   const dim = P.daysInMonth(f.month);
