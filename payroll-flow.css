@@ -4,6 +4,13 @@
 .pay-as{box-sizing:border-box;max-width:100%;display:inline-flex;align-items:center;gap:8px;padding:4px 4px 4px 10px;border:1px dashed var(--border-2);border-radius:10px;background:var(--surface-2)}
 .pay-as-l{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--text-3);white-space:nowrap}
 .pay-as .select{height:32px;font-size:13px}
+.page-head .row:has(>.pay-as){min-width:0;max-width:100%}
+.page-head .pay-as{min-width:0}
+@media(max-width:860px){
+  body:has(.pay-as) .topbar .k-cmd{width:36px}
+  body:has(.pay-as) .topbar .k-cmd-mini{display:grid}
+  body:has(.pay-as) .topbar .k-cmd:not(.open) .k-cmd-panel{display:none}
+}
 .pay-late{color:var(--danger);font-weight:600}
 .pay-warn{color:var(--warning);font-weight:600}
 .pay-up{color:var(--success)}
@@ -46,6 +53,21 @@
 .pay-step-h p{margin:0}
 .pay-saved{display:inline-flex;align-items:center;gap:4px}
 .pay-saved svg{color:var(--success)}
+.pay-deadline,.pay-draft-summary,.pay-draft-summary>span,.pay-prepare,.pay-prepare button{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.pay-deadline,.pay-draft-summary{margin:0;background:var(--surface-3);color:var(--text-2);font-size:13px;padding:12px 20px}
+.pay-deadline{border-radius:8px}
+.pay-draft-summary{justify-content:space-between;border-bottom:1px solid var(--divider)}
+.pay-prepare{margin:14px 20px 0;gap:12px;border-bottom:1px solid var(--divider)}
+.pay-prepare button{background:transparent;color:var(--text-2);font:inherit;font-size:14px;font-weight:500;min-height:44px;padding:6px;border:0;border-bottom:2px solid transparent;cursor:pointer}
+.pay-prepare button:hover{background:var(--surface-3)}
+.pay-prepare button[aria-pressed=true]{color:var(--text);font-weight:600;border-bottom-color:currentColor}
+.pay-prepare .pay-chip{height:22px;font-size:12px;padding:0 7px}
+@media(max-width:540px){
+  .pay-prepare{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-inline:12px}
+  .pay-prepare button{justify-content:center;align-self:stretch}
+  .pay-work .sticky-foot{flex-wrap:wrap}
+  .pay-work .sticky-foot .btn-primary{width:100%;justify-content:center}
+}
 .pay-num{width:96px;height:34px}
 .pay-hl td{background:var(--primary-soft)!important}
 tr.is-off td{color:var(--text-3)}
