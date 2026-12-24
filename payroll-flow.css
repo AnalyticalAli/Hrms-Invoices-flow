@@ -180,3 +180,18 @@ tr.is-off td{color:var(--text-3)}
 .pay-mini li.cur{color:var(--text);font-weight:500}
 .pay-mini li.cur::before{border-color:var(--primary);background:var(--primary-soft)}
 .pay-coming{background:var(--surface-2)}
+
+/* Payroll search and report period */
+input.pay-choice.select{min-width:0;max-width:100%;padding-right:30px;text-overflow:ellipsis;cursor:pointer}
+input.pay-choice[aria-expanded=true]{cursor:text;border-color:var(--accent-500);outline:2px solid var(--accent-100);outline-offset:1px}
+.pay-options{position:fixed;inset:auto;margin:0;padding:5px;border:1px solid var(--border);border-radius:12px;background:white;color:var(--text);box-shadow:0 8px 28px #13294220;overflow-y:auto;overscroll-behavior:contain;font-size:13px;white-space:normal}
+.pay-options [role=option],.pay-options .pay-empty{display:flex;align-items:center;gap:8px;min-height:38px;padding:8px 10px;border-radius:7px;text-align:left}
+.pay-options [role=option]{cursor:pointer}
+.pay-options [aria-selected=true]{font-weight:600;color:var(--accent-700)}
+.pay-options .is-active,.pay-options [role=option]:hover{background:var(--accent-50)}
+.pay-options .is-active{outline:1px solid var(--accent-500);outline-offset:-1px}
+.pr-page .pr-context{justify-content:flex-start;align-items:center;padding:14px 16px;gap:12px 18px}
+.pr-context .pr-run{width:auto;flex:1 1 290px;max-width:400px;min-width:0;flex-direction:row;align-items:center;gap:10px}
+.pr-context .pr-run-l{white-space:nowrap}
+.pr-context .pay-src{flex:1 1 240px}
+@media(max-width:600px){.pr-context .pr-run{max-width:100%}.pr-context .seg{width:100%}.pr-context .seg button{flex:1}}

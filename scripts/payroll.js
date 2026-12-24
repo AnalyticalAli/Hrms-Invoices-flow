@@ -70,11 +70,110 @@ window.PROTO_PERSON = () => {
 };
 
 /* ---------- role switcher (prototype only) ---------- */
+function paySelect(id,model,value,options,o={}){
+  const items=options.map(x=>Array.isArray(x)?x:[x,x]);
+  const current=items.find(x=>String(x[0])===String(value))||items[0];
+  const label=current?.[1]||'';
+  const width=o.style==='width:auto'?Math.min(44,Math.max(16,label.length+6))+'ch':'100%';
+  return `<input class="select pay-choice" type="text" id="${id}" style="width:${width}" autocomplete="off" spellcheck="false"
+    role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="${id}-options"
+    ${o.aria?`aria-label="${esc(o.aria)}"`:''} value="${esc(label)}" placeholder="Search options"
+    data-path="${esc(model)}" data-items="${esc(JSON.stringify(items))}" data-current="${esc(current?.[0]??'')}" ${!current||o.disabled?'disabled':''}>
+    <span id="${id}-options" class="pay-options" popover="manual" role="listbox" aria-label="${esc(o.aria||'Options')}"></span>`;
+}
+
+(()=>{
+  let active;
+  function close(){
+    if(!active) return;
+    const {input,list}=active;
+    active=null;
+    input.value=input.defaultValue;
+    input.setAttribute('aria-expanded','false');
+    input.removeAttribute('aria-activedescendant');
+    if(list.isConnected) list.hidePopover();
+  }
+  function highlight(index){
+    const {input,list}=active;
+    const rows=list.querySelectorAll('[role=option]');
+    active.index=Math.max(0,Math.min(index,rows.length-1));
+    rows.forEach((row,i)=>row.classList.toggle('is-active',i===active.index));
+    const row=rows[active.index];
+    if(!row){ input.removeAttribute('aria-activedescendant'); return; }
+    input.setAttribute('aria-activedescendant',row.id);
+    row.scrollIntoView({block:'nearest'});
+  }
+  function filter(){
+    const {input,list,items}=active;
+    const words=input.value.toLowerCase().trim().split(/\s+/);
+    const matches=active.matches=items.filter(item=>words.every(w=>(item.join(' ')+' '+(P.STATUS[item[2]]?.[0]||'')).toLowerCase().includes(w)));
+    list.innerHTML=matches.map(([value,label,status],i)=>{
+      const selected=String(value)===input.dataset.current;
+      return `<span role="option" id="${input.id}-opt-${i}" data-index="${i}" aria-selected="${selected}">
+        <span class="grow">${esc(label)}</span>${status?badge(P.STATUS[status][0],P.STATUS[status][1]):''}
+        ${selected?ic('check',15):''}</span>`;
+    }).join('')||'<span class="pay-empty" role="status">No matches. Try another search.</span>';
+    highlight(input.value?0:matches.findIndex(x=>String(x[0])===input.dataset.current));
+  }
+  function open(input,typed=false){
+    if(active?.input===input) return;
+    close();
+    const list=document.getElementById(input.id+'-options');
+    const box=input.getBoundingClientRect(), below=innerHeight-box.bottom-12;
+    const above=below<230 && box.top>below;
+    const width=Math.min(innerWidth-24,Math.max(box.width,input.id==='pay-report-run'?420:288));
+    Object.assign(list.style,{width:width+'px',left:Math.max(12,Math.min(box.left,innerWidth-width-12))+'px',
+      top:above?'auto':box.bottom+5+'px',bottom:above?innerHeight-box.top+5+'px':'auto',
+      maxHeight:Math.min(320,above?box.top-12:below)+'px'});
+    active={input,list,items:JSON.parse(input.dataset.items)};
+    if(!typed) input.value='';
+    input.setAttribute('aria-expanded','true');
+    list.showPopover();
+    filter();
+  }
+  function choose(index){
+    const {input,matches}=active;
+    if(!matches[index]) return;
+    close();
+    ACT.setModel(input.dataset.path,String(matches[index][0]));
+    document.getElementById(input.id)?.focus({preventScroll:true});
+  }
+  document.addEventListener('click',e=>{
+    const row=e.target.closest('.pay-options [role=option]');
+    if(row && active){e.preventDefault(); choose(+row.dataset.index);}
+    else if(e.target.matches('.pay-choice:enabled')) open(e.target);
+  });
+  document.addEventListener('mousedown',e=>{
+    if(e.target.closest('.pay-options')) e.preventDefault();
+  });
+  document.addEventListener('focusin',e=>{
+    if(e.target.matches('.pay-choice')) e.target.select();
+  });
+  document.addEventListener('focusout',e=>{if(active?.input===e.target) close();});
+  document.addEventListener('input',e=>{
+    if(!e.target.matches('.pay-choice')) return;
+    if(active?.input===e.target) filter(); else open(e.target,true);
+  });
+  document.addEventListener('keydown',e=>{
+    if(!e.target.matches('.pay-choice')||e.isComposing) return;
+    const step=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;
+    if(!step && e.key!=='Enter' && !(active && e.key==='Escape')) return;
+    e.preventDefault(); e.stopPropagation();
+    if(!active || active.input!==e.target) open(e.target);
+    else if(step) highlight(active.index+step);
+    else if(e.key==='Enter') choose(active.index);
+    else {close(); e.target.select();}
+  },true);
+  window.addEventListener('resize',close);
+  document.addEventListener('scroll',e=>{
+    if(active && e.target!==active.list && e.target!==active.input) close();
+  },true);
+})();
 function actingAs(){
   const u = me();
   const opts = pdb().users.map(x=>[x.id, x.name+' · '+x.roles.map(r=>P.ROLE_LABEL[r]).join(' & ')+(x.attendance==='manager'?' · Team lead':'')]);
   return `<label class="pay-as" for="pay-actor"><span class="pay-as-l">${ic('flask',13,2)}Prototype · acting as</span>
-    ${sel('pay-actor','settings.payroll.actor', u.id, opts, { style:'width:auto' })}</label>`;
+    ${paySelect('pay-actor','settings.payroll.actor', u.id, opts, { style:'width:auto' })}</label>`;
 }
 function denied(title, body){
   const own = can('payslips.own');
@@ -194,8 +293,8 @@ function vPayroll(){
       <div class="card-head"><h2 class="card-title" id="pay-runs-h">Pay runs</h2><span class="xs muted" aria-live="polite">${plural(list.length,'run')}</span></div>
       <div class="toolbar">
         <label class="search">${ic('search',16)}<input type="search" id="pay-q" data-model="ui.pay.q" data-live="input" value="${esc(f.q||'')}" placeholder="PR-2026-11-SAL" aria-label="Search pay runs"></label>
-        ${sel('pay-group','ui.pay.group', f.group||'all', [['all','All groups'], ...P.runGroups(pdb()).map(g=>[g.id, g.name])], { aria:'Employee group', style:'width:auto' })}
-        ${sel('pay-status','ui.pay.status', f.status||'all', [['all','All stages'], ...Object.entries(P.STATUS).map(([k,v])=>[k, v[0]])], { aria:'Stage', style:'width:auto' })}
+        ${paySelect('pay-group','ui.pay.group', f.group||'all', [['all','All groups'], ...P.runGroups(pdb()).map(g=>[g.id, g.name])], { aria:'Employee group', style:'width:auto' })}
+        ${paySelect('pay-status','ui.pay.status', f.status||'all', [['all','All stages'], ...Object.entries(P.STATUS).map(([k,v])=>[k, v[0]])], { aria:'Stage', style:'width:auto' })}
         ${filtersOn?btn('Clear filters',{act:'payClear',cls:'btn-ghost btn-sm'}):''}
       </div>
       ${useDt?`<div style="padding:0 20px">${DT.toolbar(tid)}</div>`:''}
@@ -237,7 +336,7 @@ function vPayNew(){
           <div class="radio-cards">${P.runGroups(db).map(g=>`<label class="radio-card"><input type="radio" name="pay-ng" value="${esc(g.id)}" data-model="ui.pay.newf.group" data-live="change" ${f.group===g.id?'checked':''}><span class="col gap4"><span class="medium">${g.id==="BOTH"?"Both groups":esc(g.name)}</span><span class="xs muted">${plural(counts[g.id],'employee')} on record</span></span></label>`).join('')}</div>
         </fieldset>
         <div class="form-grid g3">
-          ${field('Payroll month', sel('pay-nm','ui.pay.newf.month', f.month, payMonths().map(m=>[m, P.monthLabel(m)])), { for:'pay-nm', req:true })}
+          ${field('Payroll month', paySelect('pay-nm','ui.pay.newf.month', f.month, payMonths().map(m=>[m, P.monthLabel(m)])), { for:'pay-nm', req:true })}
           ${field('Working days', inp('pay-nwd','ui.pay.newf.wd', f.wd, { type:'number', min:1, max:dim, live:'change', err:wdErr, attrs:'data-num inputmode="numeric"' }), { for:'pay-nwd', req:true, err:wdErr, help:'Used to prorate loss of pay.' })}
           ${field('Pay date', inp('pay-npd','ui.pay.newf.pd', f.pd, { type:'date', live:'change', err:pdErr }), { for:'pay-npd', req:true, err:pdErr, help:'The date your bank transfer is planned. APTCORE doesn’t send it.' })}
         </div>
@@ -516,7 +615,7 @@ function stepReview(r, v){
     ${prior ? `<h3 class="section-t" style="margin-top:24px">Changes from version ${prior.v}</h3>${changeTable(P.compareLines(prior.lines, v.lines), 'Version '+prior.v, 'Version '+nextV)}` : ''}
     ${excluded.length ? `<details class="pr-details" style="margin-top:16px"><summary>${plural(excluded.length,'employee')} not included</summary><ul class="pr-except-list">${excluded.map(e=>`<li><span class="medium">${esc(e.name)}</span><span class="pr-dash" aria-hidden="true">—</span><span class="pr-reason">${esc(e.reason)}</span></li>`).join('')}</ul></details>` : ''}
     <div class="pay-submit">
-      ${reviewers.length ? field('Approver', sel('pay-rev','ui.pay.rev', f.rev, reviewers.map(u=>[u.id, u.name+' · '+u.title])), { for:'pay-rev', req:true, help:'People who prepared this run can’t approve it.' })
+      ${reviewers.length ? field('Approver', paySelect('pay-rev','ui.pay.rev', f.rev, reviewers.map(u=>[u.id, u.name+' · '+u.title])), { for:'pay-rev', req:true, help:'People who prepared this run can’t approve it.' })
         : alertBox('warning','alert','<b>No approver available</b><span>Everyone with approval rights helped prepare this run. Ask an administrator to assign another payroll checker.</span>')}
       ${field('Note for the approver', ta('pay-note','ui.pay.note', f.note||'', { rows:2, ph:'Includes Abraham’s salary revision.' }), { for:'pay-note', opt:true })}
       ${v.warnings.length ? `<label class="pay-ack ${errs==='ack'?'is-err':''}"><input type="checkbox" id="pay-ack" data-model="ui.pay.ack" data-live="change" ${f.ack?'checked':''} ${errs==='ack'?'aria-invalid="true" aria-describedby="pay-ack-err"':''}><span>I’ve reviewed ${plural(v.warnings.length,'warning')} and they’re correct for this run.</span></label>${errs==='ack'?`<span class="err" id="pay-ack-err">${ic('alertCircle',13,2)}Confirm the warnings to submit.</span>`:''}` : ''}
@@ -581,7 +680,7 @@ function payReview(r){
   }
   const s = viewVersion(r);
   const tab = PAY_RUN_TABS.some(([k])=>k===S.ui.pay.tab) ? S.ui.pay.tab : 'summary';
-  const vs = r.versions.length>1 ? `<label class="pay-vsel" for="pay-vv"><span class="xs muted">Version</span>${sel('pay-vv','ui.pay.viewV', s.v, r.versions.slice().reverse().map(x=>{ const d = P.decisionFor(r, x.v); return [x.v, `v${x.v} · ${d?(d.action==='approved'?'approved':'sent back'):'awaiting decision'}`]; }), { style:'width:auto' })}</label>` : '';
+  const vs = r.versions.length>1 ? `<label class="pay-vsel" for="pay-vv"><span class="xs muted">Version</span>${paySelect('pay-vv','ui.pay.viewV', s.v, r.versions.slice().reverse().map(x=>{ const d = P.decisionFor(r, x.v); return [x.v, `v${x.v} · ${d?(d.action==='approved'?'approved':'sent back'):'awaiting decision'}`]; }), { style:'width:auto' })}</label>` : '';
   const draftNote = r.status==='draft' ? alertBox('info','info', `<b>Version ${r.revisionOf+1} is being prepared</b><span>${esc(who(r.draft.updatedBy))} is correcting this run. Below is version ${s.v} as submitted.</span>`) : '';
   return `${draftNote}<div class="pay-review">
     <div class="pay-review-main">
@@ -739,7 +838,7 @@ function vPayPayslips(){
     ${pageHead('Payslips', 'Issued when a pay run is finalized. Employees see only their own.', actingAs()+(r&&all?btn(`Download all (${all})`,{ act:'payslipBulk', a:r.id, icon:'download' }):''))}
     <section class="card">
       <div class="toolbar" style="padding-top:16px">
-        ${finals.length?sel('pay-psrun','ui.pay.psRun', S.ui.pay.psRun, finals.map(x=>[x.id, runTitle(x)+' · v'+x.finalized.v]), { aria:'Pay run', style:'width:auto' }):''}
+        ${finals.length?paySelect('pay-psrun','ui.pay.psRun', S.ui.pay.psRun, finals.map(x=>[x.id, runTitle(x)+' · v'+x.finalized.v]), { aria:'Pay run', style:'width:auto' }):''}
         <label class="search">${ic('search',16)}<input type="search" id="pay-psq" data-model="ui.pay.psq" data-live="input" value="${esc(S.ui.pay.psq||'')}" placeholder="Name or employee ID" aria-label="Search payslips"></label>
         <span class="xs muted" aria-live="polite">${plural(rows.length,'payslip')}</span>
       </div>
@@ -749,12 +848,13 @@ function vPayPayslips(){
           const heads=useDt?DT.th(tid,'employee','Employee')+DT.th(tid,'net','Net pay','num')+DT.th(tid,'issued','Issued')+DT.th(tid,'access','Employee access')+DT.th(tid,'actions','<span class="sr-only">Actions</span>','right')
             :'<th scope="col">Employee</th><th scope="col" class="num">Net pay</th><th scope="col">Issued</th><th scope="col">Employee access</th><th scope="col" class="right"><span class="sr-only">Actions</span></th>';
           const body=rows.map(ps=>{
+            const email=lastPayslipEmail(ps);
             const cells={
               employee:td('Employee', `<span class="medium">${esc(ps.line.name)}</span><div class="xs muted">${esc(ps.empId)} · ${esc(ps.line.dept)}</div>`, 'pay-rt-main'),
               net:td('Net pay', `<span class="tnum medium">${inr(ps.line.net)}</span>`, 'num'),
               issued:td('Issued', `<span class="small">${fmtDT(ps.issuedAt)}</span><div class="xs muted">by ${esc(who(ps.issuedBy))}</div>`),
-              access:td('Employee access', payslipActivity(ps)),
-              actions:td('Actions', `<div class="actions">${btn('View',{ act:'payslipOpen', a:ps.id, cls:'btn-xs', aria:'View payslip for '+ps.line.name })}${btn('',{ act:'payslipDownload', a:ps.id, cls:'btn-xs btn-ghost', icon:'download', aria:'Download payslip for '+ps.line.name })}</div>`, 'right')
+              access:td('Employee access', payslipActivity(ps)+(email?`<div class="xs muted">Email simulated ${fmtDT(email.at)}</div>`:'')),
+              actions:td('Actions', `<div class="actions">${btn('View',{ act:'payslipOpen', a:ps.id, cls:'btn-xs', aria:'View payslip for '+ps.line.name })}${btn('',{ act:'payslipDownload', a:ps.id, cls:'btn-xs btn-ghost', icon:'download', aria:'Download payslip for '+ps.line.name })}${btn('Email',{act:'payslipEmail',a:ps.id,cls:'btn-xs',icon:'send',aria:'Email payslip to '+ps.line.name})}</div>`, 'right')
             };
             if(!useDt) return `<tr>${Object.values(cells).join('')}</tr>`;
             const rsv=DT.resolve(tid); return `<tr>${rsv.layout.order.map(id=>rsv.layout.visible[id]===false?'':(cells[id]||'').replace(/^<td/, `<td data-col="${id}"`)).join('')}</tr>`;
@@ -916,13 +1016,19 @@ function vPayReports(){
   const headActions = actingAs();
   if(!r) return `<div class="page">${pageHead('Payroll reports','Figures from submitted and finalized pay runs.', headActions)}<section class="card">${emptyState('No submitted pay runs','Reports use submitted versions. Submit a pay run first.', '<a class="btn btn-sm" href="#/payroll">Open pay runs</a>', 'neutral')}</section></div>`;
   S.ui.pay.reportRun = r.id;
+  if(!r.year) S.ui.pay.monthlyRun=r.id;
   const tab = PAY_REPORT_TABS.some(([k])=>k===S.ui.pay.reportTab) ? S.ui.pay.reportTab : 'overview';
   const src = reportSource(r);
   const lines = reportLines(r);
   return `<div class="page pr-page">
     ${pageHead('Payroll reports', 'Figures come from the submitted versions of each run. Drafts are left out.', headActions+(tab==='register'&&lines.length?btn('Export CSV',{ act:'payExport', a:r.id, icon:'download' }):''))}
     <div class="pr-context">
-      <label class="pr-run" for="pay-report-run"><span class="pr-run-l">Period</span>${sel('pay-report-run','ui.pay.reportRun', r.id, [...annualReports().map(x=>[x.id,runTitle(x)]), ...reportRuns().map(x=>[x.id, runTitle(x)+' · '+P.STATUS[x.status][0]])], { style:'width:100%' })}</label>
+      ${seg('Report period','ui.pay.reportMode',[{v:'monthly',l:'Monthly'},{v:'annual',l:'Annual'}],r.year?'annual':'monthly')}
+      <label class="pr-run" for="pay-report-run"><span class="pr-run-l">${r.year?'Calendar year':'Pay run'}</span>
+        ${paySelect('pay-report-run','ui.pay.reportRun',r.id,r.year
+          ? annualReports().map(x=>[x.id,x.year])
+          : reportRuns().map(x=>[x.id,runTitle(x),x.status]))}
+      </label>
       <span class="pay-src">${r.year?badge("Annual",src.tone):badge(P.STATUS[r.status][0], P.STATUS[r.status][1])}<span class="small muted">${esc(src.text)}</span></span>
     </div>
     <div class="pr-tabs" id="pr-tabs" role="tablist" aria-label="Payroll reports">${PAY_REPORT_TABS.map(([k,l])=>`<button type="button" role="tab" id="pr-tab-${k}" aria-selected="${tab===k}" aria-controls="pr-panel" tabindex="${tab===k?0:-1}" data-act="setModel" data-a="ui.pay.reportTab" data-b="${k}">${esc(l)}</button>`).join('')}</div>
@@ -1025,9 +1131,9 @@ function vPayActivity(){
       : alertBox('danger','alert', `<b>Entry ${check.brokenAt} doesn’t match its record</b><span>The activity log was changed outside APTCORE. Treat entries from #${check.brokenAt} on as unreliable and contact your administrator.</span>`)}
     <section class="card">
       <div class="toolbar" style="padding-top:16px">
-        ${sel('pay-lr','ui.pay.lr', f.lr||'all', [['all','All pay runs'], ...runs.map(id=>{ const r = P.run(db,id); return [id, r?runTitle(r):id]; })], { aria:'Pay run', style:'width:auto' })}
-        ${sel('pay-lp','ui.pay.lp', f.lp||'all', [['all','Everyone'], ...people.map(id=>[id, who(id)])], { aria:'Person', style:'width:auto' })}
-        ${sel('pay-lt','ui.pay.lt', f.lt||'all', PAY_LOG_TYPES, { aria:'Activity type', style:'width:auto' })}
+        ${paySelect('pay-lr','ui.pay.lr', f.lr||'all', [['all','All pay runs'], ...runs.map(id=>{ const r = P.run(db,id); return [id, r?runTitle(r):id]; })], { aria:'Pay run', style:'width:auto' })}
+        ${paySelect('pay-lp','ui.pay.lp', f.lp||'all', [['all','Everyone'], ...people.map(id=>[id, who(id)])], { aria:'Person', style:'width:auto' })}
+        ${paySelect('pay-lt','ui.pay.lt', f.lt||'all', PAY_LOG_TYPES, { aria:'Activity type', style:'width:auto' })}
         <span class="xs muted" aria-live="polite">${plural(list.length,'entry','entries')}</span>
       </div>
       ${list.length?(function(){
@@ -1097,7 +1203,7 @@ function mPaySetting(m){
     <div class="modal-body">
       <div class="form-grid">
         ${field('New value', inp('pay-sv','ui.modal.value', m.value, { type:'number', min:rule.min, max:rule.max, attrs:'data-num inputmode="numeric"' }), { for:'pay-sv', req:true, help:`${rule.unit} · ${rule.min}–${rule.max}` })}
-        ${field('Effective from', sel('pay-sf','ui.modal.from', m.from, payMonths().filter(x=>x>='2026-11').map(x=>[x, P.monthLabel(x)])), { for:'pay-sf', req:true, help:'Runs already submitted keep their values.' })}
+        ${field('Effective from', paySelect('pay-sf','ui.modal.from', m.from, payMonths().filter(x=>x>='2026-11').map(x=>[x, P.monthLabel(x)])), { for:'pay-sf', req:true, help:'Runs already submitted keep their values.' })}
       </div>
       ${field('Reason', ta('pay-sr','ui.modal.reason', m.reason||'', { rows:2, ph:'Agreed with the finance controller on 15 Nov.', err:m.err }), { for:'pay-sr', req:true, err:m.err||'' })}
     </div>
@@ -1138,8 +1244,8 @@ function mPayPeriod(m){
   const keepsAdj = m.group===r.group && Object.keys(r.draft.adj||{}).length;
   return `${head('Change month or group', esc(r.id)+' · draft')}
     <div class="modal-body col gap12">
-      ${field('Payroll month', sel('pay-cm','ui.modal.month', m.month, payMonths().map(x=>[x, P.monthLabel(x)])), { for:'pay-cm', req:true })}
-      ${field('Employee group', sel('pay-cg','ui.modal.group', m.group, P.runGroups(db).map(g=>[g.id, g.name])), { for:'pay-cg', req:true })}
+      ${field('Payroll month', paySelect('pay-cm','ui.modal.month', m.month, payMonths().map(x=>[x, P.monthLabel(x)])), { for:'pay-cm', req:true })}
+      ${field('Employee group', paySelect('pay-cg','ui.modal.group', m.group, P.runGroups(db).map(g=>[g.id, g.name])), { for:'pay-cg', req:true })}
       ${dup.length ? alertBox('danger','alert', `<b>${esc(P.monthLabel(m.month))} · ${esc(groupName(dup[0].group))} already has a pay run.</b><span>${esc(dup[0].id)} is ${esc(P.STATUS[dup[0].status][0].toLowerCase())}. Open it instead, or choose another month.</span><div><a class="btn btn-xs" href="${runHref(dup[0].id)}">Open ${esc(dup[0].id)}</a></div>`)
         : same ? '' : alertBox('info','info', `<span>This draft becomes <b>${esc(P.monthLabel(m.month))} · ${esc(groupName(m.group))}</b>, with a new run ID to match. Working days reset to the month’s default and the pay date to ${fmtD(P.monthEnd(m.month))}; check both on this step. Attendance overrides are cleared${m.group!==r.group?', and employees are picked again for the new group':keepsAdj?'; one-off salary changes are kept':''}.</span>`)}
       ${m.err?`<p class="err" role="alert">${esc(m.err)}</p>`:''}
@@ -1271,6 +1377,61 @@ ACT.payFinalize = id => {
     if(payTry(()=>P.finalize(pdb(), me(), id, { confirm:true }))){ S.ui.pay.finAck = false; S.ui.pay.finErr = false; toast('Payroll finalized · '+plural(s.lines.length,'payslip')+' issued','success'); }
   });
 };
+function lastPayslipEmail(ps){
+  return P.payslipEvents(pdb(),ps.id).filter(e=>e.type==='email-demo').pop();
+}
+ACT.payslipEmail = id => {
+  if(!can('payslips.all')) return;
+  payTry(()=>{
+    const ps=P.getPayslip(pdb(),me(),id);
+    openModal({type:'payemail',id,to:P.employee(pdb(),ps.empId)?.email||'',
+      message:'Hello '+ps.line.name+',\n\nPlease find your payslip for '+ps.label+' attached.\n\nPayroll team'});
+  });
+};
+function mPayEmail(m){
+  const ps=P.getPayslip(pdb(),me(),m.id), last=lastPayslipEmail(ps);
+  return `${head('Email payslip',esc(ps.line.name+' / '+ps.empId+' / '+ps.label))}
+    <div class="modal-body">
+      ${field('Employee email',inp('ps-to','ui.modal.to',m.to,{type:'email',req:true,err:m.err}),{for:'ps-to',req:true,err:m.err,help:'Verify the employee?s address before sharing their payslip.'})}
+      ${field('Subject',`<input class="input" id="ps-subject" readonly value="Payslip for ${esc(ps.label)}">`,{for:'ps-subject'})}
+      ${field('Message',ta('ps-message','ui.modal.message',m.message,{rows:6}),{for:'ps-message'})}
+      <div class="row gap8"><span class="small grow">${esc(ps.id)}.pdf</span>${btn('Download PDF',{act:'payslipDownload',a:ps.id,cls:'btn-xs',icon:'download'})}</div>
+      ${last?`<p class="small muted">Last simulated email on ${fmtDT(last.at)} by ${esc(who(last.by))}</p>`:''}
+      <p class="small muted">This demo doesn?t deliver email. To send the payslip, download the draft and open it in a compatible mail app.</p>
+    </div>
+    <div class="modal-foot" style="flex-wrap:wrap">${btn('Cancel',{act:'closeModal'})}<span class="grow"></span>
+      ${btn('Download draft (.eml)',{act:'payslipDraft'})}
+      ${btn(last?'Simulate resend':'Simulate send',{act:'payslipSend',icon:'send',cls:'btn-primary'})}</div>`;
+}
+function payslipEmailFile(ps,to,message){
+  const encode = bytes => btoa(Array.from(bytes,b=>String.fromCharCode(b)).join('')).replace(/.{76}/g,'$&\r\n');
+  const boundary='=_payslip_attachment';
+  return ['X-Unsent: 1','To: '+to,'Subject: Payslip for '+ps.label,'MIME-Version: 1.0',
+    'Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,
+    'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',
+    encode(new TextEncoder().encode(message)),'--'+boundary,'Content-Type: application/pdf',
+    'Content-Disposition: attachment; filename="'+ps.id+'.pdf"','Content-Transfer-Encoding: base64','',
+    encode(pdfDoc([payslipPdfOps(ps)])),'--'+boundary+'--',''].join('\r\n');
+}
+function preparePayslipEmail(draft){
+  const m=S.ui.modal;
+  if(m?.type!=='payemail'||!can('payslips.all')) return;
+  const to=m.to.trim();
+  if(!/^[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(to)||to.length>254){
+    m.err='Enter one valid employee email address.';
+    render(); document.getElementById('ps-to')?.focus(); return;
+  }
+  if(!payTry(()=>{
+    const ps=P.getPayslip(pdb(),me(),m.id);
+    if(draft) payDownload(ps.id+'.eml','message/rfc822',payslipEmailFile(ps,to,m.message));
+    P.recordPayslipEvent(pdb(),me(),ps.id,draft?'email-draft':'email-demo');
+  })) return;
+  S.ui.modal=null;
+  toast(draft?'Email draft downloaded':'Email simulated. No email was sent.','success');
+  render();
+}
+ACT.payslipDraft = () => preparePayslipEmail(true);
+ACT.payslipSend = () => preparePayslipEmail(false);
 ACT.payslipOpen = id => {
   if(!payTry(()=>{ const ps = P.getPayslip(pdb(), me(), id); if(me().empId===ps.empId) P.recordPayslipEvent(pdb(), me(), id, 'viewed'); })) return;
   openModal({ type:'payslip', id });
@@ -1358,6 +1519,15 @@ C = function(){
 const origHooks = modelHooks;
 modelHooks = function(path, val){
   origHooks(path, val);
+  if(path==='ui.pay.reportMode'){
+    const current=reportRun();
+    if(current){
+      const year=current.year||current.month.slice(0,4);
+      const runs=reportRuns().filter(x=>x.month.startsWith(year));
+      const previous=runs.find(x=>x.id===S.ui.pay.monthlyRun);
+      S.ui.pay.reportRun=val==='annual'?'annual-'+year:(previous||runs.find(x=>x.status==='finalized')||runs[0]).id;
+    }
+  }
   const db = S.data.payroll, r = S.ui.pay && P.run(db, S.ui.pay.cur);
   if(path.startsWith('ui.pay.in.') && r){
     const [, , , kind, emp] = path.split('.');
@@ -1435,7 +1605,7 @@ Object.assign(VIEWS, {
   payroll:vPayroll, 'payroll-new':vPayNew, 'payroll-run':vPayRun, 'payroll-approvals':vPayApprovals,
   'payroll-payslips':vPayPayslips, 'payroll-reports':vPayReports, 'payroll-activity':vPayActivity, 'payroll-settings':vPaySettings
 });
-Object.assign(MODALS, { payslip:mPayslip, paysetting:mPaySetting, payadj:mPayAdj, payreturn:mPayReturn, payperiod:mPayPeriod });
-Object.assign(MODAL_SIZE, { payslip:'lg', payadj:'', paysetting:'', payreturn:'', payperiod:'' });
+Object.assign(MODALS, { payemail:mPayEmail, payslip:mPayslip, paysetting:mPaySetting, payadj:mPayAdj, payreturn:mPayReturn, payperiod:mPayPeriod });
+Object.assign(MODAL_SIZE, { payemail:'', payslip:'lg', payadj:'', paysetting:'', payreturn:'', payperiod:'' });
 if((location.hash||'').indexOf('#/payroll')===0) onRoute();
 else render();

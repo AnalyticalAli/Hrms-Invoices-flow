@@ -663,11 +663,14 @@
   }
   function recordPayslipEvent(db, actor, id, type){
     const ps = getPayslip(db, actor, id);
-    if(!['viewed','downloaded'].includes(type)) fail('INVALID', 'Unknown payslip event.');
-    const self = !!actor.empId && actor.empId===ps.empId;
+    const email = type==='email-demo' || type==='email-draft';
+    if(email) need(actor,'payslips.all','Only payroll staff can email payslips.');
+    if(!email && !['viewed','downloaded'].includes(type)) fail('INVALID', 'Unknown payslip event.');
+    const self = !email && !!actor.empId && actor.empId===ps.empId;
     db.payslipEvents = db.payslipEvents || [];
     const ev = deepFreeze({ ps:id, type, by:actor.id, self, at:now() });
     db.payslipEvents.push(ev);
+    if(email) appendLog(db,actor,{action:type==='email-demo'?'Payslip email simulated':'Payslip email draft downloaded',run:ps.runId,note:ps.line.name+' / '+ps.label});
     if(type==='downloaded') appendLog(db, actor, { action:'Payslip downloaded', run:ps.runId, note:`${ps.line.name} · ${ps.label}${self?'':' · by payroll staff'}` });
     return ev;
   }
