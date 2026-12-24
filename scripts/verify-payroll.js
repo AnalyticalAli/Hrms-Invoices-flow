@@ -214,6 +214,31 @@ check('a revision lists what changed since the returned version', () => {
   ok(c && c.cause==='tracking' && c.step===3, JSON.stringify(ch));
 });
 
+check('an unsubmitted draft can change month; a submitted run or a taken month cannot', () => {
+  const db = fresh(), g = U(db,'u-ganesh');
+  const r = P.createRun(db, g, { month:'2027-01', group:'SAL', workingDays:22, payDate:'2027-01-31' });
+  const moved = P.changePeriod(db, g, r.id, { month:'2026-12', group:'SAL' });
+  ok(moved.id==='PR-2026-12-SAL' && moved.periodStart==='2026-12-01' && moved.payDate==='2026-12-31' && !P.run(db,'PR-2027-01-SAL'), JSON.stringify(moved).slice(0,200));
+  let dup; try{ P.changePeriod(db, g, moved.id, { month:'2026-11', group:'SAL' }); }catch(e){ dup = e.code; }
+  ok(dup==='DUPLICATE', 'taken month: '+dup);
+  let locked; try{ P.changePeriod(db, g, 'PR-2026-11-SAL', { month:'2027-02', group:'SAL' }); }catch(e){ locked = e.code; }
+  ok(locked==='LOCKED', 'submitted run: '+locked);
+});
+
+check('combined payroll covers both groups and blocks overlapping runs', () => {
+  const db=fresh(), maker=U(db,'u-ganesh'), month='2026-12';
+  const r=P.createRun(db,maker,{month,group:'BOTH'});
+  const lines=P.draftLines(db,r);
+  for(const group of ['SAL','INT']){
+    ok(lines.some(l=>l.group===group),group);
+    throwsCode(()=>P.createRun(db,maker,{month,group}),'DUPLICATE');
+  }
+  eq(new Set(lines.map(l=>l.id)).size,lines.length);
+  throwsCode(()=>P.createRun(db,maker,{month:'2026-08',group:'BOTH'}),'DUPLICATE');
+  P.finalize(db,maker,'PR-2026-10-INT',{confirm:true});
+  ok(P.comparisonBase(db,r).lines.some(l=>l.group==='INT'));
+});
+
 if(failures.length){
   console.error('PAYROLL CHECK FAILED ('+failures.length+')');
   failures.forEach(f=>console.error(' - '+f));

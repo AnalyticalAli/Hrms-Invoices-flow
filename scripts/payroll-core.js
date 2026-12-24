@@ -67,7 +67,10 @@
   function can(u, perm){ return !!u && (u.roles||[]).some(r => (ROLE_PERMS[r]||[]).includes(perm)); }
   function need(u, perm, message){ if(!can(u, perm)) fail('FORBIDDEN', message || 'You don’t have permission for this payroll action.'); }
   const employee = (db, id) => (db.employees||[]).find(e=>e.id===id) || null;
-  const group = (db, id) => (db.groups||[]).find(g=>g.id===id) || null;
+  const bothGroups = {id:'BOTH', name:'Salaried staff and interns'};
+  const runGroups = db => [...db.groups, bothGroups];
+  const includesGroup = (id, member) => id===member || (id==='BOTH' && ['SAL','INT'].includes(member));
+  const group = (db, id) => id==='BOTH' ? bothGroups : (db.groups||[]).find(g=>g.id===id) || null;
   const run = (db, id) => (db.runs||[]).find(r=>r.id===id) || null;
   function mustRun(db, id){ const r = run(db, id); if(!r) fail('NOT_FOUND', 'Pay run '+id+' was not found.'); return r; }
 
@@ -135,7 +138,7 @@
 
   /* ---------- eligibility ---------- */
   function eligibility(db, emp, r){
-    if(emp.group!==r.group) return null;
+    if(!includesGroup(r.group, emp.group)) return null;
     if(emp.joinDate && emp.joinDate>r.periodEnd) return { code:'notJoined', label:'Joins '+dateLabel(emp.joinDate), selectable:false, preselect:false };
     if(emp.exitDate && emp.exitDate<r.periodStart) return { code:'exited', label:'Left on '+dateLabel(emp.exitDate), selectable:false, preselect:false };
     if(!salaryFor(emp, r.month)) return { code:'noSalary', label:'Missing salary structure', selectable:false, preselect:false, owner:'HR' };
@@ -177,7 +180,7 @@
      Months where the maker overrode the figure are left alone: the override was a decision. */
   function priorLopAdjustment(db, r, emp){
     const prevMonth = shiftMonth(r.month, -1);
-    const prev = (db.runs||[]).find(x=>x.group===r.group && x.month===prevMonth && x.status==='finalized');
+    const prev = (db.runs||[]).find(x=>includesGroup(x.group, emp.group) && x.month===prevMonth && x.status==='finalized');
     if(!prev) return null;
     const pv = versionOf(prev, prev.finalized.v);
     const pl = pv && pv.lines.find(l=>l.id===emp.id);
@@ -252,8 +255,20 @@
     return [];
   }
   function previousFinalized(db, r){
-    return (db.runs||[]).filter(x=>x.group===r.group && x.status==='finalized' && x.month<r.month)
+    return (db.runs||[]).filter(x=>includesGroup(x.group,r.group) && x.status==='finalized' && x.month<r.month)
       .sort((a,b)=>b.month.localeCompare(a.month))[0] || null;
+  }
+  function comparisonBase(db, r){
+    const sources = db.groups.filter(g=>includesGroup(r.group,g.id)).map(g=>({
+      group:g.id, run:previousFinalized(db,{month:r.month,group:g.id})
+    })).filter(x=>x.run);
+    if(!sources.length) return null;
+    const runs = [...new Set(sources.map(x=>x.run))];
+    return {
+      label:[...new Set(runs.map(x=>x.label))].join(' / '),
+      description:runs.map(x=>x.label+' - '+group(db,x.group).name+' (v'+x.finalized.v+')').join(', '),
+      lines:sources.flatMap(x=>linesOf(x.run).filter(l=>l.group===x.group))
+    };
   }
   function compareLines(before, after){
     const a = new Map((before||[]).map(l=>[l.id,l])), b = new Map((after||[]).map(l=>[l.id,l]));
@@ -304,8 +319,8 @@
     const chosen = list.filter(x=>d.selected && d.selected[x.emp.id]);
     if(!chosen.length) add('critical','none','Select at least one employee.', 2);
     const working = +r.workingDays || 0;
-    const prev = previousFinalized(db, r);
-    const prevMap = new Map(prev ? linesOf(prev).map(l=>[l.id,l]) : []);
+    const prev = comparisonBase(db, r);
+    const prevMap = new Map(prev ? prev.lines.map(l=>[l.id,l]) : []);
     const pct = settingAt(db, 'unusualPct', r.month) || 20;
     const cov = coverage(r, attendanceMeta(db, r.month));
     const nextLabel = monthLabel(shiftMonth(r.month, 1));
@@ -392,7 +407,7 @@
 
   /* ---------- run lifecycle ---------- */
   function runCode(groupId){ return groupId; }
-  function duplicateRuns(db, month, groupId){ return (db.runs||[]).filter(r=>r.month===month && r.group===groupId); }
+  function duplicateRuns(db, month, groupId){ return (db.runs||[]).filter(r=>r.month===month && (includesGroup(r.group,groupId) || includesGroup(groupId,r.group))); }
   function createRun(db, actor, input){
     need(actor, 'prepare', 'Only payroll makers can create pay runs.');
     const month = input && input.month, groupId = input && input.group;
@@ -493,6 +508,32 @@
     touched(r, actor);
     const emp = employee(db, empId);
     appendLog(db, actor, { action:'Salary change removed', run:r.id, note:`${emp?emp.name:empId}: ${a.label} ₹${money(a.amount).toLocaleString('en-IN')}` });
+    return r;
+  }
+  /* Month and group can change until the first submission: nobody has approved them yet. */
+  function periodChangeable(r){ return !!r && r.status==='draft' && !r.versions.length && !r.revisionOf; }
+  function changePeriod(db, actor, runId, input){
+    const r = editable(db, actor, runId);
+    if(!periodChangeable(r)) fail('LOCKED', 'Month and group are fixed after the first submission, because the approver checked them. Start next month’s run instead.');
+    const month = input && input.month || r.month, groupId = input && input.group || r.group;
+    if(!validMonth(month)) fail('INVALID', 'Choose a payroll month.');
+    const g = group(db, groupId); if(!g) fail('INVALID', 'Choose an employee group.');
+    if(month===r.month && groupId===r.group) fail('INVALID', 'Choose a different month or group.');
+    const dup = duplicateRuns(db, month, groupId).filter(x=>x.id!==r.id);
+    if(dup.length) fail('DUPLICATE', `${monthLabel(month)} · ${g.name} already has a pay run (${dup[0].id}).`);
+    const from = r.id, fromLabel = `${r.label} · ${(group(db, r.group)||{}).name||r.group}`;
+    const sameGroup = groupId===r.group;
+    Object.assign(r, {
+      id:'PR-'+month+'-'+runCode(groupId), month, group:groupId, label:monthLabel(month),
+      periodStart:month+'-01', periodEnd:monthEnd(month),
+      workingDays: settingAt(db, 'defaultWorkingDays', month) || r.workingDays || 22,
+      payDate: input && input.payDate || monthEnd(month), step:1, reached:Math.min(r.reached||2, 2)
+    });
+    /* Attendance overrides belong to the old month; one-off changes are kept only for the same people. */
+    r.draft.att = {};
+    if(!sameGroup){ r.draft.adj = {}; r.draft.removed = {}; r.draft.selected = {}; roster(db, r).forEach(x=>{ if(x.el.selectable && x.el.preselect) r.draft.selected[x.emp.id] = true; }); }
+    touched(r, actor);
+    appendLog(db, actor, { action:'Period changed', run:r.id, note:`${fromLabel} → ${r.label} · ${g.name} (was ${from})` });
     return r;
   }
   function deleteDraft(db, actor, runId){
@@ -743,12 +784,12 @@
     CALC_VERSION, STATUS, ROLE_LABEL, SETTING_RULES, PayError,
     setClock(fn){ clock = fn; }, now:() => now(),
     clone, monthLabel, monthEnd, daysInMonth, addDays, validMonth, shiftMonth, dateLabel, weekdaysBetween,
-    user, userName, can, employee, group, run, roster, eligibility,
+    user, userName, can, employee, group, runGroups, includesGroup, comparisonBase, run, roster, eligibility,
     salaryFor, priorSalary, basisText, calcLine, lineFor, draftLines, draftExcluded, totals,
     attendanceSource, attendanceMeta, coverage, lopFor, priorLopAdjustment, revisionChanges,
     latest, versionOf, decisionFor, linesOf, previousFinalized, compareLines,
     validate, settingAt, updateSetting, duplicateRuns, reviewersFor, dueDate,
-    createRun, setBasics, setStep, setSelected, setLop, setLopReason, addAdjustment, removeAdjustment, deleteDraft,
+    createRun, setBasics, setStep, setSelected, setLop, setLopReason, addAdjustment, removeAdjustment, deleteDraft, changePeriod, periodChangeable,
     submit, approve, sendBack, startRevision, finalizeCheck, finalize,
     canSeePayslip, listPayslips, getPayslip, recordPayslipEvent, payslipEvents, recordBulkDownload,
     appendLog, verifyLog, seed, seal
